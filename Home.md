@@ -228,7 +228,9 @@ rm /boot/refind_linux.conf
 * Install the bootmenu package
 
 ```
-xbps-install -Rs zfsbootmenu
+cd /tmp ; xbps-fetch https://github.com/zdykstra/zfsbootmenu/releases/download/v1.0rc2/zfsbootmenu-1.0rc2_1.noarch.xbps
+xbps-install xtools
+xdowngrade /tmp/zfsbootmenu-1.0rc2_1.noarch.xbps
 ```
 * Enable zfsbootmenu image creation
 Edit /etc/zfsbootmenu/config.ini and set:
