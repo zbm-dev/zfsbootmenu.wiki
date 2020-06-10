@@ -28,7 +28,7 @@ chmod 000 /etc/zfs/zroot.key
 ```
 
 # SSD prep work
-* Create an EFI partition on `/dev/sdb`
+* Create an EFI partition on `/dev/sda`
 
 ```
 bash-5.0# gdisk /dev/sda
