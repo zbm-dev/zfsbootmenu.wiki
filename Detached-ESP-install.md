@@ -53,7 +53,9 @@ zfs create -o mountpoint=/home zroot/home
 * Export, then reimport with a temporary mountpoint of /mnt
 ```
 zpool export zroot
-zpool import -l -R /mnt zroot
+zpool import -N -l -R /mnt zroot
+zfs mount zroot/ROOT/void.$( date +%Y.%m.%d )
+zfs mount zroot/home
 ```
 
 * Verify that everything is mounted correctly
