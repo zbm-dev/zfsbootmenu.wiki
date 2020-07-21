@@ -110,7 +110,8 @@ Also note that, unlike many ZFS properties, `canmount` is not inheritable. There
 
 ```
 zpool export zroot
-zpool import -N -l -R /mnt zroot
+zpool import -N -R /mnt zroot
+zfs load-key -L prompt zroot
 zfs mount zroot/ROOT/void.$( date +%Y.%m.%d )
 zfs mount zroot/home
 ```
