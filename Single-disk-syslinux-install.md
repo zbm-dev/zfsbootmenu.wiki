@@ -107,11 +107,12 @@ zfs create -o mountpoint=/home zroot/home
 
 Also note that, unlike many ZFS properties, `canmount` is not inheritable. Therefore, setting `canmount=noauto` on `zroot/ROOT` is not sufficient, as any subsequent boot environments you create will default to `canmount=on`. It is necessary to explicitly set the `canmount=noauto` on every boot environment you create.
 
-* Export, then reimport with a temporary mountpoint of /mnt
+* Export, then re-import with a temporary mountpoint of /mnt
 
 ```
 zpool export zroot
-zpool import -N -l -R /mnt zroot
+zpool import -N -R /mnt zroot
+zfs load-key -L prompt zroot
 zfs mount zroot/ROOT/void.$( date +%Y.%m.%d )
 zfs mount zroot/home
 ```
