@@ -221,8 +221,7 @@ mkdir /boot/efi
 mount /boot/efi
 ```
 
-* Install rEFInd
-
+* Install rEFInd  
 This should find /boot/efi as your EFI partition and install itself accordingly. 
 
 ```
@@ -237,12 +236,11 @@ rm /boot/refind_linux.conf
 ```
 xbps-install -Rs zfsbootmenu
 ```
-* Enable zfsbootmenu image creation
-
+* Enable zfsbootmenu image creation  
 Edit `/etc/zfsbootmenu/config.yaml` and set:
- - `ManageImages: true` under the `Global` section
- - `Versions: 3` and `Enabled: true` under the `Components` section
- - See [generate-zbm(5)](https://github.com/zdykstra/zfsbootmenu/blob/master/pod/generate-zbm.5.pod) for more details.
+    - `ManageImages: true` under the `Global` section
+    - `Versions: 3` and `Enabled: true` under the `Components` section
+    - See [generate-zbm(5)](https://github.com/zdykstra/zfsbootmenu/blob/master/pod/generate-zbm.5.pod) for more details.
  
 ```
 Global:
