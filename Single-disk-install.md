@@ -237,7 +237,7 @@ rm /boot/refind_linux.conf
 ```
 xbps-install -Rs zfsbootmenu
 ```
-* Enable zfsbootmenu image creation
+* Enable zfsbootmenu image creation  
 Edit `/etc/zfsbootmenu/config.yaml` and set:
  * `ManageImages: true` under the `Global` section
  * `Versions: 3` and `Enabled: true` under the `Components` section
