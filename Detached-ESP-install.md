@@ -212,33 +212,30 @@ rm /boot/refind_linux.conf
 ```
 xbps-install -Rs zfsbootmenu
 ```
-* Enable zfsbootmenu image creation
-Edit /etc/zfsbootmenu/config.ini and set:
- * ManageImages=1 under [Global] section
- * Copies=3 under [Components] section
- * See [Configuration options](https://github.com/zdykstra/zfsbootmenu#installation) for more details.
+* Enable zfsbootmenu image creation  
+Edit `/etc/zfsbootmenu/config.yaml` and set:
+    - `ManageImages: true` under the `Global` section
+    - `Versions: 3` and `Enabled: true` under the `Components` section
+    - See [generate-zbm(5)](https://github.com/zdykstra/zfsbootmenu/blob/master/pod/generate-zbm.5.pod) for more details.
+ 
 ```
-[Global]
-ManageImages=1
-DracutConfDir=/etc/zfsbootmenu/dracut.conf.d
-BootMountPoint=/boot/efi
-
-[Kernel]
-CommandLine=ro quiet loglevel=0
-
-[Components]
-ImageDir=/boot/efi/EFI/void
-Versioned=1
-Copies=3
-
-[EFI]
-ImageDir=/boot/efi/EFI/void
-Versioned=1
-Copies=0
-
-[syslinux]
-CreateConfig=0
-Config=/boot/efi/syslinux/syslinux.cfg
+Global:
+  ManageImages: true
+  BootMountPoint: /boot/efi
+  DracutConfDir: /etc/zfsbootmenu/dracut.conf.d
+Components:
+  ImageDir: /boot/efi/EFI/void
+  Versions: 3
+  Enabled: true
+  syslinux:
+    Config: /boot/syslinux/syslinux.cfg
+    Enabled: false
+EFI:
+  ImageDir: /boot/efi/EFI/void
+  Versions: 2
+  Enabled: false
+Kernel:
+  CommandLine: ro quiet loglevel=0
 ```
 * Generate the initial bootmenu initramfs
 ```
