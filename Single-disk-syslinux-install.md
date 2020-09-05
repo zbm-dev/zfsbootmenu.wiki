@@ -253,18 +253,18 @@ xbps-install -Rs zfsbootmenu
 ```
 * Enable zfsbootmenu image creation  
 Edit `/etc/zfsbootmenu/config.yaml` and set:
-    - `ManageImages: true` under the `Global` section
-    - `Versions: 3` and `Enabled: true` under the `Components` section
+    - `ManageImages: true` and `BootMountPoint: /boot/syslinux` under the `Global` section
+    - `ImageDir: /boot/syslinux/zfsbootmenu`, `Versions: 3` and `Enabled: true` under the `Components` section
     - `Enabled: true` under the `Components.syslinux` section
     - See [generate-zbm(5)](https://github.com/zdykstra/zfsbootmenu/blob/master/pod/generate-zbm.5.pod) for more details.
  
 ```
 Global:
   ManageImages: true
-  BootMountPoint: /boot/efi
+  BootMountPoint: /boot/syslinux
   DracutConfDir: /etc/zfsbootmenu/dracut.conf.d
 Components:
-  ImageDir: /boot/efi/EFI/void
+  ImageDir: /boot/syslinux/zfsbootmenu
   Versions: 3
   Enabled: true
   syslinux:
