@@ -30,7 +30,7 @@ apt install --yes -t buster-backports zfsutils-linux
 ```
 * Set a variable with the disk name
 
-Always use the long /dev/disk/by-id/* aliases with ZFS. Using the /dev/sd* device nodes directly can cause sporadic import failures, especially on systems that have more than one storage pool.
+Always use the long `/dev/disk/by-id/*` aliases with ZFS. Using the `/dev/sd*` device nodes directly can cause sporadic import failures, especially on systems that have more than one storage pool.
 ```bash
 target_disk=/dev/disk/by-id/<YOUR_DISK>
 ```
@@ -41,6 +41,7 @@ ZFS_ROOT=debian
 ```
 * Create partitions
 
+**CAUTION** This action will delete all data on your drive
 ```bash
 sgdisk --zap-all $target_disk
 sgdisk     -n1:1m:+512m   -t1:ef00 $target_disk
@@ -82,7 +83,7 @@ zfs mount zroot/ROOT/$rootzfs_full_name
 zpool set bootfs=zroot/ROOT/$rootzfs_full_name zroot
 zfs create -o canmount=on -o mountpoint=/home zroot/home
 ```
-**NOTE:** It is important to set the property canmount=noauto on any file systems with mountpoint=/ (that is, on any additional boot environments you create).
+**NOTE:** It is important to set the property `canmount=noauto` on any file systems with `mountpoint=/` (that is, on any additional boot environments you create).
 * Export, then re-import with a temporary mountpoint
 
 ```bash
@@ -105,11 +106,13 @@ mount ${target_disk}-part1 boot/efi
 ```bash
 debootstrap buster /mnt/$ZFS_ROOT
 ```
-* Copy hostid and resolv.conf into the new install
+* Copy hostid, pool key and resolv.conf into the new install
 
 ```bash
 cp /etc/hostid /mnt/$ZFS_ROOT/etc
 cp /etc/resolv.conf /mnt/$ZFS_ROOT/etc/
+mkdir /mnt/$ZFS_ROOT/etc/zfs
+cp /etc/zfs/zroot.key /mnt/$ZFS_ROOT/etc/zfs/
 ```
 * Chroot into installed Debian
 
@@ -136,6 +139,7 @@ deb http://deb.debian.org/debian buster-backports main contrib
 deb-src http://deb.debian.org/debian buster-backports main contrib
 EOF
 ```
+**NOTE** If you want to install proprietary packages like nvidia drivers or intel microcode you should enable non-free component of repo (e.g. `deb http://deb.debian.org/debian buster main contrib non-free`)
 * Pin zfs related packages to buster-backports
 
 ```bash
@@ -156,17 +160,19 @@ dpkg-reconfigure locales
 ```bash
 dpkg-reconfigure tzdata
 ```
-* Install zfs in installed OS
+* Install zfs in new OS
 
 ```bash
 apt install --yes dpkg-dev linux-headers-amd64 linux-image-amd64 refind git systemd-sysv zfs-dracut kexec-tools
 echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
 ```
 During installation choose keyboard layout which will be used to enter passphrase, allow refind to install automatically, choose 'No' when asked if kexec-tools should handle reboots
-* Set passphrase
+* Install other packages
+
+* Verify that passphrase is stored in `/etc/zfs/zroot.key`
+
 ```bash
-echo "12345678" > /etc/zfs/zroot.key
-chmod 000 /etc/zfs/zroot.key
+cat /etc/zfs/zroot.key
 ```
 * Set cachefile property
 
@@ -204,7 +210,7 @@ zfs set org.zfsbootmenu:commandline="spl_hostid=$( hostid ) ro quiet" zroot/ROOT
 ```
 * Install ZFSBootMenu
 
-Right now there is no pre-built package so we need to manually install ZFSBootMenu
+Right now there is no pre-built package so you need to install ZFSBootMenu from source
 ```bash
 cd ~
 git clone 'https://github.com/zdykstra/zfsbootmenu.git'
@@ -212,9 +218,10 @@ cd zfsbootmenu
 make install
 ```
 * Configure dracut
-Pool key will be stored in kernel initramfs in plain text, so dont get kernel and initramfs out of encrypted zfs dataset
+
+
 ```bash
-cat << EOF > /etc/dracut.conf.d/01-zol.conf
+cat << EOF > /etc/dracut.conf.d/100-zol.conf
 hostonly="no"
 nofsck="yes"
 add_dracutmodules+=" zfs "
@@ -222,6 +229,7 @@ omit_dracutmodules+=" btrfs "
 install_items+=" /etc/zfs/zroot.key "
 EOF
 ```
+**NOTE** Pool key will be stored in kernel initramfs in plain text, so don't move kernel initramfs out of encrypted zfs dataset
 * Configure ZFSBootMenu
 
 ```bash
@@ -248,18 +256,15 @@ EOF
 ```
 Also you need to omit systemd dracut modules (`systemd`, `systemd-initrd`, `dracut-systemd`) in /etc/zfsbootmenu/dracut.conf.d/zfsbootmenu.conf or it will break ZFSBootMenu boot. 
 ```bash
-cat << EOF > /etc/zfsbootmenu/dracut.conf.d/zfsbootmenu.conf
-nofsck="yes"
-add_dracutmodules+=" zfsbootmenu "
-omit_dracutmodules+=" btrfs zfs resume systemd systemd-initrd dracut-systemd "
+cat << EOF >> /etc/zfsbootmenu/dracut.conf.d/zfsbootmenu.conf
+omit_dracutmodules+=" systemd systemd-initrd dracut-systemd "
 EOF
 ```
-* Install zfsbootmenu depenencies
+* Install zfsbootmenu dependencies
 
 ```bash
-apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl
+apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl fzf mbuffer
 cpan 'YAML::PP'
-apt install fzf mbuffer
 ```
 * Generate kernel initramfs
 ```bash
@@ -276,6 +281,7 @@ cat << EOF > /boot/efi/EFI/debian/refind_linux.conf
 "Boot to menu"  "zfsbootmenu:ROOT=zroot spl_hostid=$( hostid ) timeout=-1 ro quiet loglevel=0"
 EOF
 ```
+**NOTE** During boot press tab and select `Boot to menu` to enter ZFSBootMenu 
 * Exit chroot and reboot
 ```bash
 exit
