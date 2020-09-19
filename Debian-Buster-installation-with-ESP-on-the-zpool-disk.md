@@ -114,6 +114,11 @@ cp /etc/resolv.conf /mnt/$ZFS_ROOT/etc/
 mkdir /mnt/$ZFS_ROOT/etc/zfs
 cp /etc/zfs/zroot.key /mnt/$ZFS_ROOT/etc/zfs/
 ```
+* Set hostname
+
+```bash
+echo "<YOURHOSTNAME>" > /mnt/$ZFS_ROOT/etc/hostname
+```
 * Chroot into installed Debian
 
 ```bash
