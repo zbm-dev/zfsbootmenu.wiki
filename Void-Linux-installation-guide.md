@@ -248,6 +248,7 @@ zpool set bootfs=zroot/ROOT/void.$( date +%Y.%m.%d ) zroot
 
 <details><summary>Encrypted</font></summary>
 <p>
+
 ```
 cat << EOF > /etc/dracut.conf.d/zol.conf
 nofsck="yes"
@@ -261,6 +262,7 @@ EOF
 
 <details><summary>Unencrypted</font></summary>
 <p>
+
 ```
 cat << EOF > /etc/dracut.conf.d/zol.conf
 nofsck="yes"
