@@ -1,4 +1,6 @@
-This guide can be used to install Void onto a single disk with with or without ZFS encryption. It assumes the following:
+This guide can be used to install Void onto a single disk with with or without ZFS encryption. 
+
+It assumes the following:
 * Your system uses UEFI to boot
 * Your system is x86_64
 * You will use `glibc` as your system libc.
