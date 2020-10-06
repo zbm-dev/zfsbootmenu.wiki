@@ -1,5 +1,4 @@
-This guide can be used to install Void onto a single ZFS disk with or without ZFS encryption. The EFI partition will be created on a removable disk.
-
+This guide can be used to install Void onto a single ZFS disk with or without ZFS encryption.
 It assumes the following:
 
 * Your system uses BIOS to boot
