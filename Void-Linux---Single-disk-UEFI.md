@@ -9,7 +9,7 @@ It assumes the following:
 
 When following this guide, if a section requires different steps to be taken for a system with encryption versus a system without encryption, the steps are behind a `Encrypted` or `Unencrypted` collapsible header.
 
-Download the latest [hrmpf](https://github.com/leahneukirchen/hrmpf/releases), write it to USB drive and boot your system in EFI mode. You can confirm you've booted in EFI mode by running `efibootmgr`. 
+Download the latest [hrmpf](https://github.com/leahneukirchen/hrmpf/releases), write it to USB drive and boot your system in EFI mode. You can confirm you've booted in EFI mode by running `efibootmgr`. Make sure you have the date set correctly and are connected to the internet.
 
 # ZFS prep work
 
