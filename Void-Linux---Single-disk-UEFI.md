@@ -304,16 +304,6 @@ mkdir /boot/efi
 mount /boot/efi
 ```
 
-### Install rEFInd  
-This should find /boot/efi as your EFI partition and install itself accordingly. 
-
-```
-xbps-install -S
-xbps-install -Rs refind
-refind-install
-rm /boot/refind_linux.conf
-```
-
 ### Install the ZFSBootMenu package
 
 ```
@@ -361,7 +351,20 @@ Creating ZFS Boot Menu 0.8.1_1, with vmlinuz 5.4.15_1
 Found 0 existing images, allowed to have a total of 3
 Created /boot/efi/EFI/void/vmlinuz-0.8.1_1, /boot/efi/EFI/void/initramfs-0.8.1_1.img
 ```
-### Create /boot/efi/EFI/void/refind_linux.conf
+
+### Install and Configure rEFInd (optional)
+rEFInd provides a convenient way to dynamical choose between multiple operating systems or, for recovery, prior versions of ZFSBootMenu images. It is also possible to [create and directly boot a bundled UEFI executable for ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager).
+
+rEFInd should automatically identify `/boot/efi` as your EFI partition and install itself accordingly. 
+
+```
+xbps-install -S
+xbps-install -Rs refind
+refind-install
+rm /boot/refind_linux.conf
+```
+
+Create `/boot/efi/EFI/void/refind_linux.conf`:
 
 ```
 cat << EOF > /boot/efi/EFI/void/refind_linux.conf
