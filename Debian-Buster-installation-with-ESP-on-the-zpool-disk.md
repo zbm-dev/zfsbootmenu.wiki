@@ -282,8 +282,8 @@ generate-zbm
 * Create refind_linux.conf
 ```bash
 cat << EOF > /boot/efi/EFI/debian/refind_linux.conf
-"Boot default"  "zfsbootmenu:ROOT=zroot spl_hostid=$( hostid ) timeout=0 ro quiet loglevel=0"
-"Boot to menu"  "zfsbootmenu:ROOT=zroot spl_hostid=$( hostid ) timeout=-1 ro quiet loglevel=0"
+"Boot default"  "zfsbootmenu:POOL=zroot spl_hostid=$( hostid ) zbm.timeout=0 ro quiet loglevel=0"
+"Boot to menu"  "zfsbootmenu:POOL=zroot spl_hostid=$( hostid ) zbm.timeout=-1 ro quiet loglevel=0"
 EOF
 ```
 **NOTE** During boot press tab and select `Boot to menu` to enter ZFSBootMenu 
