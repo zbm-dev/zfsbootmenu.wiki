@@ -361,8 +361,8 @@ Create `/boot/efi/EFI/void/refind_linux.conf`:
 
 ```
 cat << EOF > /boot/efi/EFI/void/refind_linux.conf
-"Boot default"  "zfsbootmenu:ROOT=zroot spl_hostid=$( hostid ) timeout=0 ro quiet loglevel=0"
-"Boot to menu"  "zfsbootmenu:ROOT=zroot spl_hostid=$( hostid ) timeout=-1 ro quiet loglevel=0"
+"Boot default"  "zfsbootmenu:POOL=zroot spl_hostid=$( hostid ) timeout=0 ro quiet loglevel=0"
+"Boot to menu"  "zfsbootmenu:POOL=zroot spl_hostid=$( hostid ) timeout=-1 ro quiet loglevel=0"
 EOF
 ```
 
