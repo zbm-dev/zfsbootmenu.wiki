@@ -177,7 +177,7 @@ zroot/home on /mnt/home type zfs (rw,relatime,xattr,posixacl)
 ### Adjust the mirror / libc / package selection as you see fit
 
 ```
-XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system zfs vim efibootmgr gptfdisk
+XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system vim efibootmgr gptfdisk linux5.4 linux5.4-headers
 ```
 ### Copy our files into the new install
 
@@ -236,6 +236,12 @@ passwd
 ```
 
 # ZFS Configuration
+### Install ZFS
+
+```
+xbps-install -Rs zfs
+```
+
 ### To more quickly discover and import pools on boot, we need to set a pool cachefile
 
 ```
