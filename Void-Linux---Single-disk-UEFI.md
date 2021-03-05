@@ -187,6 +187,7 @@ XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/
 ```
 cp /etc/hostid /mnt/etc
 cp /etc/resolv.conf /mnt/etc/
+mkdir /mnt/etc/zfs
 cp /etc/zfs/zroot.key /mnt/etc/zfs
 ```
 </p>
