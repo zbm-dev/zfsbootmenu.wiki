@@ -240,6 +240,7 @@ passwd
 ### Install ZFS
 
 ```
+xbps-install -S
 xbps-install -Rs zfs
 ```
 
