@@ -129,7 +129,7 @@ zroot/home on /mnt/home type zfs (rw,relatime,xattr,posixacl)
 ### Adjust the mirror / libc / package selection as you see fit
 
 ```
-XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system zfs vim efibootmgr gptfdisk
+XBPS_TARGET_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system zfs vim efibootmgr gptfdisk
 ```
 ### Copy our files into the new install
 
