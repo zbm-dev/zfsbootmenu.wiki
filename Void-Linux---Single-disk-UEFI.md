@@ -177,7 +177,7 @@ zroot/home on /mnt/home type zfs (rw,relatime,xattr,posixacl)
 ### Adjust the mirror / libc / package selection as you see fit
 
 ```
-XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system vim efibootmgr gptfdisk linux5.4 linux5.4-headers
+XBPS_TARGET_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system vim efibootmgr gptfdisk linux5.4 linux5.4-headers
 ```
 ### Copy our files into the new install
 
@@ -366,7 +366,6 @@ rEFInd provides a convenient way to dynamical choose between multiple operating 
 rEFInd should automatically identify `/boot/efi` as your EFI partition and install itself accordingly. 
 
 ```
-xbps-install -S
 xbps-install -Rs refind
 refind-install
 rm /boot/refind_linux.conf
