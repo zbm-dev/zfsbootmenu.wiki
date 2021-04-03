@@ -286,7 +286,7 @@ xbps-reconfigure -f linux5.4
 * Assign command-line arguments to be used when booting the final kernel. Because ZFS properties are inherited, assign the common properties to the `ROOT` dataset so all children will inherit common arguments by default.
 
 ```
-zfs set org.zfsbootmenu:commandline="spl_hostid=$( hostid ) ro quiet" zroot/ROOT
+zfs set org.zfsbootmenu:commandline="ro quiet" zroot/ROOT
 ```
 
 ### Create an ext4 filesystem on `/dev/sda1`
@@ -341,7 +341,7 @@ Edit `/etc/zfsbootmenu/config.yaml` and set:
 * `ImageDir: /boot/syslinux/zfsbootmenu`, `Versions: 3` and `Enabled: true` under the `Components` section
 * `Enabled: true` under the `Components.syslinux` section
 
-_See [generate-zbm(5)](https://github.com/zdykstra/zfsbootmenu/blob/master/pod/generate-zbm.5.pod) for more details._
+_See [generate-zbm(5)](https://github.com/zbm-dev/zfsbootmenu/blob/master/pod/generate-zbm.5.pod) for more details._
 
 <details><summary>Sample /etc/zfsbootmenu/config.yaml</font></summary>
 <p>
@@ -363,7 +363,7 @@ EFI:
   Versions: 2
   Enabled: false
 Kernel:
-  CommandLine: ro quiet loglevel=0
+  CommandLine: zbm.prefer=zroot zbm.import_policy=hostid zbm.set_hostid ro quiet loglevel=0
 ```
 </p>
 </details>
