@@ -237,7 +237,7 @@ xbps-reconfigure -f linux5.4
 * Assign command-line arguments to be used when booting the final kernel. Because ZFS properties are inherited, assign the common properties to the `ROOT` dataset so all children will inherit common arguments by default.
 
 ```
-zfs set org.zfsbootmenu:commandline="spl_hostid=$( hostid ) ro quiet" zroot/ROOT
+zfs set org.zfsbootmenu:commandline="ro quiet" zroot/ROOT
 ```
 
 ### Create an EFI partition on `/dev/sdb`
@@ -361,8 +361,8 @@ Create `/boot/efi/EFI/void/refind_linux.conf`:
 
 ```
 cat << EOF > /boot/efi/EFI/void/refind_linux.conf
-"Boot default"  "zfsbootmenu:POOL=zroot spl_hostid=$( hostid ) zbm.timeout=0 ro quiet loglevel=0"
-"Boot to menu"  "zfsbootmenu:POOL=zroot spl_hostid=$( hostid ) zbm.timeout=-1 ro quiet loglevel=0"
+"Boot default"  "zbm.prefer=zroot zbm.import_policy=hostid zbm.set_hostid ro quiet loglevel=0 zbm.skip"
+"Boot to menu"  "zbm.prefer=zroot zbm.import_policy=hostid zbm.set_hostid ro quiet loglevel=0 zbm.show"
 EOF
 ```
 
