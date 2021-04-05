@@ -8,3 +8,4 @@
 
 # General
 * [UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
+* [Remote Access to ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Remote-Access-to-ZBM)
