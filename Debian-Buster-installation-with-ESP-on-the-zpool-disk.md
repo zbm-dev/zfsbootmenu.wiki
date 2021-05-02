@@ -52,7 +52,7 @@ The first 512M partition is for EFI, the second one is for zfs pool.
 * Store your pool passphrase in a key file 
 
 ```bash
-echo "12345678" > /etc/zfs/zroot.key
+echo '12345678' > /etc/zfs/zroot.key
 chmod 000 /etc/zfs/zroot.key
 ```
 * Create pool
