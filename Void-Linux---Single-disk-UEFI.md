@@ -30,7 +30,7 @@ zgenhostid
 <p>
 
 ```
-echo "SomeKeyphrase" > /etc/zfs/zroot.key
+echo 'SomeKeyphrase' > /etc/zfs/zroot.key
 chmod 000 /etc/zfs/zroot.key
 ```
 </p>
