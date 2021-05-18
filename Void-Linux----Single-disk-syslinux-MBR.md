@@ -308,8 +308,7 @@ mount /boot/syslinux
 ### Install the syslinux package, copy modules
 
 ```
-xbps-install -S
-xbps-install -Rs syslinux
+xbps-install -S syslinux
 cp /usr/lib/syslinux/*.c32 /boot/syslinux
 ```
 
@@ -331,7 +330,7 @@ bash-5.0# dd bs=440 count=1 conv=notrunc if=/usr/lib/syslinux/mbr.bin of=/dev/sd
 ### Install the ZFSBootMenu package
 
 ```
-xbps-install -Rs zfsbootmenu
+xbps-install zfsbootmenu
 ```
 
 ### Enable zfsbootmenu image creation  
