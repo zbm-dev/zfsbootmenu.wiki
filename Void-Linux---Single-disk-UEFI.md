@@ -241,7 +241,7 @@ passwd
 
 ```
 xbps-install -S
-xbps-install -Rs zfs
+xbps-install zfs
 ```
 
 ### To more quickly discover and import pools on boot, we need to set a pool cachefile
@@ -315,7 +315,7 @@ mount /boot/efi
 ### Install the ZFSBootMenu package
 
 ```
-xbps-install -Rs zfsbootmenu
+xbps-install zfsbootmenu
 ```
 ### Enable zfsbootmenu image creation  
 
@@ -366,7 +366,7 @@ rEFInd provides a convenient way to dynamical choose between multiple operating 
 rEFInd should automatically identify `/boot/efi` as your EFI partition and install itself accordingly. 
 
 ```
-xbps-install -Rs refind
+xbps-install refind
 refind-install
 rm /boot/refind_linux.conf
 ```
