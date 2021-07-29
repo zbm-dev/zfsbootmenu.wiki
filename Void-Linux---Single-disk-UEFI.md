@@ -361,7 +361,7 @@ Created /boot/efi/EFI/void/vmlinuz-0.8.1_1, /boot/efi/EFI/void/initramfs-0.8.1_1
 ```
 
 ### Install and Configure rEFInd (optional)
-rEFInd provides a convenient way to dynamical choose between multiple operating systems or, for recovery, prior versions of ZFSBootMenu images. It is also possible to [create and directly boot a bundled UEFI executable for ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager).
+rEFInd provides a convenient way to dynamically choose between multiple operating systems or, for recovery, prior versions of ZFSBootMenu images. It is also possible to [create and directly boot a bundled UEFI executable for ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager).
 
 rEFInd should automatically identify `/boot/efi` as your EFI partition and install itself accordingly. 
 
@@ -375,8 +375,8 @@ Create `/boot/efi/EFI/void/refind_linux.conf`:
 
 ```
 cat << EOF > /boot/efi/EFI/void/refind_linux.conf
-"Boot default"  "zbm.prefer=zroot zbm.import_policy=hostid zbm.set_hostid ro quiet loglevel=0 zbm.skip"
-"Boot to menu"  "zbm.prefer=zroot zbm.import_policy=hostid zbm.set_hostid ro quiet loglevel=0 zbm.show"
+"Boot default"  "zbm.prefer=zroot ro quiet loglevel=0 zbm.skip"
+"Boot to menu"  "zbm.prefer=zroot ro quiet loglevel=0 zbm.show"
 EOF
 ```
 
