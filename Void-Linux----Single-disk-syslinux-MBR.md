@@ -132,7 +132,7 @@ zpool create -f -o ashift=12 \
 
 ```
 zfs create -o mountpoint=none zroot/ROOT
-zfs create -o mountpoint=/ -o canmount=noauto zroot/ROOT/void.$( date +%Y.%m.%d )
+zfs create -o mountpoint=/ -o canmount=noauto zroot/ROOT/void
 zfs create -o mountpoint=/home zroot/home
 ```
 **NOTE**: It is important to set the property `canmount=noauto` on any file systems with `mountpoint=/` (that is, on any additional boot environments you create). Without this property, Void will attempt to automount all ZFS file systems and fail when multiple file systems attempt to mount at `/`; this will prevent your system from booting. Automatic mounting of `/` is not required because the root file system is explicitly mounted in the boot process.
@@ -148,7 +148,7 @@ Also note that, unlike many ZFS properties, `canmount` is not inheritable. There
 zpool export zroot
 zpool import -N -R /mnt zroot
 zfs load-key -L prompt zroot
-zfs mount zroot/ROOT/void.$( date +%Y.%m.%d )
+zfs mount zroot/ROOT/void
 zfs mount zroot/home
 ```
 </p>
@@ -160,7 +160,7 @@ zfs mount zroot/home
 ```
 zpool export zroot
 zpool import -N -R /mnt zroot
-zfs mount zroot/ROOT/void.$( date +%Y.%m.%d )
+zfs mount zroot/ROOT/void
 zfs mount zroot/home
 ```
 </p>
@@ -170,7 +170,7 @@ zfs mount zroot/home
 
 ```
 # mount | grep mnt
-zroot/ROOT/void.2020.01.30 on /mnt type zfs (rw,relatime,xattr,posixacl)
+zroot/ROOT/void on /mnt type zfs (rw,relatime,xattr,posixacl)
 zroot/home on /mnt/home type zfs (rw,relatime,xattr,posixacl)
 ```
 
@@ -245,7 +245,7 @@ zpool set cachefile=/etc/zfs/zpool.cache zroot
 ### Configure our default boot environment
 
 ```
-zpool set bootfs=zroot/ROOT/void.$( date +%Y.%m.%d ) zroot
+zpool set bootfs=zroot/ROOT/void zroot
 ```
 ### Configure Dracut to load ZFS support
 
