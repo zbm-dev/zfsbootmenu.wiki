@@ -76,11 +76,10 @@ zpool create -f \
 to get more info about parameters use `man zfs`
 * Create file systems
 ```bash
-rootzfs_full_name=$(echo "$ZFS_ROOT.d$(date +%Y.%m.%d)")
 zfs create -o canmount=off -o mountpoint=none zroot/ROOT
-zfs create -o canmount=noauto -o mountpoint=/ zroot/ROOT/$rootzfs_full_name
-zfs mount zroot/ROOT/$rootzfs_full_name
-zpool set bootfs=zroot/ROOT/$rootzfs_full_name zroot
+zfs create -o canmount=noauto -o mountpoint=/ zroot/ROOT/debian
+zfs mount zroot/ROOT/debian
+zpool set bootfs=zroot/ROOT/debian zroot
 zfs create -o canmount=on -o mountpoint=/home zroot/home
 ```
 **NOTE:** It is important to set the property `canmount=noauto` on any file systems with `mountpoint=/` (that is, on any additional boot environments you create).
@@ -91,7 +90,7 @@ zfs unmount -a
 zpool export zroot
 zpool import -N -R /mnt/$ZFS_ROOT zroot
 zfs load-key zroot
-zfs mount zroot/ROOT/$rootzfs_full_name
+zfs mount zroot/ROOT/debian
 zfs mount -a
 ```
 * Mount EFI partition
@@ -218,7 +217,7 @@ zfs set org.zfsbootmenu:commandline="spl_hostid=$( hostid ) ro quiet" zroot/ROOT
 Right now there is no pre-built package so you need to install ZFSBootMenu from source
 ```bash
 cd ~
-git clone 'https://github.com/zdykstra/zfsbootmenu.git'
+git clone 'https://github.com/zbm-dev/zfsbootmenu.git'
 cd zfsbootmenu
 make install
 ```
