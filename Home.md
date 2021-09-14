@@ -9,3 +9,4 @@
 # General
 * [UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
 * [Remote Access to ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Remote-Access-to-ZBM)
+* [Kernel management in Voidlinux](https://github.com/zbm-dev/zfsbootmenu/wiki/Kernel-management-on-Voidlinux)
