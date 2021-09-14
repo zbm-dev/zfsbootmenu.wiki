@@ -5,7 +5,7 @@ Benefits:
 - DKMS won't build ZFS for all old installed kernels, only the fresh installed one: faster upgrades
 - Your snapshots are lighter and only contains relevant data
 
-Create a pre-install zfs snapshot kernel hook in ``/etc/kernel.d/pre-install/10-zfs``
+Create a pre-install zfs snapshot kernel hook in ``/etc/kernel.d/pre-install/10-zfs`` with perms as ``755``.
 ```
 #!/bin/sh
 # Create snapshot
@@ -17,7 +17,7 @@ do
 done
 ```
 
-Create a pre-install vkpurge kernel hook in ``/etc/kernel.d/pre-install/20-vkpurge``
+Create a pre-install vkpurge kernel hook in ``/etc/kernel.d/pre-install/20-vkpurge`` with perms as ``755``.
 ```
 #!/bin/sh
 vkpurge rm all
