@@ -1,5 +1,6 @@
 You can automate snapshot creation of your ``ROOT`` dataset at each kernel upgrade with a kernel hook.
 This lets you store the current kernel in the snapshot, then you can purge unused kernels in the current dataset
+
 Benefits:
 - DKMS won't build ZFS for all old installed kernels, only the fresh installed one: faster upgrades
 - Your snapshots are lighter and only contains relevant data
