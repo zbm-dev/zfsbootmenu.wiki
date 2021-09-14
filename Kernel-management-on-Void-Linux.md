@@ -8,7 +8,7 @@ upgrading the `zfs` package whe a large number of unused kernels remain
 installed!
 
 To automatically prune old kernels and keep a rolling history of two
-pre-upgrade snapshots, create a `pre-install` kernel hool as, *e.g.*,
+pre-upgrade snapshots, create a `pre-install` kernel hook as, *e.g.*,
 `/etc/kernel.d/pre-install/10-kernel-clean`:
 ```sh
 #!/bin/sh
