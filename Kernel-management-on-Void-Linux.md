@@ -13,11 +13,12 @@ pre-upgrade snapshots, create a `pre-install` kernel hool as, *e.g.*,
 ```sh
 #!/bin/sh
 
-# Replace this with the name of your boot environment
-BOOTENV=zroot/ROOT/void
+# Find the name of the current boot environment
+BOOTENV="$(awk '$2 == "/" && $3 == "zfs" {print $1}')"
+[ -n "${BOOTENV}" ] || exit
 
 # Create a snapshot of the current state, differntiated by time
-zfs snapshot "${BOOTENV}@kernel_upgrade_$(date +%Y-%m-%d_%H:%M:%S)"
+zfs snapshot "${BOOTENV}@kernel_upgrade_$(date +%Y-%m-%d_%H:%M:%S)" || exit
 
 # Prune all except 2 last kernel_upgrade snapshots
 zfs list -t snapshot -s creation -o name -H "${BOOTENV}" | \
