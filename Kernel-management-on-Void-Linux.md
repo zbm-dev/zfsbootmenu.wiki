@@ -14,7 +14,7 @@ pre-upgrade snapshots, create a `pre-install` kernel hool as, *e.g.*,
 #!/bin/sh
 
 # Find the name of the current boot environment
-BOOTENV="$(awk '$2 == "/" && $3 == "zfs" {print $1}')"
+BOOTENV="$(awk '$2 == "/" && $3 == "zfs" {print $1}' /proc/mounts)"
 [ -n "${BOOTENV}" ] || exit
 
 # Create a snapshot of the current state, differntiated by time
