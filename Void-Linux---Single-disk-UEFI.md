@@ -7,6 +7,8 @@ It assumes the following:
 * `/dev/sda` is the onboard SSD, used for both ZFS and EFI
 * You're mildly comfortable with ZFS, EFI and discovering system facts on your own (`lsblk`, `dmesg`, `gdisk`, ...)
 
+ZFSBootMenu does not require `glibc` and is not restricted to `x86_64`. If you are comfortable installing Void Linux on other architectures or with the `musl` libc, you can adapt the instructions here to your desired configuration.
+
 When following this guide, if a section requires different steps to be taken for a system with encryption versus a system without encryption, the steps are behind a `Encrypted` or `Unencrypted` collapsible header.
 
 Download the latest [hrmpf](https://github.com/leahneukirchen/hrmpf/releases), write it to USB drive and boot your system in EFI mode. You can confirm you've booted in EFI mode by running `efibootmgr`. Make sure you have the date set correctly and are connected to the internet.
