@@ -179,7 +179,7 @@ zroot/home on /mnt/home type zfs (rw,relatime,xattr,posixacl)
 ### Adjust the mirror / libc / package selection as you see fit
 
 ```
-XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system vim efibootmgr gptfdisk linux5.4 linux5.4-headers
+XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system vim efibootmgr gptfdisk linux5.10 linux5.10-headers
 ```
 ### Copy our files into the new install
 
@@ -288,7 +288,7 @@ EOF
 ### Rebuild the initramfs
 
 ```
-xbps-reconfigure -f linux5.4
+xbps-reconfigure -f linux5.10
 ```
 # Install and configure ZFSBootMenu
 
@@ -314,7 +314,10 @@ mkdir /boot/efi
 mount /boot/efi
 ```
 
-### Install the ZFSBootMenu package
+### Install ZFSBootMenu
+
+<details><summary>From source</summary>
+<p>
 
 ```
 xbps-install zfsbootmenu
@@ -352,6 +355,12 @@ Kernel:
 </p>
 </details>
 
+### Disable GPU drivers
+
+```
+echo 'omit_drivers+=" amdgpu radeon nvidia nouveau i915 "' >> /etc/zfsbootmenu/dracut.conf.d/drivers.conf
+```
+
 ### Generate the initial ZFSBootMenu initramfs
 
 ```
@@ -361,6 +370,15 @@ Creating ZFS Boot Menu 0.8.1_1, with vmlinuz 5.4.15_1
 Found 0 existing images, allowed to have a total of 3
 Created /boot/efi/EFI/void/vmlinuz-0.8.1_1, /boot/efi/EFI/void/initramfs-0.8.1_1.img
 ```
+</p></details>
+<details><summary>Download pre-built binaries</summary>
+<p>
+```
+mkdir -p /boot/efi/EFI/void
+cd /boot/efi/EFI/void
+curl -LJO https://get.zfsbootmenu.org/efi
+```
+</p></details>
 
 ### Install and Configure rEFInd (optional)
 rEFInd provides a convenient way to dynamically choose between multiple operating systems or, for recovery, prior versions of ZFSBootMenu images. It is also possible to [create and directly boot a bundled UEFI executable for ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager).
