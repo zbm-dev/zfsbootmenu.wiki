@@ -357,9 +357,11 @@ Kernel:
 
 ### Disable GPU drivers
 
+
 ```
 echo 'omit_drivers+=" amdgpu radeon nvidia nouveau i915 "' >> /etc/zfsbootmenu/dracut.conf.d/drivers.conf
 ```
+
 
 ### Generate the initial ZFSBootMenu initramfs
 
@@ -373,11 +375,13 @@ Created /boot/efi/EFI/void/vmlinuz-0.8.1_1, /boot/efi/EFI/void/initramfs-0.8.1_1
 </p></details>
 <details><summary>Download pre-built binaries</summary>
 <p>
+
 ```
 mkdir -p /boot/efi/EFI/void
 cd /boot/efi/EFI/void
 curl -LJO https://get.zfsbootmenu.org/efi
 ```
+
 </p></details>
 
 ### Install and Configure rEFInd (optional)
