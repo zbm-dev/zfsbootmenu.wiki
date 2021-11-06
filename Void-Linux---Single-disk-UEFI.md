@@ -384,8 +384,13 @@ curl -LJO https://get.zfsbootmenu.org/efi
 
 </p></details>
 
-### Install and Configure rEFInd (optional)
-rEFInd provides a convenient way to dynamically choose between multiple operating systems or, for recovery, prior versions of ZFSBootMenu images. It is also possible to [create and directly boot a bundled UEFI executable for ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager).
+### Configure an EFI bootloader
+rEFInd provides a convenient way to dynamically choose between multiple operating systems or, for recovery, prior versions of ZFSBootMenu images. 
+
+<details><summary>Install rEFInd</summary>
+<p>
+
+
 
 rEFInd should automatically identify `/boot/efi` as your EFI partition and install itself accordingly. 
 
@@ -403,6 +408,10 @@ cat << EOF > /boot/efi/EFI/void/refind_linux.conf
 "Boot to menu"  "zbm.prefer=zroot ro quiet loglevel=0 zbm.show"
 EOF
 ```
+</details>
+</p>
+
+Alternately, you can [create and directly boot a bundled UEFI executable for ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
 
 ### Exit the chroot, unmount everything
 
