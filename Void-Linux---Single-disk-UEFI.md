@@ -1,8 +1,8 @@
-This guide can be used to install Void onto a single disk with with or without ZFS encryption. 
+This guide can be used to install Void onto a single disk with or without ZFS encryption. 
 
 It assumes the following:
 * Your system uses UEFI to boot
-* Your system is x86_64
+* Your system is `x86_64`
 * You will use `glibc` as your system libc.
 * `/dev/sda` is the onboard SSD, used for both ZFS and EFI
 * You're mildly comfortable with ZFS, EFI and discovering system facts on your own (`lsblk`, `dmesg`, `gdisk`, ...)
@@ -43,47 +43,10 @@ chmod 000 /etc/zfs/zroot.key
 <details><summary>Encrypted and unencrypted</summary>
 <p>
 
-```
-bash-5.0# gdisk /dev/sda
-GPT fdisk (gdisk) version 1.0.4
-
-Partition table scan:
-  MBR: not present
-  BSD: not present
-  APM: not present
-  GPT: not present
-
-Creating new GPT entries in memory.
-
-Command (? for help): o
-This option deletes all partitions and creates a new protective MBR.
-Proceed? (Y/N): y
-
-Command (? for help): n
-Partition number (1-128, default 1): 1
-First sector (34-1000215182, default = 2048) or {+-}size{KMGTP}: 
-Last sector (2048-1000215182, default = 1000215182) or {+-}size{KMGTP}: +512M
-Current type is 'Linux filesystem'
-Hex code or GUID (L to show codes, Enter = 8300): EF00
-Changed type of partition to 'EFI System'
-
-Command (? for help): n
-Partition number (2-128, default 2): 
-First sector (34-1000215182, default = 1050624) or {+-}size{KMGTP}: 
-Last sector (1050624-1000215182, default = 1000215182) or {+-}size{KMGTP}: 
-Current type is 'Linux filesystem'
-Hex code or GUID (L to show codes, Enter = 8300): 
-Changed type of partition to 'Linux filesystem'
-
-Command (? for help): w
-
-Final checks complete. About to write GPT data. THIS WILL OVERWRITE EXISTING
-PARTITIONS!!
-
-Do you want to proceed? (Y/N): y
-OK; writing new GUID partition table (GPT) to /dev/sda.
-The operation has completed successfully.
-bash-5.0#
+```bash
+sgdisk --zapall /dev/sda
+sgdisk -n1:1m:+512m -t1:ef00 /dev/sda
+sgdisk -n2:0:0 -t2:bf00 /dev/sda
 ```
 </p>
 </details>
@@ -92,7 +55,7 @@ bash-5.0#
 
 ### Create the zpool
 
-<details><summary>Encrypted</font></summary>
+<details><summary>Encrypted</summary>
 <p>
 
 ```
@@ -114,7 +77,7 @@ It's out of the scope of this guide to cover all of the pool creation options us
 </p>
 </details>
 
-<details><summary>Unencrypted</font></summary>
+<details><summary>Unencrypted</summary>
 <p>
 
 ```
@@ -129,7 +92,7 @@ zpool create -f -o ashift=12 \
 </p>
 </details>
 
-### Create our initial file systems
+### Create our initial filesystems
 
 ```
 zfs create -o mountpoint=none zroot/ROOT
@@ -142,7 +105,7 @@ Also note that, unlike many ZFS properties, `canmount` is not inheritable. There
 
 ### Export, then re-import with a temporary mountpoint of /mnt
 
-<details><summary>Encrypted</font></summary>
+<details><summary>Encrypted</summary>
 <p>
 
 ```

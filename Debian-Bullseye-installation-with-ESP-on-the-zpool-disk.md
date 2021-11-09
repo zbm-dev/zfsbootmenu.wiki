@@ -1,124 +1,125 @@
-**Credits:** Zach Dykstra for the [Debian Buster guide](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Buster-installation-with-ESP-on-the-zpool-disk), this is adapted for modifications I used for Bullseye. Changes from the Buster guide are marked via "*[Changed: <whatever is different>]*" for project review. Feel free to update / merge / remove *[Changed:]* comments as desired as they're just for review/FYI to maintainers. 
+This guide can be used to install Debian Bullseye onto a single disk with or without ZFS encryption.
 
+It assumes the following:
+* Your system uses UEFI to boot
+* Your system is `x86_64`
+* `/dev/sda` is the onboard SSD, used for both ZFS and EFI
+* You're mildly comfortable with ZFS, EFI and discovering system facts on your own (`lsblk`, `dmesg`, `gdisk`, ...)
 
-# Preparations
-Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), write it to USB and boot your system in EFI mode. Grab the most recent, Bullseye is at 11.1 as of this. 
+When following this guide, if a section requires different steps to be taken for a system with encryption versus a system without encryption, the steps are behind a `Encrypted` or `Unencrypted` collapsible header.
 
-*[Changed: note about pulling a new image ... trying to install root-on-ZFS with an 11.0 Live USB after 11.1 went live broke due to /lib/modules/5.10.0-8 vs 5.10.0-9]*
+Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), write it to USB and boot your system in EFI mode. Grab the most recent, Bullseye is at 11.1 as of this.
 
-# Live media
-* Become root
+# Basic Live CD configuration
 
 ```bash
 sudo -i
-```
-* Update apt 
-
-*[Changed: backports not required for Bullseye, removed relevant backport switches from later commands as well]*
-
-```bash
 apt update
 ```
 
-*[Changed: added following section for user convenience]*
-* (Optional) Install SSH for initial setup
-
-This is useful if you're doing setup without a desktop environment on the system. 
-
+<details><summary>(Optional) Install SSH for initial setup</summary>
+<p>
 ```bash
 apt -y install openssh-server
-cp /etc/ssh/sshd_config /etc/ssh/sshd_config.default && 
-    cat /etc/ssh/sshd_config.default | 
+cp /etc/ssh/sshd_config /etc/ssh/sshd_config.default &&
+    cat /etc/ssh/sshd_config.default |
     sed "s/#PermitRootLogin prohibit-password/PermitRootLogin yes/" > /etc/ssh/sshd_config
 systemctl restart ssh
-passwd # pick a root password so you can SSH in, won't allow root SSH later on but it's ok for now
+passwd
 ```
 
-***Save your root password in your password manager of choice.***
+At this point you can SSH from another machine to copy/paste commands here. Log in as 'root' with the password set above.
 
-At this point you can SSH from another machine to copy/paste commands here. Log in as 'root' with the password set above
+</p>
+</details>
 
-* Install basic packages
+
+# ZFS prep work
+
+## Build and load ZFS modules
 
 ```bash
 apt install --yes debootstrap gdisk dkms dpkg-dev linux-headers-$(uname -r)
-```
-
-* Install zfs modules in the live system
-
-Press `Ok` on license screen
-```bash
 apt install --yes --no-install-recommends zfs-dkms
 modprobe zfs
 apt install --yes zfsutils-linux
 ```
 
-* Set a variable with the disk name
-
-Always use the long `/dev/disk/by-id/*` aliases with ZFS. Using the `/dev/sd*` device nodes directly can cause sporadic import failures, especially on systems that have more than one storage pool.
-```bash
-target_disk=/dev/disk/by-id/<YOUR_DISK>
-```
-
-* Set a variable with ZFS root dataset name
-
-```bash 
-ZFS_ROOT=debian
-```
-
-* Create partitions
-
-**CAUTION** This action will delete all data on your drive
+## Generate /etc/hostid
 
 ```bash
-sgdisk --zap-all $target_disk
-sgdisk     -n1:1m:+512m   -t1:ef00 $target_disk
-sgdisk     -n2:0:0        -t2:bf00 $target_disk
-mkfs.fat -F32 ${target_disk}-part1
+zgenhostid
 ```
 
-The first 512M partition is for EFI, the second one is for zfs pool.
-
-* Store your pool passphrase in a key file 
+### Store your pool passphrase in a key file
+<details><summary>Encrypted</summary>
+<p>
 
 ```bash
-echo '12345678' > /etc/zfs/zroot.key
+echo 'SomeKeyphrase' > /etc/zfs/zroot.key
 chmod 000 /etc/zfs/zroot.key
 ```
+</p>
+</details>
 
-* Create pool
-
-```bash
-zpool create -f \
-      -o ashift=12 \
-      -O encryption=aes-256-gcm \
-      -O keylocation=file:///etc/zfs/zroot.key \
-      -O keyformat=passphrase \
-      -O acltype=posixacl \
-      -O compression=lz4 \
-      -O normalization=formD \
-      -O relatime=on \
-      -O xattr=sa \
-      -o autotrim=on \
-      -m none \
-      -R /mnt/${ZFS_ROOT} \
-      zroot ${target_disk}-part2
-```
-
-to get more info about parameters use `man zfs`
-
-* Create file systems
+# SSD prep work
+### Create an EFI partition on `/dev/sda`
+<details><summary>Encrypted and unencrypted</summary>
+<p>
 
 ```bash
-zfs create -o canmount=off -o mountpoint=none zroot/ROOT
-zfs create -o canmount=noauto -o mountpoint=/ zroot/ROOT/debian
-zfs mount zroot/ROOT/debian
-zpool set bootfs=zroot/ROOT/debian zroot
-zfs create -o canmount=on -o mountpoint=/home zroot/home
+sgdisk --zap-all /dev/sda
+sgdisk -n1:1m:+512m -t1:ef00 /dev/sda
+sgdisk -n2:0:0 -t2:bf00 /dev/sda
+```
+</p>
+</details>
+
+# ZFS pool creation
+
+### Create the zpool
+
+<details><summary>Encrypted</summary>
+<p>
+```bash
+zpool create -f -o ashift=12 \
+  -O compression=lz4 \
+  -O acltype=posixacl \
+  -O xattr=sa \
+  -O relatime=on \
+  -O encryption=aes-256-gcm \
+  -O keylocation=file:///etc/zfs/zroot.key \
+  -O keyformat=passphrase \
+  -o autotrim=on \
+  -m none zroot /dev/sda2
+```
+</p>
+</details>
+
+<details><summary>Unencrypted</summary>
+<p>
+
+```bash
+zpool create -f -o ashift=12 \
+  -O compression=lz4 \
+  -O acltype=posixacl \
+  -O xattr=sa \
+  -O relatime=on \
+  -o autorim=on \
+  -m none zroot /dev/sda2
+```
+</p>
+</details>
+
+### Create our initial filesystems
+
+```bash
+zfs create -o mountpoint=none zroot/ROOT
+zfs create -o mountpoint=/ -o canmount=noauto zroot/ROOT/debian
+zfs create -o mountpoint=/home zroot/home
 ```
 
-**NOTE:** It is important to set the property `canmount=noauto` on any file systems with `mountpoint=/` (that is, on any additional boot environments you create).
-
+### Export, then re-import with a temporary mountpoint of /mnt
 * Export, then re-import with a temporary mountpoint
 
 ```bash
