@@ -308,7 +308,7 @@ mkfs.vfat -F32 /dev/sda1
 
 ```
 cat << EOF >> /etc/fstab
-$( blkid | grep /dev/sda1 | cut -d ' ' -f 2 ) /boot/efi vfat defaults,noauto 0 0
+$( blkid | grep /dev/sda1 | cut -d ' ' -f 2 ) /boot/efi vfat defaults 0 0
 EOF
 mkdir /boot/efi
 mount /boot/efi
