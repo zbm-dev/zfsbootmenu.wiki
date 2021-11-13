@@ -375,7 +375,7 @@ sed -i "s|ManageImages: false|MangeImages: true|" /etc/zfsbootmenu/config.yaml
 
 * Install zfsbootmenu dependencies
 
-*[Changed: Since `perl YAML:PP` is available in bullseye repositories, we can install theme directly from there. there is no need to run `cpan 'YAML::PP'` in bullseye. but this is not the case for buster, becuase `perl YAML::PP` is not available in buster repositories and we need to install from source. (.e.g using cpan)]*
+*[Changed: Since `perl YAML:PP` is available in bullseye repositories, we can install it directly from there. there is no need to run `cpan 'YAML::PP'` in bullseye. but this is not the case for buster, becuase `perl YAML::PP` is not available in buster repositories and we need to install from source. (.e.g using cpan)]*
 
 ```bash
 apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl libyaml-pp-perl fzf mbuffer kexec-tools 
