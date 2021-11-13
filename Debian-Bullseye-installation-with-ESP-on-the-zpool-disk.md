@@ -12,50 +12,52 @@ Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), wri
 ```bash
 sudo -i
 ```
-* Update apt 
+* Setup and update repositories
 
-*[Changed: backports not required for Bullseye, removed relevant backport switches from later commands as well]*
+*[Changed: its required to enable `contrib` component of repositories to install zfs, but no one mentioned this in revision 1 of this guide. and bullseye has backports now]* 
 
-```bash
+```
+add-apt-repository contrib
 apt update
 ```
 
-*[Changed: added following section for user convenience]*
+**Note** If you downloaded non-free images which include non-free firmwares, there is no need to enable `contrib` component with `add-apt-repository` since its enabled by default.
+
+*[Changed: since we change the ssh configs in live system and it discards upon reboots, it isnt necessary to make a backup of original config file. we can change it directly with `sed`]*
 * (Optional) Install SSH for initial setup
 
 This is useful if you're doing setup without a desktop environment on the system. 
 
 ```bash
-apt -y install openssh-server
-cp /etc/ssh/sshd_config /etc/ssh/sshd_config.default && 
-    cat /etc/ssh/sshd_config.default | 
-    sed "s/#PermitRootLogin prohibit-password/PermitRootLogin yes/" > /etc/ssh/sshd_config
+apt --yes install openssh-server
+sed -i "s|#PermitRootLogin prohibit-password|PermitRootLogin yes|" /etc/ssh/sshd_config 
 systemctl restart ssh
 passwd # pick a root password so you can SSH in, won't allow root SSH later on but it's ok for now
 ```
+*[Changed: I dont think we need to store this password for a long time because of below reason.]*
 
-***Save your root password in your password manager of choice.***
+This is only a one time password and only resides in live system. It discards upon a reboot.
 
 At this point you can SSH from another machine to copy/paste commands here. Log in as 'root' with the password set above
 
-* Install basic packages
+* Install required packages in live system.
 
 ```bash
-apt install --yes debootstrap gdisk dkms dpkg-dev linux-headers-$(uname -r)
+apt install --yes debootstrap gdisk dkms linux-headers-$(uname -r)
 ```
 
-* Install zfs modules in the live system
+* Install zfs in the live system.
 
-Press `Ok` on license screen
 ```bash
 apt install --yes --no-install-recommends zfs-dkms
 modprobe zfs
 apt install --yes zfsutils-linux
 ```
+Press `Ok` on license screen.
 
 * Set a variable with the disk name
 
-Always use the long `/dev/disk/by-id/*` aliases with ZFS. Using the `/dev/sd*` device nodes directly can cause sporadic import failures, especially on systems that have more than one storage pool.
+Always use the long `/dev/disk/by-id/*` aliases with ZFS. Using the `/dev/sd*` device nodes directly can cause sporadic import failures, especially on systems that have more than one pool and storage devices.
 ```bash
 target_disk=/dev/disk/by-id/<YOUR_DISK>
 ```
@@ -68,7 +70,7 @@ ZFS_ROOT=debian
 
 * Create partitions
 
-**CAUTION** This action will delete all data on your drive
+**CAUTION:** This action will delete all data on your drive. You may want to change the commands to suite your needs. (swap, other partitions, preserve existing data, etc.)
 
 ```bash
 sgdisk --zap-all $target_disk
@@ -105,7 +107,10 @@ zpool create -f \
       zroot ${target_disk}-part2
 ```
 
-to get more info about parameters use `man zfs`
+*[Changed: added a link to [Debian Buster root on zfs guide](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Buster%20Root%20on%20ZFS.html) from official guide and reference related man pages]* 
+
+***Notes:*** You can visit [here](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Buster%20Root%20on%20ZFS.html#step-2-disk-formatting) for a summery about some options used in `zpool` command. See zfs(8) zpool(8) zfsprops(8) zpoolprops(8) zfsconcepts(8) zpoolconcepts(8) for more details.
+
 
 * Create file systems
 
@@ -117,7 +122,7 @@ zpool set bootfs=zroot/ROOT/debian zroot
 zfs create -o canmount=on -o mountpoint=/home zroot/home
 ```
 
-**NOTE:** It is important to set the property `canmount=noauto` on any file systems with `mountpoint=/` (that is, on any additional boot environments you create).
+**NOTE:** It is important to set the property `canmount=noauto` on any filesystems with `mountpoint=/` (that is, on any additional boot environments you create).
 
 * Export, then re-import with a temporary mountpoint
 
@@ -130,7 +135,7 @@ zfs mount zroot/ROOT/debian
 zfs mount -a
 ```
 
-* Mount EFI partition
+* Mount EFI system partition
 
 ```bash
 cd /mnt/$ZFS_ROOT
@@ -138,16 +143,17 @@ mkdir -p boot/efi
 mount ${target_disk}-part1 boot/efi
 ```
 
-* Install base Debian Bullseye system
+* Install base Debian Bullseye
 
 ```bash
 debootstrap bullseye /mnt/$ZFS_ROOT
 ```
 
-* Copy hostid, pool key and resolv.conf into the new install
+*[Changed: its not necessary to copy hostid from live system to installed system, because installed system have one.]*
+
+* Copy pool key and resolv.conf into the new install
 
 ```bash
-cp /etc/hostid /mnt/$ZFS_ROOT/etc
 cp /etc/resolv.conf /mnt/$ZFS_ROOT/etc/
 mkdir /mnt/$ZFS_ROOT/etc/zfs
 cp /etc/zfs/zroot.key /mnt/$ZFS_ROOT/etc/zfs/
@@ -156,37 +162,43 @@ cp /etc/zfs/zroot.key /mnt/$ZFS_ROOT/etc/zfs/
 * Set hostname
 
 ```bash
-echo "<YOURHOSTNAME>" > /mnt/$ZFS_ROOT/etc/hostname
+echo "<YOURHOSTNAME>" | tee /mnt/$ZFS_ROOT/etc/hostname
 ```
 
-* Chroot into installed Debian
+* Chroot into installed system
+
+*[Changed: use a for loop to mount API filesystems to reduce the typing. also mount a tmpfs to `/run` of installed system if something need it]*
 
 ```bash
-mount --rbind /dev  /mnt/$ZFS_ROOT/dev
-mount --rbind /proc /mnt/$ZFS_ROOT/proc
-mount --rbind /sys  /mnt/$ZFS_ROOT/sys
+for i in dev sys proc; do
+      mount --rbind /$i /mnt/$i
+done
+
+mount -t tmpfs tmpfs /mnt/$ZFS_ROOT/run
+mkdir /mnt/$ZFS_ROOT/run/lock
 chroot /mnt/$ZFS_ROOT /usr/bin/env DISK=$target_disk bash --login
-ln -s /proc/self/mounts /etc/mtab
 ```
 
-* Set a root password
-
-*[Changed: prompt failed to load on me a couple of times when 'passwd' was in the previous block, broke it out to force it and avoid user confusion]*
-
-```bash
-passwd
-```
 
 # Your OS
 ## Basic configuration
 
-* Configure apt sources.list
+*[Changed: I moved the `Set a root password for installed system` to `Basic Configuration` section]*
 
-*[Changed: commented out backports (don't exist for Bullseye at time of writing and unneeded now), updated format to [Debian wiki recommendations](https://wiki.debian.org/SourcesList#sources.list_format), removed follow-up ZFS pinning to backports]*
+* Set a root password for installed system.
+
+*[Changed: prompt failed to load on me a couple of times when 'passwd' was in the previous block, broke it out to force it and avoid user confusion]*
+```bash
+passwd
+```
+
+*[Changed: now, bullseye has backports so I enabled theme, added ZFS pinning to backports]*
+
+* Configure apt
 
 ```bash
-cat << EOF > /etc/apt/sources.list
-# https://wiki.debian.org/SourcesList#sources.list_format
+tee << EOF /etc/apt/sources.list
+# see https://wiki.debian.org/SourcesList#sources.list_format for more details
 deb http://deb.debian.org/debian bullseye main contrib
 deb-src http://deb.debian.org/debian bullseye main contrib
 
@@ -196,38 +208,51 @@ deb-src http://deb.debian.org/debian-security/ bullseye-security main contrib
 deb http://deb.debian.org/debian bullseye-updates main contrib
 deb-src http://deb.debian.org/debian bullseye-updates main contrib
 
-# https://wiki.debian.org/Backports
-# deb http://deb.debian.org/debian bullseye-backports main contrib
-# deb-src http://deb.debian.org/debian bullseye-backports main contrib
+# see https://wiki.debian.org/Backports or more details
+deb http://deb.debian.org/debian bullseye-backports main contrib
+deb-src http://deb.debian.org/debian bullseye-backports main contrib
 EOF
 ```
 
-**NOTE** If you want to install proprietary packages like nvidia drivers or intel microcode you should enable non-free component of repo (e.g. `deb http://deb.debian.org/debian buster main contrib non-free`)
+**NOTE** If you want to install proprietary packages like nvidia drivers or intel microcode you should enable non-free component as well (e.g. `deb http://deb.debian.org/debian buster main contrib non-free`)
 
-* Configure glibc locale
+* (Optional, but recommended) pin ZFS to backports version
+
+```bash
+tee <<EOF /etc/apt/preferences.d/90zfs
+Package: libnvpair3linux libpam-zfs libuutil3linux libzfs4linux libzfsbootenv1linux libzfslinux-dev libzpool4linux python3-pyzfs pyzfs-doc spl spl-dkms zfs-dkms zfs-dracut zfs-initramfs zfs-test zfs-zed zfsutils-linux
+Pin: release n=bullseye-backports
+Pin-Priority: 990
+```
+
+
+* Install `loacles` and `console-setup`
 
 ```bash
 apt update
-apt install --yes locales
-dpkg-reconfigure locales
+apt install --yes locales console-setup
 ```
 
-* Set timezone
+* Configure `locales`, `tzdata`, `keyboard-configuration` and `console-setup`
 
-```bash
-dpkg-reconfigure tzdata
 ```
+dpkg-reconfigure locales tzdata keyboard-configuration console-setup`
+```
+**Note:** Even if you dont need en_US.UTF-8, make sure its available since some programs need that.
 
 * Install zfs in new OS
 
+*[Changed: I moved the `kexec-tools` package to zfsbootmenu dependencies because zfsbootmenu need it and its more relative to have it there.
+I also replaced `zfs-dracut` with `zfs-initramfs`, to use the debian default initramfs system. some problems appear when using dracut as initramfs system for main installed system. (e.g. root snapshots became unavailable in `/.zfs/snapshot`]*
 ```bash
-apt install --yes dpkg-dev linux-headers-amd64 linux-image-amd64 refind git systemd-sysv zfs-dracut kexec-tools
+apt install --yes linux-headers-amd64 linux-image-amd64 refind git zfs-initramfs
 echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
 ```
 
-During installation choose keyboard layout which will be used to enter passphrase, allow refind to install automatically, choose 'No' when asked if kexec-tools should handle reboots
+During installation choose keyboard layout which will be used to enter passphrase, allow refind to install automatically.
 
 * Install other packages you may need/want (optional) 
+
 *[Changed: ^ added text to make clear this is a user-decided optional]*
 
 * Verify that passphrase is stored in `/etc/zfs/zroot.key` and that permissions are 000 (no read/write/exec at all)
@@ -235,9 +260,6 @@ During installation choose keyboard layout which will be used to enter passphras
 ```bash
 echo; echo -n ZFS passphrase:; cat /etc/zfs/zroot.key; echo Permissions:; ls -aFl /etc/zfs/zroot.key; echo
 ```
-*[Changed: ^ added permissions inspection and help text]*
-
-
 * Set cachefile property
 
 ```bash
@@ -253,7 +275,44 @@ systemctl enable zfs-mount
 systemctl enable zfs-import.target
 ```
 
-* Mount a tmpfs to /tmp
+
+
+*[Changed: enable zfs list cache for `zfs-mount-generator` so systemd mounts filesystems in order.]*
+
+* Fix filesystem mount ordering
+
+```bash
+mkdir /etc/zfs/zfs-list.cache
+touch /etc/zfs/zfs-list.cache/zroot
+zed -F &
+```
+
+Check that `zed` updated the cache by making sure that the cache file is not empty.
+
+```bash
+cat /etc/zfs/zfs-list.cache/zroot
+```
+If its empty, change a property to force zed to update cache and check the cache files again
+
+```bash
+zfs set relatime=off zroot
+zfs set relatime=on zroot
+```
+
+If its still empty, stop zed (as below), start zed (as above) and try agian.
+
+```bash
+fg
+hold ctrl + c keys on keyboard.
+```
+
+* Remove `/mnt/$ZFS_ROOT` from paths in cache file
+
+```bash
+sed -Ei "s|/mnt/$ZFS_ROOT/?|/|" /etc/zfs/zfs-list.cache/zroot
+```
+
+* (Optional) mount a tmpfs to /tmp. you can also use a zfs dataset for this.
 
 ```bash
 cp /usr/share/systemd/tmp.mount /etc/systemd/system/
@@ -279,7 +338,7 @@ zfs set org.zfsbootmenu:commandline="spl_hostid=$( hostid ) ro quiet" zroot/ROOT
 
 * Install ZFSBootMenu
 
-Right now there is no pre-built package so you need to install ZFSBootMenu from source
+Right now there is no pre-built package for debian so you need to install ZFSBootMenu from source
 
 ```bash
 cd /usr/local/src
@@ -290,64 +349,50 @@ cd ~
 ```
 *[Changed: ^ moved the source to /usr/local/src instead of root's ~]*
 
-* Configure dracut
+
+* Configure initramfs-tools
+
+Becuase the encryption key is streod in `/etc/zfs` directory, it automaticallt loads into initrmfs.
+
+**NOTE** Pool key will be stored in kernel initramfs in plain text, so don't move kernel initramfs out of encrypted zfs dataset and its highly recommended to set a restricting permission for initramfs.
+Set umask for generated initramfs
 
 ```bash
-cat << EOF > /etc/dracut.conf.d/100-zol.conf
-hostonly="no"
-nofsck="yes"
-add_dracutmodules+=" zfs "
-omit_dracutmodules+=" btrfs "
-install_items+=" /etc/zfs/zroot.key "
-EOF
+tee <<EOF /etc/initramfs-tools/conf.d/umask
+UMASK=0177
 ```
 
-**NOTE** Pool key will be stored in kernel initramfs in plain text, so don't move kernel initramfs out of encrypted zfs dataset
 
 * Configure ZFSBootMenu
 
-```bash
-cat <<EOF > /etc/zfsbootmenu/config.yaml
-Global:
-  ManageImages: true
-  BootMountPoint: /boot/efi
-  DracutConfDir: /etc/zfsbootmenu/dracut.conf.d
-Components:
-  ImageDir: /boot/efi/EFI/debian
-  Versions: 3
-  Enabled: true
-  syslinux:
-    Config: /boot/syslinux/syslinux.cfg
-    Enabled: false
-EFI:
-  ImageDir: /boot/efi/EFI/debian
-  Versions: 2
-  Enabled: false
-Kernel:
-  CommandLine: ro quiet loglevel=0
-EOF
-
-```
-
-Omit systemd dracut modules (`systemd`, `systemd-initrd`, `dracut-systemd`) in /etc/zfsbootmenu/dracut.conf.d/zfsbootmenu.conf or it will break ZFSBootMenu boot. 
+*[Changed: since we only need to change `ImageDir` from `/boot/efi/EFI/void` to `/boot/efi/EFI/debian` and `ManageImages` from `false` to `true` its possible to simply use `sed` and not rewrite the whole configuration file. the config file of dracut in newer versions of zfsbootmenu, omits `systemd`, `systemd-initrd` and `dracut-systemd` modules and there is no need to configure it agian.]*
 
 ```bash
-cat << EOF >> /etc/zfsbootmenu/dracut.conf.d/zfsbootmenu.conf
-omit_dracutmodules+=" systemd systemd-initrd dracut-systemd "
-EOF
+sed -i "s|void|debian|" /etc/zfsbootmenu/config.yaml
+sed -i "s|ManageImages: false|MangeImages: true|" /etc/zfsbootmenu/config.yaml
 ```
+
 
 * Install zfsbootmenu dependencies
 
+*[Changed: Since `perl YAML:PP` is available in bullseye repositories, we can install theme directly from there. there is no need to run `cpan 'YAML::PP'` in bullseye. but this is not the case for buster, becuase `perl YAML::PP` is not available in buster repositories and we need to install from source. (.e.g using cpan)]*
+
 ```bash
-apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl fzf mbuffer
-cpan 'YAML::PP'
+apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl libyaml-pp-perl fzf mbuffer kexec-tools 
 ```
+Choose 'No' when asked if kexec-tools should handle reboots.
+
+Since `dracut-core` has lots of recommended dependancies, its better to pass `--no-install-recommends` to apt when installing it to avoid installing extra packages.
+
+```bash
+apt install --yes --no-install-recommends dracut-core
+```
+**NOTE:** Dont install `dracut` pacakge becuase it confilicts with `initramfs-tools` and puts your system in an unbootable state. tools needed by zfsbootmenu are available in `dracut-core` package.
 
 * Generate kernel initramfs
 
 ```bash
-dracut --force
+update-initramfs -u
 ```
 
 * Generate ZFSBootMenu
@@ -360,13 +405,14 @@ generate-zbm
 
 ```bash
 cat << EOF > /boot/efi/EFI/debian/refind_linux.conf
-"Boot default"  "zfsbootmenu:POOL=zroot spl_hostid=$( hostid ) zbm.timeout=0 ro quiet loglevel=0"
-"Boot to menu"  "zfsbootmenu:POOL=zroot spl_hostid=$( hostid ) zbm.timeout=-1 ro quiet loglevel=0"
+"Boot default"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=0 ro quiet loglevel=0"
+"Boot to menu"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=-1 ro quiet loglevel=0"
 EOF
 ```
 
+
 *[Changed: added this section for user convenience]*
-* (Optional) Install SSH server on the chrooted environment
+* (Optional) Install SSH server on installed system
 
 First, set up a non-root user to login as. 
 
@@ -385,7 +431,7 @@ Now install the SSH server. You did this once (optionally) at the beginning but 
 apt install --yes openssh-server
 ```
 
-*NOTE:* when you reboot (not yet, soon), if you are using SSH to log in:
+**NOTE:** when you reboot (not yet, soon), if you are using SSH to log in:
 
 1. log in as the non-root user.
 2. `sudo -i` to become root for the snapshots or add 'sudo' to the beginning of those commands. 
@@ -406,8 +452,8 @@ reboot
 
 * When you reboot, you should see the graphical ZFSBootMenu setup (using dracut and rEFInd). 
 * You can press [enter] on the main screen to immediately boot
-     + After a short delay you will be asked for your ZFS passphrase set earlier, type it and the system should boot fully
-     + (Optional, for familiarity) During boot screen you can press [tab] (instead of [enter]) and select `Boot to menu` to enter ZFSBootMenu. You can then hit [enter] on the only installed option to boot normally (as if you had hit [enter] on the main screen).
+    + After a short delay you will be asked for your ZFS passphrase set earlier, type it and the system should boot fully
+    + (Optional, for familiarity) During boot screen you can press [tab] (instead of [enter]) and select `Boot to menu` to enter ZFSBootMenu. You can then hit [enter] on the only installed option to boot normally (as if you had hit [enter] on the main screen).
 *[Changed: ^ added clarification text, moved to below the reboot command]*
 
 
@@ -424,6 +470,9 @@ zfs list -t snapshot
 
 If you want to test snapshot rollbacks:
 
+
+If you want to test snapshot rollbacks:
+
 * install 'curl' ... `apt -y install curl`
 * run curl to verify it's there ... `curl` ... should say 'curl: try 'curl --help' or 'curl --manual' for more information'
 * rollback to the previous system ... `zfs rollback zroot/ROOT/debian@20211022-2139` (fix the date/time based on your listing from the prior code block)
@@ -432,4 +481,3 @@ If you want to test snapshot rollbacks:
 **Note:** 'curl' doesn't modify any services or kernel modules so it's safe to revert without a reboot after rollback. 
 
 That's it. You've made a snapshot of the running system, installed something, and reverted it simply by rolling back the snapshot. As you learn more about ZFSBootMenu you will be able to do a rollback from the boot menu without booting. 
-
