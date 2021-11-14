@@ -10,3 +10,6 @@
 # General
 * [UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
 * [Remote Access to ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Remote-Access-to-ZBM)
+
+# 3rd-party guides and resources
+* [Ubuntu server ZFSBootMenu install script](https://github.com/edifus/ubuntu-server-zfsbootmenu)
