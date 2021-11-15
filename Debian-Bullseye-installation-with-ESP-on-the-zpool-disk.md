@@ -176,7 +176,7 @@ echo "<YOURHOSTNAME>" | tee /mnt/$ZFS_ROOT/etc/hostname
 
 ```bash
 for i in dev sys proc; do
-      mount --rbind /$i /mnt/$i
+      mount --rbind /$i /mnt/$ZFS_ROOT/$i
 done
 
 mount -t tmpfs tmpfs /mnt/$ZFS_ROOT/run
