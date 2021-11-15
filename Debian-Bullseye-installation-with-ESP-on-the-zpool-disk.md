@@ -107,9 +107,9 @@ zpool create -f \
       zroot ${target_disk}-part2
 ```
 
-*[Changed: added a link to [Debian Buster root on zfs guide](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Buster%20Root%20on%20ZFS.html) from official guide and reference related man pages]* 
+*[Changed: added a link to [Debian Buster root on zfs guide](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Buster%20Root%20on%20ZFS.html) from official OpenZFS documents and reference related man pages]* 
 
-***Notes:*** You can visit [here](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Buster%20Root%20on%20ZFS.html#step-2-disk-formatting) for a summery about some options used in `zpool` command. See zfs(8) zpool(8) zfsprops(8) zpoolprops(8) zfsconcepts(8) zpoolconcepts(8) for more details.
+***Notes:*** You can visit [here](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Buster%20Root%20on%20ZFS.html#step-2-disk-formatting) (step 5) for a summery about some options used in `zpool` command. See zfs(8) zpool(8) zfsprops(8) zpoolprops(8) zfsconcepts(8) zpoolconcepts(8) man pages for more details.
 
 
 * Create file systems
@@ -124,10 +124,15 @@ zfs create -o canmount=on -o mountpoint=/home zroot/home
 
 **NOTE:** It is important to set the property `canmount=noauto` on any filesystems with `mountpoint=/` (that is, on any additional boot environments you create).
 
+*[Changed: recommend creating other datasets depending in user needs]*
+
+* (Optional) create other datasets for `/var/log`, `/var/spool`, `/var/lib/libvirt` and others to preserve their state after a rollback on root filesystem. you can see [here](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Buster%20Root%20on%20ZFS.html#step-3-system-installation) (step 3) to have an idea about this.
+
 * Export, then re-import with a temporary mountpoint
 
+*[Changed: an export will unmount all the datasets. if export fails due to `target busy`, `zfs unmount` fails to]*
+
 ```bash
-zfs unmount -a
 zpool export zroot
 zpool import -N -R /mnt/$ZFS_ROOT zroot
 zfs load-key zroot
@@ -214,7 +219,7 @@ deb-src http://deb.debian.org/debian bullseye-backports main contrib
 EOF
 ```
 
-**NOTE** If you want to install proprietary packages like nvidia drivers or intel microcode you should enable non-free component as well (e.g. `deb http://deb.debian.org/debian buster main contrib non-free`)
+**NOTE:** If you want to install proprietary packages like nvidia drivers or intel microcode you should enable non-free component as well (e.g. `deb http://deb.debian.org/debian buster main contrib non-free`).
 
 * (Optional, but recommended) pin ZFS to backports version
 
@@ -225,8 +230,9 @@ Pin: release n=bullseye-backports
 Pin-Priority: 990
 ```
 
+**NOTE:** Remove/disable this pin when you want to upgrade to another major release of debian (e.g. 12 or sid) otherwise you may breake your system.
 
-* Install `loacles` and `console-setup`
+* Update repositories cache and install `loacles` and `console-setup`
 
 ```bash
 apt update
@@ -238,12 +244,12 @@ apt install --yes locales console-setup
 ```
 dpkg-reconfigure locales tzdata keyboard-configuration console-setup`
 ```
-**Note:** Even if you dont need en_US.UTF-8, make sure its available since some programs need that.
+**Note:** Even if you dont need `en_US.UTF-8`, make sure its available since some programs need that.
 
 * Install zfs in new OS
 
 *[Changed: I moved the `kexec-tools` package to zfsbootmenu dependencies because zfsbootmenu need it and its more relative to have it there.
-I also replaced `zfs-dracut` with `zfs-initramfs`, to use the debian default initramfs system. some problems appear when using dracut as initramfs system for main installed system. (e.g. root snapshots became unavailable in `/.zfs/snapshot`]*
+I also replaced `zfs-dracut` with `zfs-initramfs`, to use the debian default initramfs system. some problems appear when using dracut as initramfs system for debian. (e.g. root snapshots became unavailable in `/.zfs/snapshot`]*
 ```bash
 apt install --yes linux-headers-amd64 linux-image-amd64 refind git zfs-initramfs
 echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
@@ -251,16 +257,31 @@ echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
 
 During installation choose keyboard layout which will be used to enter passphrase, allow refind to install automatically.
 
-* Install other packages you may need/want (optional) 
+*[Changed: recommend this because the base system doesnt come with lots of packages preinstalled ]*
 
-*[Changed: ^ added text to make clear this is a user-decided optional]*
+* (Optional but recommended) Install other packages you may need/want. (e.g. bash-completion, man-db, less, file etc.)
+
+
+The base system installed with `debootstrap` is very minimal and doest come with lots of utilities that users frequently use.
+
+```bash
+apt install --yes bash-completion man-db less
+```
+
+**NOTE:** you may need to enable bash-completion in `/etc/bash.bashrc`. Its disabled by default in debian. you need to exit chroot and re-enter after enabling bash-completion in `/etc/bash.bashrc`. You can also activate the completions manually for the current shell without exiting the chroot.
+
+```bash
+source /usr/share/bash-completion/bash-copletion
+```
+
+
 
 * Verify that passphrase is stored in `/etc/zfs/zroot.key` and that permissions are 000 (no read/write/exec at all)
 
 ```bash
 echo; echo -n ZFS passphrase:; cat /etc/zfs/zroot.key; echo Permissions:; ls -aFl /etc/zfs/zroot.key; echo
 ```
-* Set cachefile property
+* Set cachefile property for pool
 
 ```bash
 zpool set cachefile=/etc/zfs/zpool.cache zroot
@@ -292,7 +313,7 @@ Check that `zed` updated the cache by making sure that the cache file is not emp
 ```bash
 cat /etc/zfs/zfs-list.cache/zroot
 ```
-If its empty, change a property to force zed to update cache and check the cache files again
+If its empty, change a property to force `zed` to update cache and check the cache file again
 
 ```bash
 zfs set relatime=off zroot
@@ -312,12 +333,13 @@ hold ctrl + c keys on keyboard.
 sed -Ei "s|/mnt/$ZFS_ROOT/?|/|" /etc/zfs/zfs-list.cache/zroot
 ```
 
-* (Optional) mount a tmpfs to /tmp. you can also use a zfs dataset for this.
+* (Optional) use a tmpfs for /tmp.
 
 ```bash
 cp /usr/share/systemd/tmp.mount /etc/systemd/system/
 systemctl enable tmp.mount
 ```
+ you can also use a zfs dataset for this. (e.g. to have quota, compression and free memory from temporary files. 
 
 * Create fstab
 
@@ -355,10 +377,11 @@ cd ~
 Becuase the encryption key is streod in `/etc/zfs` directory, it automaticallt loads into initrmfs.
 
 **NOTE** Pool key will be stored in kernel initramfs in plain text, so don't move kernel initramfs out of encrypted zfs dataset and its highly recommended to set a restricting permission for initramfs.
-Set umask for generated initramfs
+
+* Set a umask for initramfs
 
 ```bash
-tee <<EOF /etc/initramfs-tools/conf.d/umask
+tee <<EOF /etc/initramfs-tools/conf.d/umask.conf
 UMASK=0177
 ```
 
@@ -371,7 +394,6 @@ UMASK=0177
 sed -i "s|void|debian|" /etc/zfsbootmenu/config.yaml
 sed -i "s|ManageImages: false|MangeImages: true|" /etc/zfsbootmenu/config.yaml
 ```
-
 
 * Install zfsbootmenu dependencies
 
@@ -387,12 +409,21 @@ Since `dracut-core` has lots of recommended dependancies, its better to pass `--
 ```bash
 apt install --yes --no-install-recommends dracut-core
 ```
-**NOTE:** Dont install `dracut` pacakge becuase it confilicts with `initramfs-tools` and puts your system in an unbootable state. tools needed by zfsbootmenu are available in `dracut-core` package.
+**NOTE:** Dont install `dracut` package because it conflicts with `initramfs-tools` and puts your system in an unbootable state. tools needed by zfsbootmenu are available in `dracut-core` package.
+
+If you want to use `dracut` for the main system initramfs  (not recommended becuase of different problems), you should install `zfs-dracut` instead of `zfs-initramfs`. there are extra configuration needed incase of using dracut for main system.
 
 * Generate kernel initramfs
 
 ```bash
-update-initramfs -u
+update-initramfs -c -k all
+```
+
+**NOTE:** If you installed `cryptsetup-initramfs` package and you receive errors like this, ignore theme, `cryptsetup` doesnt support zfs
+
+```
+cryptsetup: ERROR: Couldn't resolve device zroot/ROOT/debian
+cryptsetup: WARNING: Couldn't determine root device
 ```
 
 * Generate ZFSBootMenu
@@ -403,8 +434,10 @@ generate-zbm
 
 * Create refind_linux.conf
 
+*[Changed: replaced depricated `root=zfsbootmenu:POOL` kernel commandline with new `zbm.prefer`.
+
 ```bash
-cat << EOF > /boot/efi/EFI/debian/refind_linux.conf
+tee << EOF /boot/efi/EFI/debian/refind_linux.conf
 "Boot default"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=0 ro quiet loglevel=0"
 "Boot to menu"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=-1 ro quiet loglevel=0"
 EOF
@@ -438,12 +471,13 @@ apt install --yes openssh-server
 
 * Exit chroot and reboot
 
+*[Changed: added `R` and `f` options to umount command. removed `zfs unmount` since `zpool export` first unmounts the datasets and then export the pools]
+
 ```bash
 exit
 cd /
-umount -l /mnt/$ZFS_ROOT/{dev,proc,sys}
-umount -l /mnt/$ZFS_ROOT/boot/efi
-zfs umount -a
+umount -lRf /mnt/$ZFS_ROOT/{dev,proc,sys}
+umount /mnt/$ZFS_ROOT/boot/efi
 zpool export -a
 reboot
 ```
@@ -473,7 +507,7 @@ If you want to test snapshot rollbacks:
 
 If you want to test snapshot rollbacks:
 
-* install 'curl' ... `apt -y install curl`
+* install 'curl' ... `apt --yes install curl`
 * run curl to verify it's there ... `curl` ... should say 'curl: try 'curl --help' or 'curl --manual' for more information'
 * rollback to the previous system ... `zfs rollback zroot/ROOT/debian@20211022-2139` (fix the date/time based on your listing from the prior code block)
 * try to run curl again ... `curl` ... it **should** report '-bash: /usr/bin/curl: No such file or directory'
