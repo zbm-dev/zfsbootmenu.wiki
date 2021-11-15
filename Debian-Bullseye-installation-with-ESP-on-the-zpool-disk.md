@@ -170,9 +170,19 @@ cp /etc/zfs/zroot.key /mnt/$ZFS_ROOT/etc/zfs/
 echo "<YOURHOSTNAME>" | tee /mnt/$ZFS_ROOT/etc/hostname
 ```
 
+*[Changed: add "<YOURHOSTNAME>" to `/etc/hosts` otherwise `sudo` complains that `unable to resolve "<YOURHOSTNAME>": Temporary failure in name resolution`
+
+* Add "<YOURHOSTNAME>" to `/etc/hosts
+
+```bash
+echo "127.0.1.1       "<YOURHOSTNAME>"" | tee /etc/hosts
+```
+
 * Chroot into installed system
 
 *[Changed: use a for loop to mount API filesystems to reduce the typing. also mount a tmpfs to `/run` of installed system if something need it]*
+
+*[Changed: I forgot to consider `ZFS_ROOT`, so mounting `dev`, `sys`, `proc` and their descendants on installed system led to errors. also we fall into problem when using sed to corroct path in zfs cache list, if we dont pass `ZFS_ROOT` to chroot environment]*
 
 ```bash
 for i in dev sys proc; do
@@ -181,7 +191,7 @@ done
 
 mount -t tmpfs tmpfs /mnt/$ZFS_ROOT/run
 mkdir /mnt/$ZFS_ROOT/run/lock
-chroot /mnt/$ZFS_ROOT /usr/bin/env DISK=$target_disk bash --login
+chroot /mnt/$ZFS_ROOT /usr/bin/env DISK=$target_disk ZFS_ROOT=$ZFS_ROOT bash --login
 ```
 
 
@@ -223,11 +233,14 @@ EOF
 
 * (Optional, but recommended) pin ZFS to backports version
 
+*[Changed: an "EOF" missed from end of this command]*
+
 ```bash
 tee <<EOF /etc/apt/preferences.d/90zfs
 Package: libnvpair3linux libpam-zfs libuutil3linux libzfs4linux libzfsbootenv1linux libzfslinux-dev libzpool4linux python3-pyzfs pyzfs-doc spl spl-dkms zfs-dkms zfs-dracut zfs-initramfs zfs-test zfs-zed zfsutils-linux
 Pin: release n=bullseye-backports
 Pin-Priority: 990
+EOF
 ```
 
 **NOTE:** Remove/disable this pin when you want to upgrade to another major release of debian (e.g. 12 or sid) otherwise you may breake your system.
@@ -241,8 +254,10 @@ apt install --yes locales console-setup
 
 * Configure `locales`, `tzdata`, `keyboard-configuration` and `console-setup`
 
+*[Changed: I found a "`" at th end of this command which confuses bash ]*
+
 ```
-dpkg-reconfigure locales tzdata keyboard-configuration console-setup`
+dpkg-reconfigure locales tzdata keyboard-configuration console-setup
 ```
 **Note:** Even if you dont need `en_US.UTF-8`, make sure its available since some programs need that.
 
@@ -252,7 +267,7 @@ dpkg-reconfigure locales tzdata keyboard-configuration console-setup`
 I also replaced `zfs-dracut` with `zfs-initramfs`, to use the debian default initramfs system. some problems appear when using dracut as initramfs system for debian. (e.g. root snapshots became unavailable in `/.zfs/snapshot`]*
 ```bash
 apt install --yes linux-headers-amd64 linux-image-amd64 refind git zfs-initramfs
-echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
+echo REMAKE_INITRD=yes | tee /etc/dkms/zfs.conf
 ```
 
 During installation choose keyboard layout which will be used to enter passphrase, allow refind to install automatically.
@@ -271,7 +286,7 @@ apt install --yes bash-completion man-db less
 **NOTE:** you may need to enable bash-completion in `/etc/bash.bashrc`. Its disabled by default in debian. you need to exit chroot and re-enter after enabling bash-completion in `/etc/bash.bashrc`. You can also activate the completions manually for the current shell without exiting the chroot.
 
 ```bash
-source /usr/share/bash-completion/bash-copletion
+source /usr/share/bash-completion/bash_completion
 ```
 
 
@@ -313,10 +328,9 @@ Check that `zed` updated the cache by making sure that the cache file is not emp
 ```bash
 cat /etc/zfs/zfs-list.cache/zroot
 ```
-If its empty, change a property to force `zed` to update cache and check the cache file again
+If its empty, execute a `zfs set` to force `zed` to update cache and check the cache file again
 
 ```bash
-zfs set relatime=off zroot
 zfs set relatime=on zroot
 ```
 
@@ -333,6 +347,12 @@ hold ctrl + c keys on keyboard.
 sed -Ei "s|/mnt/$ZFS_ROOT/?|/|" /etc/zfs/zfs-list.cache/zroot
 ```
 
+* Verify that cache file is ok
+
+```bash
+cat /etc/zfs/zfs-list.cache/zroot
+```
+
 * (Optional) use a tmpfs for /tmp.
 
 ```bash
@@ -345,7 +365,7 @@ systemctl enable tmp.mount
 
 ```bash
 efi_partition=$(lsblk --output=KNAME,MOUNTPOINT | grep /boot/efi | cut -d ' ' -f 1 )
-cat <<EOF > /etc/fstab
+tee <<EOF /etc/fstab
 $( blkid | grep /dev/$efi_partition | cut -d ' ' -f 2 ) /boot/efi vfat defaults,noauto 0 0
 EOF
 ```
@@ -380,9 +400,12 @@ Becuase the encryption key is streod in `/etc/zfs` directory, it automaticallt l
 
 * Set a umask for initramfs
 
+*[Changed: another `EOF` is missing here]*
+
 ```bash
 tee <<EOF /etc/initramfs-tools/conf.d/umask.conf
 UMASK=0177
+EOF
 ```
 
 
@@ -392,7 +415,7 @@ UMASK=0177
 
 ```bash
 sed -i "s|void|debian|" /etc/zfsbootmenu/config.yaml
-sed -i "s|ManageImages: false|MangeImages: true|" /etc/zfsbootmenu/config.yaml
+sed -i "s|ManageImages: false|ManageImages: true|" /etc/zfsbootmenu/config.yaml
 ```
 
 * Install zfsbootmenu dependencies
@@ -434,12 +457,12 @@ generate-zbm
 
 * Create refind_linux.conf
 
-*[Changed: replaced depricated `root=zfsbootmenu:POOL` kernel commandline with new `zbm.prefer`.
+*[Changed: replaced depricated `root=zfsbootmenu:POOL` kernel commandline with new `zbm.prefer`. `quiet` with `loglevel=0` doesnt have efect]*
 
 ```bash
 tee << EOF /boot/efi/EFI/debian/refind_linux.conf
-"Boot default"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=0 ro quiet loglevel=0"
-"Boot to menu"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=-1 ro quiet loglevel=0"
+"Boot default"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=0 ro loglevel=0"
+"Boot to menu"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=-1 ro loglevel=0"
 EOF
 ```
 
@@ -471,13 +494,12 @@ apt install --yes openssh-server
 
 * Exit chroot and reboot
 
-*[Changed: added `R` and `f` options to umount command. removed `zfs unmount` since `zpool export` first unmounts the datasets and then export the pools]
+*[Changed: the `umount` command that unmounts everything mounted on `/mnt/$ZFS_ROOT`.]*
 
 ```bash
 exit
 cd /
-umount -lRf /mnt/$ZFS_ROOT/{dev,proc,sys}
-umount /mnt/$ZFS_ROOT/boot/efi
+umount -lfR /mnt/$ZFS_ROOT
 zpool export -a
 reboot
 ```
