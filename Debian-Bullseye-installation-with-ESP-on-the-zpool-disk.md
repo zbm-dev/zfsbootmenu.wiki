@@ -14,10 +14,16 @@ sudo -i
 ```
 * Setup and update repositories
 
-*[Changed: its required to enable `contrib` component of repositories to install zfs, but no one mentioned this in revision 1 of this guide. and bullseye has backports now]* 
+*[Changed: `add-apt-repository` command is a part of `software-properties-common` which may not installed on all images, so we rewrite the whole `sources.list` to add `contrib` componnent]* 
 
+```bash
+tee <<EOF /etc/apt/sources.list
+deb http:deb.debian.org/debian bullseye main contrib
+deb-src http:deb.debian.org/debian bullseye main contrib
+EOF
 ```
-add-apt-repository contrib
+
+```bash
 apt update
 ```
 
@@ -233,17 +239,17 @@ EOF
 
 * (Optional, but recommended) pin ZFS to backports version
 
-*[Changed: an "EOF" missed from end of this command]*
+*[Changed: pin `zfs-linux` source package to `bullseye-backports` instead of every binary package, this way all binary packages that built from `zfs-linux`, also get pinned to `bullseye-backports` and the pin is more cleaner]*
 
 ```bash
 tee <<EOF /etc/apt/preferences.d/90zfs
-Package: libnvpair3linux libpam-zfs libuutil3linux libzfs4linux libzfsbootenv1linux libzfslinux-dev libzpool4linux python3-pyzfs pyzfs-doc spl spl-dkms zfs-dkms zfs-dracut zfs-initramfs zfs-test zfs-zed zfsutils-linux
+Package: src:zfs-linux
 Pin: release n=bullseye-backports
 Pin-Priority: 990
 EOF
 ```
 
-**NOTE:** Remove/disable this pin when you want to upgrade to another major release of debian (e.g. 12 or sid) otherwise you may breake your system.
+**NOTE:** Remove/disable this pin when you want to upgrade to another major release of debian (e.g. 12 or sid) otherwise you may break your system.
 
 * Update repositories cache and install `loacles` and `console-setup`
 
@@ -523,9 +529,6 @@ zfs snapshot zroot/ROOT/debian@`date +"%Y%m%d-%k%M"`
 zfs snapshot zroot/home@`date +"%Y%m%d-%k%M"`
 zfs list -t snapshot
 ```
-
-If you want to test snapshot rollbacks:
-
 
 If you want to test snapshot rollbacks:
 
