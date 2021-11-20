@@ -173,15 +173,17 @@ cp /etc/zfs/zroot.key /mnt/$ZFS_ROOT/etc/zfs/
 * Set hostname
 
 ```bash
-echo "<YOURHOSTNAME>" | tee /mnt/$ZFS_ROOT/etc/hostname
+echo "YOURHOSTNAME" | tee /mnt/$ZFS_ROOT/etc/hostname
 ```
 
-*[Changed: add "<YOURHOSTNAME>" to `/etc/hosts` otherwise `sudo` complains that `unable to resolve "<YOURHOSTNAME>": Temporary failure in name resolution`
+*[Changed: add "YOURHOSTNAME" to `/etc/hosts` otherwise `sudo` would complain that `unable to resolve "YOURHOSTNAME": Temporary failure in name resolution`
 
-* Add "<YOURHOSTNAME>" to `/etc/hosts
+* Add "YOURHOSTNAME" to `/etc/hosts`
+
+add "YOURHOSTNAME" to `/etc/hosts`, otherwise sudo would compline `unable to resolve "YOURHOSTNAME": Temporary failure in name resolution` every time you use sudo.
 
 ```bash
-echo "127.0.1.1       "<YOURHOSTNAME>"" | tee /etc/hosts
+echo "127.0.1.1       "YOURHOSTNAME" | tee /etc/hosts
 ```
 
 * Chroot into installed system
