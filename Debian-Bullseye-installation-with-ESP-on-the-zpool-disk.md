@@ -4,7 +4,7 @@
 # Preparations
 Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), write it to USB and boot your system in EFI mode. Grab the most recent, Bullseye is at 11.1 as of this. 
 
-Disable secure boot in UEFI settings. since debian buster, debian supports secure boot out of the box, but since zfs modules are not shiped with debian kernel, we compile and install theme from source (using zfs-dkms packages) so the modules wont have any signature  kernel refuses to load zfs modules because it cant verify their signature. You can sign the modules in installed system and enable secure boot later
+Disable secure boot in UEFI settings. starting with debian buster, debian supports secure boot out of the box, but since zfs modules are not shiped with debian kernel, we compile and install theme from source (using zfs-dkms packages) so the modules wont have any signature  kernel refuses to load zfs modules because it cant verify their signature. You can sign the modules in installed system and enable secure boot later
 
 *[Changed: note about pulling a new image ... trying to install root-on-ZFS with an 11.0 Live USB after 11.1 went live broke due to /lib/modules/5.10.0-8 vs 5.10.0-9]*
 
