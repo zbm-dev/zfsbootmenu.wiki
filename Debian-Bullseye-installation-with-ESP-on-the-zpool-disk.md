@@ -4,6 +4,8 @@
 # Preparations
 Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), write it to USB and boot your system in EFI mode. Grab the most recent, Bullseye is at 11.1 as of this. 
 
+Disable secure boot in UEFI settings. since debian buster, debian supports secure boot out of the box, but since zfs modules are not shiped with debian kernel, we compile and install theme from source (using zfs-dkms packages) so the modules wont have any signature  kernel refuses to load zfs modules because it cant verify their signature. You can sign the modules in installed system and enable secure boot later
+
 *[Changed: note about pulling a new image ... trying to install root-on-ZFS with an 11.0 Live USB after 11.1 went live broke due to /lib/modules/5.10.0-8 vs 5.10.0-9]*
 
 # Live media
@@ -12,22 +14,20 @@ Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), wri
 ```bash
 sudo -i
 ```
-* Setup and update repositories
+* Setup and repositories
 
-*[Changed: `add-apt-repository` command is a part of `software-properties-common` which may not installed on all images, so we rewrite the whole `sources.list` to add `contrib` componnent]* 
+*[Changed: source repo is not enabled on debian live images, so the best way to configure repositories is to rewrite the whole file]* 
 
 ```bash
 tee <<EOF /etc/apt/sources.list
-deb http:deb.debian.org/debian bullseye main contrib
-deb-src http:deb.debian.org/debian bullseye main contrib
+deb http://deb.debian.org/debian bullseye main contrib
+deb-src http://deb.debian.org/debian bullseye main contrib
 EOF
 ```
 
 ```bash
 apt update
 ```
-
-**Note** If you downloaded non-free images which include non-free firmwares, there is no need to enable `contrib` component with `add-apt-repository` since its enabled by default.
 
 *[Changed: since we change the ssh configs in live system and it discards upon reboots, it isnt necessary to make a backup of original config file. we can change it directly with `sed`]*
 * (Optional) Install SSH for initial setup
@@ -54,9 +54,9 @@ apt install --yes debootstrap gdisk dkms linux-headers-$(uname -r)
 
 * Install zfs in the live system.
 
+*[Changed: in debian buster, zfs modules dont load automatically after installing `zfs-dkms` package and cause the installation of `zfsutils-linux` to fail, so the user has to first ony install `zfs-dkms` and its dependencies, load zfs modules and then install `zfsutils-linux`  but this is fixed in bullseye.]*
+
 ```bash
-apt install --yes --no-install-recommends zfs-dkms
-modprobe zfs
 apt install --yes zfsutils-linux
 ```
 Press `Ok` on license screen.
@@ -186,11 +186,7 @@ add "YOURHOSTNAME" to `/etc/hosts`, otherwise sudo would compline `unable to res
 echo "127.0.1.1       "YOURHOSTNAME" | tee /etc/hosts
 ```
 
-* Chroot into installed system
-
-*[Changed: use a for loop to mount API filesystems to reduce the typing. also mount a tmpfs to `/run` of installed system if something need it]*
-
-*[Changed: I forgot to consider `ZFS_ROOT`, so mounting `dev`, `sys`, `proc` and their descendants on installed system led to errors. also we fall into problem when using sed to corroct path in zfs cache list, if we dont pass `ZFS_ROOT` to chroot environment]*
+* Bind the virtual filesystems from live environment to installed system
 
 ```bash
 for i in dev sys proc; do
@@ -199,6 +195,11 @@ done
 
 mount -t tmpfs tmpfs /mnt/$ZFS_ROOT/run
 mkdir /mnt/$ZFS_ROOT/run/lock
+```
+
+* Chroot into installed system
+
+```bash
 chroot /mnt/$ZFS_ROOT /usr/bin/env DISK=$target_disk ZFS_ROOT=$ZFS_ROOT bash --login
 ```
 
@@ -210,7 +211,6 @@ chroot /mnt/$ZFS_ROOT /usr/bin/env DISK=$target_disk ZFS_ROOT=$ZFS_ROOT bash --l
 
 * Set a root password for installed system.
 
-*[Changed: prompt failed to load on me a couple of times when 'passwd' was in the previous block, broke it out to force it and avoid user confusion]*
 ```bash
 passwd
 ```
@@ -285,7 +285,7 @@ During installation choose keyboard layout which will be used to enter passphras
 * (Optional but recommended) Install other packages you may need/want. (e.g. bash-completion, man-db, less, file etc.)
 
 
-The base system installed with `debootstrap` is very minimal and doest come with lots of utilities that users frequently use.
+The base system installed with `debootstrap` is very minimal and doest come with lots of utilities that most users frequently use.
 
 ```bash
 apt install --yes bash-completion man-db less
@@ -296,8 +296,6 @@ apt install --yes bash-completion man-db less
 ```bash
 source /usr/share/bash-completion/bash_completion
 ```
-
-
 
 * Verify that passphrase is stored in `/etc/zfs/zroot.key` and that permissions are 000 (no read/write/exec at all)
 
@@ -319,11 +317,9 @@ systemctl enable zfs-mount
 systemctl enable zfs-import.target
 ```
 
-
-
 *[Changed: enable zfs list cache for `zfs-mount-generator` so systemd mounts filesystems in order.]*
 
-* Fix filesystem mount ordering
+* Fix filesystem mounting order
 
 ```bash
 mkdir /etc/zfs/zfs-list.cache
@@ -342,7 +338,7 @@ If its empty, execute a `zfs set` to force `zed` to update cache and check the c
 zfs set relatime=on zroot
 ```
 
-If its still empty, stop zed (as below), start zed (as above) and try agian.
+If its still empty, stop zed (as below), start zed (as above) and try again.
 
 ```bash
 fg
@@ -367,14 +363,17 @@ cat /etc/zfs/zfs-list.cache/zroot
 cp /usr/share/systemd/tmp.mount /etc/systemd/system/
 systemctl enable tmp.mount
 ```
- you can also use a zfs dataset for this. (e.g. to have quota, compression and free memory from temporary files. 
+ you can also use a zfs dataset for this. (e.g. to have quota, compression and free memory from temporary files). If you used a zfs dataset for /tmp, dont enable above mount unit for systemd.
 
 * Create fstab
 
+*[Changed: since we use GPT as partition table, we can use `PARTUUID` in fstab. If the partition table is dos/mbr, we cant use `PARTUUID`]*
+
+We are using GPT, so its possible to use `PARTUUID` in fstab. But in case of dos/mbr, we have to use something else.
 ```bash
-efi_partition=$(lsblk --output=KNAME,MOUNTPOINT | grep /boot/efi | cut -d ' ' -f 1 )
+ESP=$(mount | awk '/\/boot\/efi/ {print $1}' )
 tee <<EOF /etc/fstab
-$( blkid | grep /dev/$efi_partition | cut -d ' ' -f 2 ) /boot/efi vfat defaults,noauto 0 0
+PARTUUID=$(lsblk -n -o PARTUUID $ESP) /boot/efi vfat defaults 0 0
 EOF
 ```
 
