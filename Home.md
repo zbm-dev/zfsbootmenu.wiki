@@ -5,7 +5,7 @@
 * [Kernel management in Void Linux](https://github.com/zbm-dev/zfsbootmenu/wiki/Kernel-management-on-Void-Linux)
 
 # Debian
-* [Debian Buster installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Buster-installation-with-ESP-on-the-zpool-disk)
+* [Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
 
 # General
 * [UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
