@@ -4,8 +4,6 @@ Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), wri
 Disable secure boot in UEFI settings. starting with debian buster, debian supports secure boot out of the box, but since zfs modules are not shiped with debian kernel, we compile and install theme from source (using zfs-dkms packages) so the modules wont have any signature and kernel refuses to load theme if secure boot is enabled, because kernel cant verify their signature.
 You can sign the modules in installed system and enable secure boot later
 
-*[Changed: note about pulling a new image ... trying to install root-on-ZFS with an 11.0 Live USB after 11.1 went live broke due to /lib/modules/5.10.0-8 vs 5.10.0-9]*
-
 # Live media
 * Become root
 
