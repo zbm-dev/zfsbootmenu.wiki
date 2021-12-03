@@ -350,8 +350,6 @@ Because the encryption key is stored in `/etc/zfs` directory, it automatically l
 
 * Set a umask for initramfs
 
-*[Changed: another `EOF` is missing here]*
-
 ```bash
 tee <<EOF /etc/initramfs-tools/conf.d/umask.conf
 UMASK=0177
