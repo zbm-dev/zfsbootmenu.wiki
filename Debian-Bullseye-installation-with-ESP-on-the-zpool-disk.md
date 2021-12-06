@@ -12,6 +12,10 @@ sudo -i
 ```
 * Setup and repositories
 
+Feel free to use a mirror if you want. depending on your location, you may achieve better speed with local mirrors, instead of using debian main repository. see [here](https://www.debian.org/mirror/list) for a list of debian mirrors.
+
+If you want to use `https` instead of `http` make sure that `ca-certificates` and `apt-transport-https` packages are installed and your mirror has a valid certificate, otherwise apt refuses to use the mirror.
+
 ```bash
 tee <<EOF /etc/apt/sources.list
 deb http://deb.debian.org/debian bullseye main contrib
@@ -55,7 +59,7 @@ Press `Ok` on license screen.
 
 Always use the long `/dev/disk/by-id/*` aliases with ZFS. Using the `/dev/sd*` device nodes directly can cause sporadic import failures, especially on systems that have more than one pool and storage devices.
 ```bash
-target_disk=/dev/disk/by-id/<YOUR_DISK>
+target_disk=/dev/disk/by-id/"YOUR_DISK_ID"
 ```
 
 * Set a variable with ZFS root dataset name
@@ -139,6 +143,10 @@ mount ${target_disk}-part1 boot/efi
 ```bash
 debootstrap bullseye /mnt/$ZFS_ROOT
 ```
+If you want, you can specify a mirror by appending its URL to the above command. fore example, using `http://ftp.us.debian.org/debian`
+```bash
+debootstrap bullseye /mnt/$ZFS_ROOT bullseye http://ftp.us.debian.org/debian
+```
 
 * Copy pool key and resolv.conf into the new install
 
@@ -159,7 +167,7 @@ echo "YOURHOSTNAME" | tee /mnt/$ZFS_ROOT/etc/hostname
 add "YOURHOSTNAME" to `/etc/hosts`, otherwise sudo would compline `unable to resolve "YOURHOSTNAME": Temporary failure in name resolution` every time you use sudo.
 
 ```bash
-echo "127.0.1.1       "YOURHOSTNAME" | tee /etc/hosts
+echo '127.0.1.1       "YOURHOSTNAME"' | tee /mnt/$ZFS_ROOT/etc/hosts
 ```
 
 * Bind the virtual filesystems from live environment to installed system
@@ -191,6 +199,8 @@ passwd
 
 * Configure apt
 
+Use other mirrors if you want.
+
 ```bash
 tee << EOF /etc/apt/sources.list
 # see https://wiki.debian.org/SourcesList#sources.list_format for more details
@@ -208,6 +218,8 @@ deb http://deb.debian.org/debian bullseye-backports main contrib
 deb-src http://deb.debian.org/debian bullseye-backports main contrib
 EOF
 ```
+Dont use `https` as transport protocol yet, since `ca-certificates` and/or `apt-transport-https` are not installed.
+You can install `ca-certificates` and `apt-transport-https` after you configured `locales`. then its possible to use `https`.
 
 * (Optional, but recommended) pin ZFS to backports version
 
@@ -222,10 +234,18 @@ EOF
 
 **NOTE:** Remove/disable this pin when you want to upgrade to another major release of debian (e.g. 12 or sid) otherwise you may break your system.
 
-* Update repositories cache and install `loacles` and `console-setup`
+* Update repositories cache and install upgrades if there is any.
+
+There might be some security or other upgrades for packages. since `debootstrap` only installs packages from `bullseye` repository, there is a chance that some upgrades pushed to `bullseye-secuity` or `bullseye-updates`  repositories and `debootstrap` didnt install those, so perform an upgrade to make sure that you have an up-to-date system.
 
 ```bash
 apt update
+apt upgrade
+```
+
+* Install `locales` and `console-setup`
+
+```bash
 apt install --yes locales console-setup
 ```
 
@@ -317,7 +337,7 @@ We are using GPT, so its possible to use `PARTUUID` in fstab. But in case of dos
 ```bash
 ESP=$(mount | awk '/\/boot\/efi/ {print $1}' )
 tee <<EOF /etc/fstab
-PARTUUID=$(lsblk -n -o PARTUUID $ESP) /boot/efi vfat defaults 0 0
+$(blkid -o export $ESP | grep PARTUUID) /boot/efi vfat defaults 0 0
 EOF
 ```
 
