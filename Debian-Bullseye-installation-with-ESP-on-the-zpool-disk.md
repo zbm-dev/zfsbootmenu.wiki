@@ -172,13 +172,17 @@ echo '127.0.1.1       "YOURHOSTNAME"' | tee -a /mnt/$ZFS_ROOT/etc/hosts
 
 * Bind the virtual filesystems from live environment to installed system
 
+we need to make the virtual file systems slaves to be able to unmount them later, otherwise its required to pass `-fl` options to `umount` command which unmounts the virtual filesystems from live environment too, these renders live environment, unstable and unusable.
+
 ```bash
 for i in dev sys proc; do
       mount --rbind /$i /mnt/$ZFS_ROOT/$i
+      mount --make-rslave /mnt/$ZFS_ROOT/$i
 done
 
 mount -t tmpfs tmpfs /mnt/$ZFS_ROOT/run
 mkdir /mnt/$ZFS_ROOT/run/lock
+mount -t tmpfs tmpfs /mnt/$ZFS_ROOT/run/lock
 ```
 
 * Chroot into installed system
@@ -433,7 +437,7 @@ EOF
 ```bash
 exit
 cd /
-umount -lfR /mnt/$ZFS_ROOT
+umount -R /mnt/$ZFS_ROOT
 zpool export -a
 reboot
 ```
