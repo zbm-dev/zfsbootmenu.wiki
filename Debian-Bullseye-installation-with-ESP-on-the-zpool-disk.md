@@ -167,7 +167,7 @@ echo "YOURHOSTNAME" | tee /mnt/$ZFS_ROOT/etc/hostname
 add "YOURHOSTNAME" to `/etc/hosts`, otherwise sudo would compline `unable to resolve "YOURHOSTNAME": Temporary failure in name resolution` every time you use sudo.
 
 ```bash
-echo '127.0.1.1       "YOURHOSTNAME"' | tee /mnt/$ZFS_ROOT/etc/hosts
+echo '127.0.1.1       "YOURHOSTNAME"' | tee -a /mnt/$ZFS_ROOT/etc/hosts
 ```
 
 * Bind the virtual filesystems from live environment to installed system
