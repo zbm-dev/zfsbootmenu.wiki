@@ -1,8 +1,12 @@
 # Preparations
 Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), write it to USB and boot your system in EFI mode. Grab the most recent, Bullseye is at 11.1 as of this. 
 
-Disable secure boot in UEFI settings. starting with debian buster, debian supports secure boot out of the box, but since zfs modules are not shiped with debian kernel, we compile and install theme from source (using zfs-dkms packages) so the modules wont have any signature and kernel refuses to load theme if secure boot is enabled, because kernel cant verify their signature.
-You can sign the modules in installed system and enable secure boot later
+Disable secure boot in UEFI settings. starting with debian buster, debian supports secure boot out of the box, but since zfs modules are not shiped with debians kernel, we compile and install theme from source (using zfs-dkms packages) so the modules wont have any signature and kernel refuses to load theme if secure boot is enabled, because kernel cant verify their signature.
+You can sign the modules in installed system and enable secure boot later.
+
+**NOTE:** Starting with shim v15.3, its required to have a section called `.sbat` in EFI binaries, otherwise shim refuses to start the program. this section added in systemd-boot/gummiboot v249, debian bullseye uses shim v15.4 and systemd-boot/gummiboot v247 so if you want to use systemd-boot/gummiboot in a secure boot environment with shim >= 15.3, you have to find a newer (at least v249) EFI binary. you can obtain one by extracting `systemd` deb package from `sid` branch of debian. you can also find one in distributions that contains newer versions of systemd or systemd-boot/gummiboot, usually at `/lib/systemd/boot/efi/systemd-bootARCH.efi` or `/lib/gummiboot/gummibootARCH.efi` which ARCH is the architecture that systemd-boot/gummiboot compiled for (.e.g x64 for x86_64 or ia32 for 86).
+
+Unfortunately refind does not have `.sbat` section yet (2021-12-28), so you can not use refind + shim + secureboot.
 
 # Live media
 * Become root
@@ -45,7 +49,7 @@ At this point you can SSH from another machine to copy/paste commands here. Log 
 * Install required packages in live system.
 
 ```bash
-apt install --yes debootstrap gdisk dkms linux-headers-$(uname -r)
+apt install --yes debootstrap gdisk parted dkms linux-headers-$(uname -r)
 ```
 
 * Install zfs in the live system.
@@ -59,7 +63,7 @@ Press `Ok` on license screen.
 
 Always use the long `/dev/disk/by-id/*` aliases with ZFS. Using the `/dev/sd*` device nodes directly can cause sporadic import failures, especially on systems that have more than one pool and storage devices.
 ```bash
-target_disk=/dev/disk/by-id/"YOUR_DISK_ID"
+TARGET_DISK=/dev/disk/by-id/"YOUR_DISK_ID"
 ```
 
 * Set a variable with ZFS root dataset name
@@ -73,11 +77,30 @@ ZFS_ROOT=debian
 **CAUTION:** This action will delete all data on your drive. You may want to change the commands to suite your needs. (swap, other partitions, preserve existing data, etc.)
 
 ```bash
-sgdisk --zap-all $target_disk
-sgdisk     -n1:1m:+512m   -t1:ef00 $target_disk
-sgdisk     -n2:0:0        -t2:bf00 $target_disk
-mkfs.fat -F32 ${target_disk}-part1
+sgdisk --zap-all $TARGET_DISK
+sgdisk     -n1:1m:+512m   -t1:ef00 $TARGET_DISK
+sgdisk     -n2:0:0        -t2:bf00 $TARGET_DISK
 ```
+
+verify that kernel recognized new partitions.
+
+```bash
+lsblk
+```
+
+if the output does not contain created partitions, inform the kernel of partition table changes.
+
+```bash
+partprobe
+```
+
+* create a vfat filesystem for EFI system partition (ESP).
+
+```bash
+mkfs -t vfat -F 32 -s 1 -n EFI $TARGET_DISK-part1
+```
+
+`-s 1` is only necessary for drives which present 4 KiB logical sectors (“4Kn” drives) to meet the minimum cluster size (given the partition size of 512 MiB) for FAT32. It also works fine on drives which present 512 B sectors.
 
 The first 512M partition is for EFI, the second one is for zfs pool.
 
@@ -103,8 +126,8 @@ zpool create -f \
       -O xattr=sa \
       -o autotrim=on \
       -m none \
-      -R /mnt/${ZFS_ROOT} \
-      zroot ${target_disk}-part2
+      -R /mnt/$ZFS_ROOT \
+      zroot $TARGET_DISK-part2
 ```
 
 * Create file systems
@@ -133,9 +156,8 @@ zfs mount -a
 * Mount EFI system partition
 
 ```bash
-cd /mnt/$ZFS_ROOT
-mkdir -p boot/efi
-mount ${target_disk}-part1 boot/efi
+mkdir -p /mnt/$ZFS_ROOT/boot/efi
+mount $TARGET_DISK-part1 /mnt/$ZFS_ROOT/boot/efi
 ```
 
 * Install base Debian Bullseye
@@ -164,31 +186,26 @@ echo "YOURHOSTNAME" | tee /mnt/$ZFS_ROOT/etc/hostname
 
 * Add "YOURHOSTNAME" to `/etc/hosts`
 
-add "YOURHOSTNAME" to `/etc/hosts`, otherwise sudo would compline `unable to resolve "YOURHOSTNAME": Temporary failure in name resolution` every time you use sudo.
+add "YOURHOSTNAME" to `/etc/hosts`, otherwise sudo would complain `unable to resolve "YOURHOSTNAME": Temporary failure in name resolution` every time you use sudo.
 
 ```bash
-echo '127.0.1.1       "YOURHOSTNAME"' | tee -a /mnt/$ZFS_ROOT/etc/hosts
+echo '127.0.1.1       YOURHOSTNAME' | tee -a /mnt/$ZFS_ROOT/etc/hosts
 ```
 
 * Bind the virtual filesystems from live environment to installed system
 
-we need to make the virtual file systems slaves to be able to unmount them later, otherwise its required to pass `-fl` options to `umount` command which unmounts the virtual filesystems from live environment too, these renders live environment, unstable and unusable.
+we need to make the virtual file systems slaves to be able to unmount them later, otherwise its required to pass `-fl` options to `umount` command which unmounts the virtual filesystems from live environment too, these renders live environment, unstable and useless.
 
 ```bash
-for i in dev sys proc; do
-      mount --rbind /$i /mnt/$ZFS_ROOT/$i
-      mount --make-rslave /mnt/$ZFS_ROOT/$i
+for i in dev sys proc run; do
+      mount --rbind --make-rslave /$i /mnt/$ZFS_ROOT/$i
 done
-
-mount -t tmpfs tmpfs /mnt/$ZFS_ROOT/run
-mkdir /mnt/$ZFS_ROOT/run/lock
-mount -t tmpfs tmpfs /mnt/$ZFS_ROOT/run/lock
 ```
 
 * Chroot into installed system
 
 ```bash
-chroot /mnt/$ZFS_ROOT /usr/bin/env DISK=$target_disk ZFS_ROOT=$ZFS_ROOT bash --login
+chroot /mnt/$ZFS_ROOT /usr/bin/env DISK=$TARGET_DISK ZFS_ROOT=$ZFS_ROOT bash --login
 ```
 
 
