@@ -1,12 +1,12 @@
 # Preparations
-Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), write it to USB and boot your system in EFI mode. Grab the most recent, Bullseye is at 11.1 as of this. 
+Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), write it to USB and boot your system in EFI mode. Grab the most recent, Bullseye is at 11.2 as of this. 
 
 Disable secure boot in UEFI settings. starting with debian buster, debian supports secure boot out of the box, but since zfs modules are not shiped with debians kernel, we compile and install theme from source (using zfs-dkms packages) so the modules wont have any signature and kernel refuses to load theme if secure boot is enabled, because kernel cant verify their signature.
 You can sign the modules in installed system and enable secure boot later.
 
 **NOTE:** Starting with shim v15.3, its required to have a section called `.sbat` in EFI binaries, otherwise shim refuses to start the program. this section added in systemd-boot/gummiboot v249, debian bullseye uses shim v15.4 and systemd-boot/gummiboot v247 so if you want to use systemd-boot/gummiboot in a secure boot environment with shim >= 15.3, you have to find a newer (at least v249) EFI binary. you can obtain one by extracting `systemd` deb package from `sid` branch of debian. you can also find one in distributions that contains newer versions of systemd or systemd-boot/gummiboot, usually at `/lib/systemd/boot/efi/systemd-bootARCH.efi` or `/lib/gummiboot/gummibootARCH.efi` which ARCH is the architecture that systemd-boot/gummiboot compiled for (.e.g x64 for x86_64 or ia32 for 86).
 
-Unfortunately refind does not have `.sbat` section yet (2021-12-28), so you can not use refind + shim + secureboot.
+Unfortunately refind does not have `.sbat` section as time of writing this (2021-12-28), so you can not use refind + shim + secureboot.
 
 # Live media
 * Become root
@@ -16,7 +16,7 @@ sudo -i
 ```
 * Setup and repositories
 
-Feel free to use a mirror if you want. depending on your location, you may achieve better speed with local mirrors, instead of using debian main repository. see [here](https://www.debian.org/mirror/list) for a list of debian mirrors.
+Feel free to use a mirror if you want. depending on your location, you may get better speed with local mirrors, instead of using debian main repository. see [here](https://www.debian.org/mirror/list) for a list of debian mirrors.
 
 If you want to use `https` instead of `http` make sure that `ca-certificates` and `apt-transport-https` packages are installed and your mirror has a valid certificate, otherwise apt refuses to use the mirror.
 
@@ -62,14 +62,10 @@ Press `Ok` on license screen.
 * Set a variable with the disk name
 
 Always use the long `/dev/disk/by-id/*` aliases with ZFS. Using the `/dev/sd*` device nodes directly can cause sporadic import failures, especially on systems that have more than one pool and storage devices.
+
 ```bash
+ls -l /dev/disk/by-id
 TARGET_DISK=/dev/disk/by-id/"YOUR_DISK_ID"
-```
-
-* Set a variable with ZFS root dataset name
-
-```bash 
-ZFS_ROOT=debian
 ```
 
 * Create partitions
@@ -116,6 +112,7 @@ chmod 000 /etc/zfs/zroot.key
 ```bash
 zpool create -f \
       -o ashift=12 \
+      -o autotrim=on \
       -O encryption=aes-256-gcm \
       -O keylocation=file:///etc/zfs/zroot.key \
       -O keyformat=passphrase \
@@ -124,30 +121,35 @@ zpool create -f \
       -O normalization=formD \
       -O relatime=on \
       -O xattr=sa \
-      -o autotrim=on \
-      -m none \
-      -R /mnt/$ZFS_ROOT \
+      -O canmount=noauto \
+      -O mountpoint=/ \
+      -R /mnt \
       zroot $TARGET_DISK-part2
 ```
 
 * Create file systems
 
-```bash
+```bash 
 zfs create -o canmount=off -o mountpoint=none zroot/ROOT
 zfs create -o canmount=noauto -o mountpoint=/ zroot/ROOT/debian
 zfs mount zroot/ROOT/debian
-zpool set bootfs=zroot/ROOT/debian zroot
-zfs create -o canmount=on -o mountpoint=/home zroot/home
+zfs create zroot/home
 ```
+`mountpoint` of the pool is set to `/` so the descanted datasets will inherit the mountpoint automatically while the pool has `canmount=off` which prevents the zfs from mounting the `zroot` dataset. newly created datasets have `canmount=on` so zfs mount theme automatically if they have a `mountpoint` other than `none` or `legacy`.
 
-**NOTE:** It is important to set the property `canmount=noauto` on any filesystems with `mountpoint=/` (that is, on any additional boot environments you create).
+**NOTE:** It is important to set `canmount=noauto` on any root filesystem. that is, on any additional boot environments you create.
+
+* Set the default boot environment
+
+```bash
+zpool set bootfs=zroot/ROOT/debian zroot
+```
 
 * Export, then re-import with a temporary mountpoint
 
-
 ```bash
 zpool export zroot
-zpool import -N -R /mnt/$ZFS_ROOT zroot
+zpool import -N -R /mnt zroot
 zfs load-key zroot
 zfs mount zroot/ROOT/debian
 zfs mount -a
@@ -156,56 +158,56 @@ zfs mount -a
 * Mount EFI system partition
 
 ```bash
-mkdir -p /mnt/$ZFS_ROOT/boot/efi
-mount $TARGET_DISK-part1 /mnt/$ZFS_ROOT/boot/efi
+mkdir -p /mnt/boot/efi
+mount $TARGET_DISK-part1 /mnt/boot/efi
 ```
 
 * Install base Debian Bullseye
 
 ```bash
-debootstrap bullseye /mnt/$ZFS_ROOT
+debootstrap bullseye /mnt
 ```
 If you want, you can specify a mirror by appending its URL to the above command. fore example, using `http://ftp.us.debian.org/debian`
 ```bash
-debootstrap bullseye /mnt/$ZFS_ROOT bullseye http://ftp.us.debian.org/debian
+debootstrap bullseye /mnt bullseye http://ftp.us.debian.org/debian
 ```
 
 * Copy pool key and resolv.conf into the new install
 
 ```bash
-cp /etc/resolv.conf /mnt/$ZFS_ROOT/etc/
-mkdir /mnt/$ZFS_ROOT/etc/zfs
-cp /etc/zfs/zroot.key /mnt/$ZFS_ROOT/etc/zfs/
+cp /etc/resolv.conf /mnt/etc/
+mkdir /mnt/etc/zfs
+cp /etc/zfs/zroot.key /mnt/etc/zfs/
 ```
 
 * Set hostname
 
 ```bash
-echo "YOURHOSTNAME" | tee /mnt/$ZFS_ROOT/etc/hostname
+hostnamectl set-hostname 'YOUrHOSTNAME'
 ```
 
-* Add "YOURHOSTNAME" to `/etc/hosts`
+* Add 'YOURHOSTNAME' to `hosts` file
 
-add "YOURHOSTNAME" to `/etc/hosts`, otherwise sudo would complain `unable to resolve "YOURHOSTNAME": Temporary failure in name resolution` every time you use sudo.
+add 'YOURHOSTNAME' to `/mnt/etc/hosts`, otherwise sudo would complain `unable to resolve 'YOURHOSTNAME': Temporary failure in name resolution` every time you use sudo.
 
 ```bash
-echo '127.0.1.1       YOURHOSTNAME' | tee -a /mnt/$ZFS_ROOT/etc/hosts
+echo -e '127.0.1.1\tYOURHOSTNAME' | tee -a /mnt/etc/hosts
 ```
 
-* Bind the virtual filesystems from live environment to installed system
+* Bind the virtual filesystems from live environment to installed system.
 
-we need to make the virtual file systems slaves to be able to unmount them later, otherwise its required to pass `-fl` options to `umount` command which unmounts the virtual filesystems from live environment too, these renders live environment, unstable and useless.
+If we mount the virtual filesystems on installed system without making theme slaves of original ones, we wont be able to unmount theme easily later and we have to force the unmount operation which unmount the virtual filesystems both from installed system and live environment, this renders the live environment unstable and depending on situation, unusable.
 
 ```bash
-for i in dev sys proc run; do
-      mount --rbind --make-rslave /$i /mnt/$ZFS_ROOT/$i
+for in dev sys proc run; do
+      mount --rbind --make-rslave /$i /mnt/$i
 done
 ```
 
 * Chroot into installed system
 
 ```bash
-chroot /mnt/$ZFS_ROOT /usr/bin/env DISK=$TARGET_DISK ZFS_ROOT=$ZFS_ROOT bash --login
+chroot /mnt env TARGET_DISK=$TARGET_DISK bash --login
 ```
 
 
@@ -223,7 +225,7 @@ passwd
 Use other mirrors if you want.
 
 ```bash
-tee << EOF /etc/apt/sources.list
+tee <<EOF /etc/apt/sources.list
 # see https://wiki.debian.org/SourcesList#sources.list_format for more details
 deb http://deb.debian.org/debian bullseye main contrib
 deb-src http://deb.debian.org/debian bullseye main contrib
@@ -240,10 +242,9 @@ deb-src http://deb.debian.org/debian bullseye-backports main contrib
 EOF
 ```
 Dont use `https` as transport protocol yet, since `ca-certificates` and/or `apt-transport-https` are not installed.
-You can install `ca-certificates` and `apt-transport-https` after you configured `locales`. then its possible to use `https`.
+You can install `ca-certificates` and `apt-transport-https` after you configured `locales`. then its possible to use `https` as transport protocol.
 
 * (Optional, but recommended) pin ZFS to backports version
-
 
 ```bash
 tee <<EOF /etc/apt/preferences.d/90zfs
@@ -257,27 +258,35 @@ EOF
 
 * Update repositories cache and install upgrades if there is any.
 
-There might be some security or other upgrades for packages. since `debootstrap` only installs packages from `bullseye` repository, there is a chance that some upgrades pushed to `bullseye-secuity` or `bullseye-updates`  repositories and `debootstrap` didnt install those, so perform an upgrade to make sure that you have an up-to-date system.
+There might be some security or other upgrades for packages. since `debootstrap` can installs packages from only one repository, there is a chance that some upgrades pushed to `security` and/or `updates`  repositories and `debootstrap` did not install those, so perform an upgrade to make sure that you have an up-to-date system.
 
 ```bash
 apt update
-apt upgrade
+apt full-upgrade
 ```
 
-* Install `locales` and `console-setup`
+* Install some essential packagesf and `bash-completion`
 
 ```bash
-apt install --yes locales console-setup
+apt install --yes locales console-setup bash-completion
+```
+
+* Source bash completions so its possible to use terminal easier
+
+```bash
+. /usr/share/bash-completion/bash_completion
 ```
 
 * Configure `locales`, `tzdata`, `keyboard-configuration` and `console-setup`
 
-```
+```bash
 dpkg-reconfigure locales tzdata keyboard-configuration console-setup
 ```
 **Note:** Even if you dont need `en_US.UTF-8`, make sure its available since some programs need that.
 
 * Install zfs in new OS
+
+If you want to use `dracut` for the main system initramfs  (not recommended becuase of different problems), you should install `zfs-dracut` instead of `zfs-initramfs`. there are extra configuration needed incase of using dracut for main system.
 
 ```bash
 apt install --yes linux-headers-amd64 linux-image-amd64 refind git zfs-initramfs
@@ -329,13 +338,13 @@ If its still empty, stop zed (as below), start zed (as above) and try again.
 
 ```bash
 fg
-hold ctrl + c keys on keyboard.
+press ctrl + c keys on your keyboard.
 ```
 
-* Remove `/mnt/$ZFS_ROOT` from paths in cache file
+* Remove `/mnt` from paths in cache file
 
 ```bash
-sed -Ei "s|/mnt/$ZFS_ROOT/?|/|" /etc/zfs/zfs-list.cache/zroot
+sed -Ei "s|/mnt/?|/|" /etc/zfs/zfs-list.cache/zroot
 ```
 
 * Verify that cache file is ok
@@ -350,7 +359,7 @@ cat /etc/zfs/zfs-list.cache/zroot
 cp /usr/share/systemd/tmp.mount /etc/systemd/system/
 systemctl enable tmp.mount
 ```
- you can also use a zfs dataset for this. (e.g. to have quota, compression and free memory from temporary files). If you used a zfs dataset for /tmp, dont enable above mount unit for systemd.
+ you can also use a zfs dataset for this. (e.g. to have quota, compression and free memory from temporary files). If you have used a zfs dataset for /tmp, dont enable above mount unit for systemd.
 
 * Create fstab
 
@@ -358,7 +367,7 @@ We are using GPT, so its possible to use `PARTUUID` in fstab. But in case of dos
 ```bash
 ESP=$(mount | awk '/\/boot\/efi/ {print $1}' )
 tee <<EOF /etc/fstab
-$(blkid -o export $ESP | grep PARTUUID) /boot/efi vfat defaults 0 0
+$(blkid -o export $ESP | grep PARTUUID) /boot/efi vfat defaults 0 1
 EOF
 ```
 
@@ -367,21 +376,20 @@ EOF
 * Set commandline
 
 ```bash
-zfs set org.zfsbootmenu:commandline="spl_hostid=$( hostid ) ro quiet" zroot/ROOT
+zfs set org.zfsbootmenu:commandline="ro quiet" zroot/ROOT
 ```
 
 * Install ZFSBootMenu
 
-Right now there is no pre-built package for debian so you need to install ZFSBootMenu from source
+Right now there is no pre-built package for debian so we need to install ZFSBootMenu from source
 
 ```bash
 cd /usr/local/src
 git clone 'https://github.com/zbm-dev/zfsbootmenu.git'
 cd zfsbootmenu
 make install
-cd ~
+cd
 ```
-
 
 * Configure initramfs-tools
 
@@ -397,7 +405,6 @@ UMASK=0177
 EOF
 ```
 
-
 * Configure ZFSBootMenu
 
 ```bash
@@ -408,18 +415,11 @@ sed -i "s|ManageImages: false|ManageImages: true|" /etc/zfsbootmenu/config.yaml
 * Install zfsbootmenu dependencies
 
 ```bash
-apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl libyaml-pp-perl fzf mbuffer kexec-tools 
+apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl libyaml-pp-perl fzf mbuffer kexec-tools dracut-core
 ```
 Choose 'No' when asked if kexec-tools should handle reboots.
 
-Since `dracut-core` has lots of recommended dependancies, its better to pass `--no-install-recommends` to apt when installing it to avoid installing extra packages.
-
-```bash
-apt install --yes --no-install-recommends dracut-core
-```
 **NOTE:** Dont install `dracut` package because it conflicts with `initramfs-tools` and puts your system in an unbootable state. tools needed by zfsbootmenu are available in `dracut-core` package.
-
-If you want to use `dracut` for the main system initramfs  (not recommended becuase of different problems), you should install `zfs-dracut` instead of `zfs-initramfs`. there are extra configuration needed incase of using dracut for main system.
 
 * Generate kernel initramfs
 
@@ -427,7 +427,7 @@ If you want to use `dracut` for the main system initramfs  (not recommended becu
 update-initramfs -c -k all
 ```
 
-**NOTE:** If you installed `cryptsetup-initramfs` package and you receive errors like this, ignore them, `cryptsetup` doesnt support zfs
+**NOTE:** If `cryptsetup-initramfs` package  is installedand you receive errors like this during generating initramfs, ignore them, `cryptsetup` does not support zfs
 
 ```
 cryptsetup: ERROR: Couldn't resolve device zroot/ROOT/debian
@@ -443,9 +443,9 @@ generate-zbm
 * Create refind_linux.conf
 
 ```bash
-tee << EOF /boot/efi/EFI/debian/refind_linux.conf
-"Boot default"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=0 ro loglevel=0"
-"Boot to menu"  "zbm.prefer=zroot spl_hostid=$( hostid ) zbm.timeout=-1 ro loglevel=0"
+tee <<EOF /boot/efi/EFI/debian/refind_linux.conf
+"Boot default"  "spl_hostid=$( hostid ) zbm.prefer=zroot zbm.timeout=0 zbm.sort_key=creation ro loglevel=0"
+"Boot to menu"  "spl_hostid=$( hostid ) zbm.prefer=zroot zbm.timeout=-1 zbm.sort_key=creation ro loglevel=0"
 EOF
 ```
 
@@ -453,8 +453,8 @@ EOF
 
 ```bash
 exit
-cd /
-umount -R /mnt/$ZFS_ROOT
+cd
+umount -R /mnt
 zpool export -a
 reboot
 ```
