@@ -183,7 +183,7 @@ cp /etc/zfs/zroot.key /mnt/etc/zfs/
 * Set hostname
 
 ```bash
-hostnamectl set-hostname 'YOUrHOSTNAME'
+echo 'YOUrHOSTNAME' | tee /etc/hostname
 ```
 
 * Add 'YOURHOSTNAME' to `hosts` file
