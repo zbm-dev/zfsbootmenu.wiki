@@ -126,6 +126,7 @@ zpool create -f \
       -R /mnt \
       zroot $TARGET_DISK-part2
 ```
+`mountpoint` of the pool is set to `/` so the descanted datasets will inherit the mountpoint automatically while the pool has `canmount=off` which prevents the zfs from mounting the `zroot` dataset. newly created datasets have `canmount=on` so zfs mount theme automatically if they have a `mountpoint` other than `none` or `legacy`.
 
 * Create file systems
 
@@ -135,8 +136,6 @@ zfs create -o canmount=noauto -o mountpoint=/ zroot/ROOT/debian
 zfs mount zroot/ROOT/debian
 zfs create zroot/home
 ```
-`mountpoint` of the pool is set to `/` so the descanted datasets will inherit the mountpoint automatically while the pool has `canmount=off` which prevents the zfs from mounting the `zroot` dataset. newly created datasets have `canmount=on` so zfs mount theme automatically if they have a `mountpoint` other than `none` or `legacy`.
-
 **NOTE:** It is important to set `canmount=noauto` on any root filesystem. that is, on any additional boot environments you create.
 
 * Set the default boot environment
@@ -183,7 +182,7 @@ cp /etc/zfs/zroot.key /mnt/etc/zfs/
 * Set hostname
 
 ```bash
-echo 'YOUrHOSTNAME' | tee /etc/hostname
+echo 'YOURHOSTNAME' | tee /etc/hostname
 ```
 
 * Add 'YOURHOSTNAME' to `hosts` file
