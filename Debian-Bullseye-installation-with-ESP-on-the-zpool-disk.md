@@ -121,22 +121,20 @@ zpool create -f \
       -O normalization=formD \
       -O relatime=on \
       -O xattr=sa \
-      -O canmount=noauto \
-      -O mountpoint=/ \
+      -O mountpoint=none \
       -R /mnt \
       zroot $TARGET_DISK-part2
 ```
-`mountpoint` of the pool is set to `/` so the descanted datasets will inherit the mountpoint automatically while the pool has `canmount=off` which prevents the zfs from mounting the `zroot` dataset. newly created datasets have `canmount=on` so zfs mount theme automatically if they have a `mountpoint` other than `none` or `legacy`.
 
 * Create file systems
 
 ```bash 
-zfs create -o canmount=off -o mountpoint=none zroot/ROOT
+zfs create zroot/ROOT
 zfs create -o canmount=noauto -o mountpoint=/ zroot/ROOT/debian
 zfs mount zroot/ROOT/debian
-zfs create zroot/home
+zfs create -o mountpoint=/home zroot/home
 ```
-**NOTE:** It is important to set `canmount=noauto` on any root filesystem. that is, on any additional boot environments you create.
+**NOTE:** It is important to set `canmount=noauto` on any filesystem with `mountpoint=/` to prevent the ZFS automount process from attempting to mount more than one boot environment at the root of the filesystem. It is also possible to set `mountpoint=legacy` on boot environments, but filesystems with `mountpoint=legacy` will not be examined by ZFSBootMenu unless the property `org.zfsbootmenu:active=on` is also set.
 
 * Set the default boot environment
 
