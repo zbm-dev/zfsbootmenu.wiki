@@ -74,8 +74,11 @@ here.
 **NOTE**: When prompted for a passphrase when creating each host key, leave it
 blank. A non-empty password will prevent dropbear from reading a key.
 
-Next, create a command-line file that will allow `dracut-network` to bring up
-your network interface:
+To inform `dracut-network` that it must bring up a network interface, pass the
+kernel command-line parameters `ip=dhcp` and `rd.neednet=1` to your ZFSBootMenu
+image. If you use another boot loader to start ZFSBootMenu, *e.g.* rEFInd or
+syslinux, this can be accomplished by configuring that loader. However, it may
+be more convenient to add these parameters directly to the ZFSBootMenu image:
 
     mkdir -p /etc/cmdline.d
     echo "ip=dhcp rd.neednet=1" > /etc/cmdline.d/dracut-network.conf
@@ -86,16 +89,16 @@ details about static IP configuration.
 
 [ddocs]: https://man.voidlinux.org/dracut.cmdline.7#Network "Dracut documentation"
 
-There are methods besides writing to `/etc/cmdline.d` to specify kernel
-command-line arguments that will configure networking in Dracut. However,
-Dracut uses the `/etc/cmdline.d` directory to store "fake" arguments, which it
-processes directly rather than handing to the kernel. In my tests, using other
-methods (like adding these arguments to the `kernel_cmdline` Dracut option for
-a UEFI bundle) can cause the `ip=dhcp` argument to appear more than once on the
-kernel command-line, which may cause `dracut-network` to fail catastrophically
-and refuse to boot. The `/etc/cmdline.d` configuration file is the only
-reliable method of ensuring that `ip=dhcp` appears exactly once to
-`dracut-network`.
+There are methods besides writing to `/etc/cmdline.d` or configuring another
+boot loader to specify kernel command-line arguments that will configure
+networking in Dracut. However, Dracut uses the `/etc/cmdline.d` directory to
+store "fake" arguments, which it processes directly rather than handing to the
+kernel. In my tests, using other methods (like adding these arguments to the
+`kernel_cmdline` Dracut option for a UEFI bundle) can cause the `ip=dhcp`
+argument to appear more than once on the kernel command-line, which may cause
+`dracut-network` to fail catastrophically and refuse to boot. Writing a
+configuration file in `/etc/cmdline.d` is a reliable way to ensure that
+`ip=dhcp` appears exactly once to `dracut-network`.
 
 With critical pieces in place, ZFSBootMenu can be configured to bundle
 `dracut-crypt-ssh` in its images. Create the Dracut configuration file
@@ -140,15 +143,23 @@ configure your DHCP server to reserve a known address for the MAC address of
 the network interface you configure for `dracut-crypt-ssh`.
 
 When you connect to ZFSBootMenu via SSH, you will be presented a simple shell
-prompt. Most likely, your `$TERM` definition will not be recognized and basic
-functionality like erasing characters will not work as expected. Change the
-terminal definition to a reasonable default and launch `zfsbootmenu` to start
-the menu interface over the remote connection:
+prompt. Launch `zfsbootmenu` to start the menu interface over the remote
+connection:
 
-    export TERM=linux
     zfsbootmenu
 
 You may then use the menu as if you were connected locally.
+
+**NOTE**: recent versions of ZFSBootMenu automatically set the `TERM`
+environment variable to `linux`. If you are running an older version, your SSH
+client may have provided a more specific terminal definition that will not be
+recognized by the restricted environment provided by ZFSBootMenu. Under these
+circumstances, you may need to run
+
+    export TERM=linux
+
+from the login shell to ensure that basic terminal functionality works as
+expected.
 
 If you followed [the wiki][zbmwiki] and configured rEFInd to launch
 ZFSBootMenu, you may need to remove the `zbm.skip` argument from the default
