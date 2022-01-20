@@ -81,10 +81,10 @@ your network interface:
     echo "ip=dhcp rd.neednet=1" > /etc/cmdline.d/dracut-network.conf
 
 It is possible to specify a static IP configuration by replacing `dhcp` with a
-properly formatted configuration string. Consult [documentation][ddocs] for
+properly formatted configuration string. Consult [dracut documentation][ddocs] for
 details about static IP configuration.
 
-[ddocs]: https://people.redhat.com/harald/dracut-rhel6.html "Dracut documentation"
+[ddocs]: https://man.voidlinux.org/dracut.cmdline.7#Network "Dracut documentation"
 
 There are methods besides writing to `/etc/cmdline.d` to specify kernel
 command-line arguments that will configure networking in Dracut. However,
