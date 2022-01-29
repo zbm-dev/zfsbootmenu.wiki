@@ -1,113 +1,69 @@
-# Preparations
-Download [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/), write it to USB and boot your system in EFI mode. Grab the most recent, Bullseye is at 11.2 as of this. 
+# Preparation
+Download the [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/) and write it to a USB drive. Grab the most recent image; currently, Bullseye is at version 11.2. 
 
-Disable secure boot in UEFI settings. starting with debian buster, debian supports secure boot out of the box, but since zfs modules are not shiped with debians kernel, we compile and install theme from source (using zfs-dkms packages) so the modules wont have any signature and kernel refuses to load theme if secure boot is enabled, because kernel cant verify their signature.
-You can sign the modules in installed system and enable secure boot later.
+Disable Secure Boot on your system. Because ZFS modules are built using the `zfs-dkms` package, the modules will not be signed and will be unusable in a Secure Boot setup. The modules may be signed for use with Secure Boot, but that is beyond the scope of this document.
 
-**NOTE:** Starting with shim v15.3, its required to have a section called `.sbat` in EFI binaries, otherwise shim refuses to start the program. this section added in systemd-boot/gummiboot v249, debian bullseye uses shim v15.4 and systemd-boot/gummiboot v247 so if you want to use systemd-boot/gummiboot in a secure boot environment with shim >= 15.3, you have to find a newer (at least v249) EFI binary. you can obtain one by extracting `systemd` deb package from `sid` branch of debian. you can also find one in distributions that contains newer versions of systemd or systemd-boot/gummiboot, usually at `/lib/systemd/boot/efi/systemd-bootARCH.efi` or `/lib/gummiboot/gummibootARCH.efi` which ARCH is the architecture that systemd-boot/gummiboot compiled for (.e.g x64 for x86_64 or ia32 for 86).
+# Early Setup
 
-Unfortunately refind does not have `.sbat` section as time of writing this (2021-12-28), so you can not use refind + shim + secureboot.
-
-# Live media
-* Become root
-
-```bash
-sudo -i
-```
-* Setup and repositories
-
-Feel free to use a mirror if you want. depending on your location, you may get better speed with local mirrors, instead of using debian main repository. see [here](https://www.debian.org/mirror/list) for a list of debian mirrors.
-
-If you want to use `https` instead of `http` make sure that `ca-certificates` and `apt-transport-https` packages are installed and your mirror has a valid certificate, otherwise apt refuses to use the mirror.
+Boot the USB drive containing the live image. Configure APT and update the package database:
 
 ```bash
 tee <<EOF /etc/apt/sources.list
 deb http://deb.debian.org/debian bullseye main contrib
 deb-src http://deb.debian.org/debian bullseye main contrib
 EOF
-```
 
-```bash
 apt update
 ```
 
-* (Optional) Install SSH for initial setup
+You may see faster downloads replacing `deb.debian.org` with a local mirror. If you want to use HTTPS transports, make sure that the `ca-certificates` and `apt-transport-https` packages are installed and your mirror has a valid certificate; otherwise, apt will refuse to use the mirror.
 
-This is useful if you're doing setup without a desktop environment on the system. 
-
-```bash
-apt --yes install openssh-server
-sed -i "s|#PermitRootLogin prohibit-password|PermitRootLogin yes|" /etc/ssh/sshd_config 
-systemctl restart ssh
-passwd # pick a root password so you can SSH in, won't allow root SSH later on but it's ok for now
-```
-
-This is only a one time password and only resides in live system. It discards upon a reboot.
-
-At this point you can SSH from another machine to copy/paste commands here. Log in as 'root' with the password set above
-
-* Install required packages in live system.
+Install fundamental packages in live system:
 
 ```bash
 apt install --yes debootstrap gdisk parted dkms linux-headers-$(uname -r)
-```
 
-* Install zfs in the live system.
-
-```bash
 apt install --yes zfsutils-linux
 ```
-Press `Ok` on license screen.
 
-* Set a variable with the disk name
+# Disk Preparation
 
-Always use the long `/dev/disk/by-id/*` aliases with ZFS. Using the `/dev/sd*` device nodes directly can cause sporadic import failures, especially on systems that have more than one pool and storage devices.
+For disk operations, it is assumed that the environment variable `TARGET_DISK` points to a single disk on which you wish to create a ZFS pool.
 
-```bash
-ls -l /dev/disk/by-id
-TARGET_DISK=/dev/disk/by-id/"YOUR_DISK_ID"
-```
+## Create partition table
 
-* Create partitions
+**CAUTION:** This action will delete all data on your drive.
 
-**CAUTION:** This action will delete all data on your drive. You may want to change the commands to suite your needs. (swap, other partitions, preserve existing data, etc.)
+This example creates two partitions: one EFI system partition and another on which the ZFS pool will be stored. Adjust this to suit your needs.
 
 ```bash
 sgdisk --zap-all $TARGET_DISK
-sgdisk     -n1:1m:+512m   -t1:ef00 $TARGET_DISK
-sgdisk     -n2:0:0        -t2:bf00 $TARGET_DISK
+sgdisk -n1:1m:+512m -t1:ef00 $TARGET_DISK
+sgdisk -n2:0:0 -t2:bf00 $TARGET_DISK
 ```
 
-verify that kernel recognized new partitions.
+Running `lsblk` will confirm that the kernel has recognized the new partitions. If the output does not contain created partitions, run `partprobe` to inform the kernel of partition table changes.
+
+## Format EFI system partition (ESP)
+
+For this step, it is assumed that the environment variable `TARGET_ESP` points to the first partition created in the preceding step.
 
 ```bash
-lsblk
+mkfs -t vfat -F 32 -s 1 -n EFI $TARGET_ESP
 ```
 
-if the output does not contain created partitions, inform the kernel of partition table changes.
+The `-s 1` flag is only necessary for drives which present 4 KiB logical sectors (“4Kn” drives) to meet the minimum cluster size (given the partition size of 512 MiB) for FAT32. It also works fine on drives which present 512 B sectors.
+
+## Create a ZFS pool
+
+If you want encryption, store a pool passphrase in a key file:
 
 ```bash
-partprobe
-```
-
-* create a vfat filesystem for EFI system partition (ESP).
-
-```bash
-mkfs -t vfat -F 32 -s 1 -n EFI $TARGET_DISK-part1
-```
-
-`-s 1` is only necessary for drives which present 4 KiB logical sectors (“4Kn” drives) to meet the minimum cluster size (given the partition size of 512 MiB) for FAT32. It also works fine on drives which present 512 B sectors.
-
-The first 512M partition is for EFI, the second one is for zfs pool.
-
-* Store your pool passphrase in a key file 
-
-```bash
-echo '12345678' > /etc/zfs/zroot.key
+echo '<your-passphrase-here>' > /etc/zfs/zroot.key
 chmod 000 /etc/zfs/zroot.key
 ```
 
-* Create pool
+Create the pool. When specifying devices for ZFS vdevs, it is generally advisable to use persistent disk names created by `udev` in one of the `/dev/disk` subdirectories. Both `by-id` and (on GPT disks) `by-partuuid` subdirectories are good choices as ZFS vdev targets. Using ordinary block device nodes may cause import problems if your disk configuration eventually changes. For this example, it is assumed that the environment variable `TARGET_VDEV` contains the path to the second partition created above.
 
 ```bash
 zpool create -f \
@@ -123,10 +79,10 @@ zpool create -f \
       -O xattr=sa \
       -O mountpoint=none \
       -R /mnt \
-      zroot $TARGET_DISK-part2
+      zroot $TARGET_VDEV
 ```
 
-* Create file systems
+Create filesystems to hold the Debian boot environment and home directories.
 
 ```bash 
 zfs create zroot/ROOT
@@ -136,13 +92,13 @@ zfs create -o mountpoint=/home zroot/home
 ```
 **NOTE:** It is important to set `canmount=noauto` on any filesystem with `mountpoint=/` to prevent the ZFS automount process from attempting to mount more than one boot environment at the root of the filesystem. It is also possible to set `mountpoint=legacy` on boot environments, but filesystems with `mountpoint=legacy` will not be examined by ZFSBootMenu unless the property `org.zfsbootmenu:active=on` is also set.
 
-* Set the default boot environment
+Set the default boot environment to tell ZFSBootMenu what it should prefer to boot.
 
 ```bash
 zpool set bootfs=zroot/ROOT/debian zroot
 ```
 
-* Export, then re-import with a temporary mountpoint
+Re-import the pool with a temporary root to populate the filesystems. 
 
 ```bash
 zpool export zroot
@@ -152,78 +108,64 @@ zfs mount zroot/ROOT/debian
 zfs mount -a
 ```
 
-* Mount EFI system partition
+Mount EFI system partition  where it will reside in the target system.
 
 ```bash
 mkdir -p /mnt/boot/efi
-mount $TARGET_DISK-part1 /mnt/boot/efi
+mount $TARGET_ESP /mnt/boot/efi
 ```
 
-* Install base Debian Bullseye
+Install the Debian base.
 
 ```bash
 debootstrap bullseye /mnt
 ```
-If you want, you can specify a mirror by appending its URL to the above command. fore example, using `http://ftp.us.debian.org/debian`
-```bash
-debootstrap bullseye /mnt bullseye http://ftp.us.debian.org/debian
-```
 
-* Copy pool key and resolv.conf into the new install
+If you want, you can specify a mirror by appending its URL to the above command.
+
+Copy the pool key and resolv.conf into the new installation.
 
 ```bash
 cp /etc/resolv.conf /mnt/etc/
-mkdir /mnt/etc/zfs
+mkdir -p /mnt/etc/zfs
 cp /etc/zfs/zroot.key /mnt/etc/zfs/
 ```
 
-* Set hostname
+Set a hostname and add it to the hosts file.
 
 ```bash
-echo 'YOURHOSTNAME' | tee /etc/hostname
+echo 'YOURHOSTNAME' > /mnt/etc/hostname
+
+echo -e '127.0.1.1\tYOURHOSTNAME' >> /mnt/etc/hosts
 ```
 
-* Add 'YOURHOSTNAME' to `hosts` file
-
-add 'YOURHOSTNAME' to `/mnt/etc/hosts`, otherwise sudo would complain `unable to resolve 'YOURHOSTNAME': Temporary failure in name resolution` every time you use sudo.
+Bind virtual filesystems from the live environment into the target hierarchy, then chroot into the target system.
 
 ```bash
-echo -e '127.0.1.1\tYOURHOSTNAME' | tee -a /mnt/etc/hosts
-```
-
-* Bind the virtual filesystems from live environment to installed system.
-
-If we mount the virtual filesystems on installed system without making theme slaves of original ones, we wont be able to unmount theme easily later and we have to force the unmount operation which unmount the virtual filesystems both from installed system and live environment, this renders the live environment unstable and depending on situation, unusable.
-
-```bash
-for in dev sys proc run; do
-      mount --rbind --make-rslave /$i /mnt/$i
+for i in dev sys proc run; do
+    mount --rbind /$i /mnt/$i
+    mount --make-rslave /mnt/$i
 done
+
+chroot /mnt /bin/bash --login
 ```
 
-* Chroot into installed system
+# Customize the installation
 
-```bash
-chroot /mnt env TARGET_DISK=$TARGET_DISK bash --login
-```
+At this point, the installation process looks like any other Linux setup procedure. Major steps are highlighted for convenience, but the process may be adapted as you see fit.
 
-
-# Your OS
 ## Basic configuration
 
-* Set a root password for installed system.
+Set a root password for installed system.
 
 ```bash
 passwd
 ```
 
-* Configure apt
-
-Use other mirrors if you want.
+Configure `apt`. Use other mirrors if you prefer.
 
 ```bash
 tee <<EOF /etc/apt/sources.list
-# see https://wiki.debian.org/SourcesList#sources.list_format for more details
 deb http://deb.debian.org/debian bullseye main contrib
 deb-src http://deb.debian.org/debian bullseye main contrib
 
@@ -233,77 +175,55 @@ deb-src http://deb.debian.org/debian-security/ bullseye-security main contrib
 deb http://deb.debian.org/debian bullseye-updates main contrib
 deb-src http://deb.debian.org/debian bullseye-updates main contrib
 
-# see https://wiki.debian.org/Backports or more details
 deb http://deb.debian.org/debian bullseye-backports main contrib
 deb-src http://deb.debian.org/debian bullseye-backports main contrib
 EOF
 ```
-Dont use `https` as transport protocol yet, since `ca-certificates` and/or `apt-transport-https` are not installed.
-You can install `ca-certificates` and `apt-transport-https` after you configured `locales`. then its possible to use `https` as transport protocol.
+Do not use HTTPS as a transport protocol yet. The packages `ca-certificates` and `apt-transport-https` are not installed. After installing and configuring the `locales` package, it will be possible to install `ca-certificates` and `apt-transport-https` and switch to HTTPS transports.
 
-* (Optional, but recommended) pin ZFS to backports version
-
-```bash
-tee <<EOF /etc/apt/preferences.d/90zfs
-Package: src:zfs-linux
-Pin: release n=bullseye-backports
-Pin-Priority: 990
-EOF
-```
-
-**NOTE:** Remove/disable this pin when you want to upgrade to another major release of debian (e.g. 12 or sid) otherwise you may break your system.
-
-* Update repositories cache and install upgrades if there is any.
-
-There might be some security or other upgrades for packages. since `debootstrap` can installs packages from only one repository, there is a chance that some upgrades pushed to `security` and/or `updates`  repositories and `debootstrap` did not install those, so perform an upgrade to make sure that you have an up-to-date system.
+Update the repository cache and install upgrades if any are available.
 
 ```bash
 apt update
 apt full-upgrade
 ```
 
-* Install some essential packagesf and `bash-completion`
+Install essential packages and `bash-completion` to make typing commands easier.
 
 ```bash
 apt install --yes locales console-setup bash-completion
-```
 
-* Source bash completions so its possible to use terminal easier
-
-```bash
 . /usr/share/bash-completion/bash_completion
 ```
 
-* Configure `locales`, `tzdata`, `keyboard-configuration` and `console-setup`
+Configure packages to customize local and console properties.
 
 ```bash
 dpkg-reconfigure locales tzdata keyboard-configuration console-setup
 ```
-**Note:** Even if you dont need `en_US.UTF-8`, make sure its available since some programs need that.
+**Note:** You should always enable the `en_US.UTF-8` locale because some programs require it.
 
-* Install zfs in new OS
-
-If you want to use `dracut` for the main system initramfs  (not recommended becuase of different problems), you should install `zfs-dracut` instead of `zfs-initramfs`. there are extra configuration needed incase of using dracut for main system.
+Install packages necessary to support ZFS.
 
 ```bash
 apt install --yes linux-headers-amd64 linux-image-amd64 refind git zfs-initramfs
 echo REMAKE_INITRD=yes | tee /etc/dkms/zfs.conf
 ```
 
-During installation choose keyboard layout which will be used to enter passphrase, allow refind to install automatically.
-
-* Verify that passphrase is stored in `/etc/zfs/zroot.key` and that permissions are 000 (no read/write/exec at all)
+Verify that your ZFS pool passphrase is stored in `/etc/zfs/zroot.key` and that permissions are 000.
 
 ```bash
-echo; echo -n ZFS passphrase:; cat /etc/zfs/zroot.key; echo Permissions:; ls -aFl /etc/zfs/zroot.key; echo
+echo -n ZFS passphrase: && cat /etc/zfs/zroot.key
+echo -n Permissions: && ls -aFl /etc/zfs/zroot.key
 ```
-* Set cachefile property for pool
+
+Set the `cachefile` property for your pool.
 
 ```bash
 zpool set cachefile=/etc/zfs/zpool.cache zroot
 ```
 
-* Enable systemd zfs services
+Enable systemd zfs services.
 
 ```bash
 systemctl enable zfs.target
@@ -312,141 +232,80 @@ systemctl enable zfs-mount
 systemctl enable zfs-import.target
 ```
 
-* Fix filesystem mounting order
+Create `/etc/fstab` to make sure your EFI system partition will be mounted.
 
 ```bash
-mkdir /etc/zfs/zfs-list.cache
-touch /etc/zfs/zfs-list.cache/zroot
-zed -F &
-```
-
-Check that `zed` updated the cache by making sure that the cache file is not empty.
-
-```bash
-cat /etc/zfs/zfs-list.cache/zroot
-```
-If its empty, execute a `zfs set` to force `zed` to update cache and check the cache file again
-
-```bash
-zfs set relatime=on zroot
-```
-
-If its still empty, stop zed (as below), start zed (as above) and try again.
-
-```bash
-fg
-press ctrl + c keys on your keyboard.
-```
-
-* Remove `/mnt` from paths in cache file
-
-```bash
-sed -Ei "s|/mnt/?|/|" /etc/zfs/zfs-list.cache/zroot
-```
-
-* Verify that cache file is ok
-
-```bash
-cat /etc/zfs/zfs-list.cache/zroot
-```
-
-* (Optional) use a tmpfs for /tmp.
-
-```bash
-cp /usr/share/systemd/tmp.mount /etc/systemd/system/
-systemctl enable tmp.mount
-```
- you can also use a zfs dataset for this. (e.g. to have quota, compression and free memory from temporary files). If you have used a zfs dataset for /tmp, dont enable above mount unit for systemd.
-
-* Create fstab
-
-We are using GPT, so its possible to use `PARTUUID` in fstab. But in case of dos/mbr, we have to use something else.
-```bash
-ESP=$(mount | awk '/\/boot\/efi/ {print $1}' )
-tee <<EOF /etc/fstab
-$(blkid -o export $ESP | grep PARTUUID) /boot/efi vfat defaults 0 1
+cat > /etc/fstab <<EOF
+$(blkid -o export $TARGET_ESP | grep PARTUUID) /boot/efi vfat defaults 0 1
 EOF
+```
+
+## Configure `initramfs-tools`
+
+Because the encryption key is stored in `/etc/zfs` directory, it will automatically be copied into the system initramfs.
+
+**NOTE** The pool key will be stored in kernel initramfs in plain text. Never move this initramfs image off of the encrypted pool! In addition, it is strongly recommended that the initramfs be created with permissions that prevent users from inspecting its contents:
+
+```bash
+echo "UMASK=0077" > /etc/initramfs-tools/conf.d/umask.conf
 ```
 
 ## ZFSBootMenu
 
-* Set commandline
+Set a desired kernel command line for the boot environment, *e.g.*,
 
 ```bash
-zfs set org.zfsbootmenu:commandline="ro quiet" zroot/ROOT
+zfs set org.zfsbootmenu:commandline="quiet" zroot/ROOT
 ```
 
-* Install ZFSBootMenu
-
-Right now there is no pre-built package for debian so we need to install ZFSBootMenu from source
+Install ZFSBootMenu. There is no pre-built package for Debian, so we need to install from source.
 
 ```bash
+mkdir -p /usr/local/src
 cd /usr/local/src
 git clone 'https://github.com/zbm-dev/zfsbootmenu.git'
 cd zfsbootmenu
 make install
-cd
 ```
 
-* Configure initramfs-tools
-
-Because the encryption key is stored in `/etc/zfs` directory, it automatically loads into initrmfs.
-
-**NOTE** Pool key will be stored in kernel initramfs in plain text, so don't move kernel initramfs out of encrypted zfs dataset and its highly recommended to set a restricting permission for initramfs.
-
-* Set a umask for initramfs
+Configure ZFSBootMenu to build
+images. (It may be easier to modify the configuration in an editor.)
 
 ```bash
-tee <<EOF /etc/initramfs-tools/conf.d/umask.conf
-UMASK=0177
-EOF
+sed -i -e "s|void|debian|" -e "s|ManageImages: false|ManageImages: true|" /etc/zfsbootmenu/config.yaml
 ```
 
-* Configure ZFSBootMenu
-
-```bash
-sed -i "s|void|debian|" /etc/zfsbootmenu/config.yaml
-sed -i "s|ManageImages: false|ManageImages: true|" /etc/zfsbootmenu/config.yaml
-```
-
-* Install zfsbootmenu dependencies
+Install required dependencies.
 
 ```bash
 apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl libyaml-pp-perl fzf mbuffer kexec-tools dracut-core
 ```
 Choose 'No' when asked if kexec-tools should handle reboots.
 
-**NOTE:** Dont install `dracut` package because it conflicts with `initramfs-tools` and puts your system in an unbootable state. tools needed by zfsbootmenu are available in `dracut-core` package.
+**NOTE:** Do not install `dracut` instead of `dracut-core` because because the former conflicts with `initramfs-tools` requires advanced configuration to boot your system. The `dracut-core` package coexists with `initramfs-tools`, does not alter standard system behavior, and provides everything needed by ZFSBootMenu.
 
-* Generate kernel initramfs
+Generate the system initramfs.
 
 ```bash
 update-initramfs -c -k all
 ```
 
-**NOTE:** If `cryptsetup-initramfs` package  is installedand you receive errors like this during generating initramfs, ignore them, `cryptsetup` does not support zfs
-
-```
-cryptsetup: ERROR: Couldn't resolve device zroot/ROOT/debian
-cryptsetup: WARNING: Couldn't determine root device
-```
-
-* Generate ZFSBootMenu
+Generate a ZFSBootMenu image.
 
 ```bash
 generate-zbm
 ```
 
-* Create refind_linux.conf
+Configure rEFInd to boot the ZFSBootMenu image.
 
 ```bash
-tee <<EOF /boot/efi/EFI/debian/refind_linux.conf
-"Boot default"  "spl_hostid=$( hostid ) zbm.prefer=zroot zbm.timeout=0 zbm.sort_key=creation ro loglevel=0"
-"Boot to menu"  "spl_hostid=$( hostid ) zbm.prefer=zroot zbm.timeout=-1 zbm.sort_key=creation ro loglevel=0"
+cat > /boot/efi/EFI/debian/refind_linux.conf <<EOF
+"Boot default"  "spl_hostid=$( hostid ) zbm.prefer=zroot zbm.skip loglevel=4"
+"Boot to menu"  "spl_hostid=$( hostid ) zbm.prefer=zroot zbm.show loglevel=4"
 EOF
 ```
 
-* Exit chroot and reboot
+Exit the chroot and reboot.
 
 ```bash
 exit
