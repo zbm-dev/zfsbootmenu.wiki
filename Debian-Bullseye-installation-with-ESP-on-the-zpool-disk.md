@@ -82,6 +82,14 @@ zpool create -f \
       zroot $TARGET_VDEV
 ```
 
+If you are not using encryption, omit the following options:
+
+```
+-O encryption=aes-256-gcm
+-O keylocation=file:///etc/zfs/zroot.key
+-O keyformat=passphrase
+```
+
 Create filesystems to hold the Debian boot environment and home directories.
 
 ```bash 
@@ -103,7 +111,7 @@ Re-import the pool with a temporary root to populate the filesystems.
 ```bash
 zpool export zroot
 zpool import -N -R /mnt zroot
-zfs load-key zroot
+zfs load-key zroot # only if encrypted
 zfs mount zroot/ROOT/debian
 zfs mount -a
 ```
@@ -123,7 +131,7 @@ debootstrap bullseye /mnt
 
 If you want, you can specify a mirror by appending its URL to the above command.
 
-Copy the pool key and resolv.conf into the new installation.
+Copy the pool key (for an encrypted pool) and resolv.conf into the new installation.
 
 ```bash
 cp /etc/resolv.conf /mnt/etc/
