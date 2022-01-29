@@ -12,4 +12,5 @@
 * [Remote Access to ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Remote-Access-to-ZBM)
 
 # 3rd-party guides and resources
+* [Void Linux ZFSBootMenu install scripts](https://github.com/eoli3n/void-config/tree/master/scripts/install)
 * [Ubuntu server ZFSBootMenu install script](https://github.com/edifus/ubuntu-server-zfsbootmenu)
