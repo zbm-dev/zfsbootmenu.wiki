@@ -4,7 +4,7 @@ automatically take ZFS snapshots and then prune old kernels before upgrade.
 ZFSBootMenu provides some fault tolerance against unexpected upgrade issues,
 allowing snapshots with old, known-good kernels to be converted into live boot
 environments only when necessary. Any ZFS user on Void knows the pain of
-upgrading the `zfs` package whe a large number of unused kernels remain
+upgrading the `zfs` package when a large number of unused kernels remain
 installed!
 
 To automatically prune old kernels and keep a rolling history of two
