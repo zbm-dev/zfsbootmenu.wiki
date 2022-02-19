@@ -230,7 +230,7 @@ EOF
 ### Rebuild the initramfs
 
 ```
-xbps-reconfigure -f linux5.4
+xbps-reconfigure -f linux5.15
 ```
 # Install and configure ZFSBootMenu
 
