@@ -8,6 +8,7 @@
 * [Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
 
 # General
+* [Portable ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Portable-ZFSBootMenu)
 * [UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
 * [Remote Access to ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Remote-Access-to-ZBM)
 
