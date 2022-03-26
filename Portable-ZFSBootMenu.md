@@ -14,6 +14,8 @@ It is possible to make ZFSBootMenu (or any other boot manager) portable on a UEF
 
 ## Notes
 
+Alternatively you could format the entire disk (e.g. USB stick) as FAT32 with GUID Partition Table (GPT) and copy the EFI bundle (step 3 from above). Your system may still boot into ZFSBootMenu even though the partition wasn't marked as EFI System Partition.
+
 With static installations, it is generally necessary to twiddle with a particular area of NVRAM on the system's BIOS (or, more properly, EFI) which contains a list of paths to EFI executables - this is what operating systems do as part of their setup procedure.
 
 However, this is no use at all portability-wise for obvious reasons.
