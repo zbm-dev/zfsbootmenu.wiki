@@ -340,7 +340,7 @@ Edit `/etc/zfsbootmenu/config.yaml` and set:
 * `ImageDir: /boot/syslinux/zfsbootmenu`, `Versions: 3` and `Enabled: true` under the `Components` section
 * `Enabled: true` under the `Components.syslinux` section
 
-_See [generate-zbm(5)](https://github.com/zbm-dev/zfsbootmenu/blob/master/pod/generate-zbm.5.pod) for more details._
+_See [generate-zbm(5)](https://github.com/zbm-dev/zfsbootmenu/blob/master/docs/pod/generate-zbm.5.pod) for more details._
 
 <details><summary>Sample /etc/zfsbootmenu/config.yaml</font></summary>
 <p>
