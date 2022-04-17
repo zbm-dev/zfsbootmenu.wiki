@@ -3,12 +3,21 @@ Download the [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/) 
 
 Disable Secure Boot on your system. Because ZFS modules are built using the `zfs-dkms` package, the modules will not be signed and will be unusable in a Secure Boot setup. The modules may be signed for use with Secure Boot, but that is beyond the scope of this document.
 
+Blindly copying and pasting this commands most likely wont work. take some time to understand ZFS and boot proccess. first read the whole guide at least once and then start the installation.
+
 # Early Setup
 
-Boot the USB drive containing the live image. Configure APT and update the package database:
+Boot the USB/CD/DVD/... drive containing the live image.
+
+Login as root. most of the following commands need root access:
+```bash
+sudo su --login
+```
+
+Configure APT and update the package database:
 
 ```bash
-tee <<EOF /etc/apt/sources.list
+cat <<EOF /etc/apt/sources.list
 deb http://deb.debian.org/debian bullseye main contrib
 deb-src http://deb.debian.org/debian bullseye main contrib
 EOF
@@ -35,6 +44,7 @@ For disk operations, it is assumed that the environment variable `TARGET_DISK` p
 **CAUTION:** This action will delete all data on your drive.
 
 This example creates two partitions: one EFI system partition and another on which the ZFS pool will be stored. Adjust this to suit your needs.
+You may find it easier to use `cgdisk` insteade of `sgdisk` to partition your drive.
 
 ```bash
 sgdisk --zap-all $TARGET_DISK
@@ -42,7 +52,7 @@ sgdisk -n1:1m:+512m -t1:ef00 $TARGET_DISK
 sgdisk -n2:0:0 -t2:bf00 $TARGET_DISK
 ```
 
-Running `lsblk` will confirm that the kernel has recognized the new partitions. If the output does not contain created partitions, run `partprobe` to inform the kernel of partition table changes.
+Running `lsblk` will confirm that the kernel has recognized the new partitions. If the output does not contain created partitions, run `partprobe` to inform the kernel of partition table changes. If that didnt work, reboot.
 
 ## Format EFI system partition (ESP)
 
@@ -155,7 +165,7 @@ for i in dev sys proc run; do
     mount --make-rslave /mnt/$i
 done
 
-chroot /mnt /bin/bash --login
+chroot /mnt env TARGET_ESP="$TARGET_ESP" TARGET_VDEV="$TARGET_VDEV" bash --login
 ```
 
 # Customize the installation
@@ -164,7 +174,7 @@ At this point, the installation process looks like any other Linux setup procedu
 
 ## Basic configuration
 
-Set a root password for installed system.
+Set a root password for installed system. you can disable login as root later, when you created another user with `sudo` privilege.
 
 ```bash
 passwd
@@ -173,7 +183,7 @@ passwd
 Configure `apt`. Use other mirrors if you prefer.
 
 ```bash
-tee <<EOF /etc/apt/sources.list
+cat <<EOF > /etc/apt/sources.list
 deb http://deb.debian.org/debian bullseye main contrib
 deb-src http://deb.debian.org/debian bullseye main contrib
 
@@ -215,7 +225,7 @@ Install packages necessary to support ZFS.
 
 ```bash
 apt install --yes linux-headers-amd64 linux-image-amd64 refind git zfs-initramfs
-echo REMAKE_INITRD=yes | tee /etc/dkms/zfs.conf
+echo "REMAKE_INITRD=yes" > /etc/dkms/zfs.conf
 ```
 
 Verify that your ZFS pool passphrase is stored in `/etc/zfs/zroot.key` and that permissions are 000.
@@ -241,10 +251,11 @@ systemctl enable zfs-import.target
 ```
 
 Create `/etc/fstab` to make sure your EFI system partition will be mounted.
+`grep` is neccerry, it isnt a typo.
 
 ```bash
 cat > /etc/fstab <<EOF
-$(blkid -o export $TARGET_ESP | grep PARTUUID) /boot/efi vfat defaults 0 1
+$(blkid -s PARTUUID -o export $TARGET_ESP | grep '^PARTUUID=') /boot/efi vfat defaults 0 1
 EOF
 ```
 
@@ -290,7 +301,7 @@ apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl 
 ```
 Choose 'No' when asked if kexec-tools should handle reboots.
 
-**NOTE:** Do not install `dracut` instead of `dracut-core` because because the former conflicts with `initramfs-tools` requires advanced configuration to boot your system. The `dracut-core` package coexists with `initramfs-tools`, does not alter standard system behavior, and provides everything needed by ZFSBootMenu.
+**NOTE:** Do not install `dracut` instead of `dracut-core` because the former conflicts with `initramfs-tools`, requires advanced configuration to boot your system. The `dracut-core` package coexists with `initramfs-tools`, does not alter standard system behavior, and provides everything needed by ZFSBootMenu.
 
 Generate the system initramfs.
 
@@ -317,7 +328,7 @@ Exit the chroot and reboot.
 
 ```bash
 exit
-cd
+cd /
 umount -R /mnt
 zpool export -a
 reboot
