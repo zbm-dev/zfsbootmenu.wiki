@@ -319,8 +319,8 @@ Configure rEFInd to boot the ZFSBootMenu image.
 
 ```bash
 cat > /boot/efi/EFI/debian/refind_linux.conf <<EOF
-"Boot default"  "spl_hostid=$( hostid ) zbm.prefer=zroot zbm.skip loglevel=4"
-"Boot to menu"  "spl_hostid=$( hostid ) zbm.prefer=zroot zbm.show loglevel=4"
+"Boot default"  "spl.spl_hostid=0x$( hostid ) zbm.prefer=zroot zbm.skip loglevel=4"
+"Boot to menu"  "spl.spl_hostid=0x$( hostid ) zbm.prefer=zroot zbm.show loglevel=4"
 EOF
 ```
 
