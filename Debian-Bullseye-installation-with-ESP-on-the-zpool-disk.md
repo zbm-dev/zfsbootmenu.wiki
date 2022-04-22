@@ -1,5 +1,5 @@
 # Preparation
-Download the [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/) and write it to a USB drive. Grab the most recent image; currently, Bullseye is at version 11.2. 
+Download the [Debian Bullseye (11) Live image](https://www.debian.org/CD/live/) and write it to a USB drive. Grab the most recent image; currently, Bullseye is at version 11.3. 
 
 Disable Secure Boot on your system. Because ZFS modules are built using the `zfs-dkms` package, the modules will not be signed and will be unusable in a Secure Boot setup. The modules may be signed for use with Secure Boot, but that is beyond the scope of this document.
 
@@ -284,7 +284,7 @@ mkdir -p /usr/local/src
 cd /usr/local/src
 git clone 'https://github.com/zbm-dev/zfsbootmenu.git'
 cd zfsbootmenu
-make install
+make core dracut
 ```
 
 Configure ZFSBootMenu to build
