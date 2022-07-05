@@ -1,3 +1,5 @@
+(This page is a work in progress and is currently being edited on 2022-07-05)
+
 ## What is ZFSBootMenu?
 
 ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot manager is the first software that runs when you start your computer, and it's responsible for finding your Linux installation and starting it. 
