@@ -89,14 +89,24 @@ Once the command completes, you can remove the USB stick and use it to boot the 
 
 Once we have used the live USB stick to boot the machine that you want to install ZFSBootMenu on, we need to install ZFS in the live environment so that we can create our zpool and datasets. The steps to do this are:
 
-##### 0.1.1 Open a terminal application 
+##### 0.2.1 Open a terminal application 
 how you do this will depend on which desktop your live cd uses.
 
-##### 0.1.2 Switch to the root user
+##### 0.2.2 Switch to the root user
     sudo su
 
-##### 0.1.3 Edit your package sources (optional)
-Since we are using Debian 11, it's a good idea to install ZFS from the "backports" repository so that we can get the latest version of ZFS, 2.1.5. To do this, edit the file /etc/sources.list
+##### 0.2.3 Edit your package sources (optional)
+Since we are using Debian 11, it's a good idea to install ZFS from the "backports" repository so that we can get the latest version of ZFS, 2.1.5. To enable this, edit the file /etc/sources.list to contain only the followng lines
+
+    deb http://deb.debian.org/debian/ bullseye main contrib
+    deb http://deb.debian.org/debian/ bullseye-backports main contrib
+
+##### 0.2.4 Update package lists
+
+    apt update
+
+
+
 
 
 
