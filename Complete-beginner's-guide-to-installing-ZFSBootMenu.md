@@ -1,5 +1,8 @@
 (This page is a work in progress and is currently being edited on 2022-07-05)
 
+This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
+[https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
+
 ## What is ZFSBootMenu?
 
 ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot manager is the first software that runs when you start your computer, and it's responsible for finding your Linux installation and starting it. 
@@ -29,13 +32,13 @@ The exact commands shown in this document are for installing Debian 11, however 
 The easiest way to check if your computer supports EFI booting is by looking in your BIOS/firmware system settings when your computer first starts and before it has booted. You do this by pressing a key as soon as your computer starts - often the screen will have a startup message telling you what key to press, but sometimes it just displays a logo and you will need to do a web search to find out which key it is - often it's the [delete] key on Dell or Asus machines, the [Enter] and then [F1] key on Lenovo, or the [F10] on HP, and so on.
 Different computers have different system setting menus, so you will have to figure out where the boot settings are and then look for "EFI boot" options, and confirm they are enabled. If there are no EFI settings at all and you have a very old machine, then your computer may not support EFI boot and you will have to consult a different guide on how to set up MBR boot with ZFSBootMenu instead. You can also do a web search for your computer's user manual if you are unsure about the BIOS setting menus or whether EFI boot is supported.
 
-## 1. Installation environment
+## 0. Installation environment
 
-In order to set up ZFSBootMenu you need a Linux command line with ZFS installed. If you already have a Root-on-ZFS environment and just want to replace GRUB with ZFSBootMenu, then you can just use a root shell on your existing system. If however you want to do a clean install of a Root-on-ZFS Linux system with ZFSBootMenu, then you will need to boot your computer using a "Live USB stick" or "Live CD", so that you don't boot off any of the disks in your machine and are therefore free to erase and configure them without interfering with the Linux command line you are using.
+In order to set up ZFSBootMenu you need a Linux command line with ZFS installed. If you already have a Root-on-ZFS environment and just want to replace GRUB with ZFSBootMenu, then you can just use a root shell on your existing system, and you can skip ahead to section 1.2 below. If however you want to do a clean install of a Root-on-ZFS Linux system with ZFSBootMenu, then you will need to boot your computer using a "Live USB stick" so that you don't boot off any of the disks in your machine and are therefore free to erase and configure them without interfering with the Linux command line you are using.
 
-### 1.1 Creating a live USB stick
+### 0.1 Creating a live USB stick
 
-To create a live USB or live CD, see the instructions on your distribution's website. For this example, we are using Debian 11, so we would follow the instructions at https://www.debian.org/CD/live/ , which involve downloading the live usb .iso file via bittorrent.
+To create a live USB or live CD, see the instructions on your distribution's website. For this example we are using Debian 11, so we would follow the instructions at https://www.debian.org/CD/live/ , which involve downloading the live usb .iso file via bittorrent.
 
 Once you have a live USB .iso image for your distribution of choice, you can use another Linux machine to copy it to a USB stick using the dd command. First, you need to identify the device node for your USB stick. Connect it to your machine, and then look in the /dev/disk/by-id directory:
 
@@ -82,9 +85,19 @@ status=progress  | show progress status while the write is running
 
 Once the command completes, you can remove the USB stick and use it to boot the machine that you want to install ZFSBootMenu on. If the computer doesn't boot from the USB stick, check your BIOS system settings as described above, and make sure that USB booting is enabled and is the first boot option in your BIOS boot menu.
 
-### 1.2 Configuring the live USB stick
+### 0.2 Configuring the live USB stick
 
-Once we have used the live USB stick to boot the machine that you want to install ZFSBootMenu on, we need to add a few things to the live environment so that it can work with ZFS. 
+Once we have used the live USB stick to boot the machine that you want to install ZFSBootMenu on, we need to install ZFS in the live environment so that we can create our zpool and datasets. The steps to do this are:
+
+##### 0.1.1 Open a terminal application 
+how you do this will depend on which desktop your live cd uses.
+
+##### 0.1.2 Switch to the root user
+    sudo su
+
+##### 0.1.3 Edit your package sources (optional)
+Since we are using Debian 11, it's a good idea to install ZFS from the "backports" repository so that we can get the latest version of ZFS, 2.1.5. To do this, edit the file /etc/sources.list
 
 
-## 2. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
+
+## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
