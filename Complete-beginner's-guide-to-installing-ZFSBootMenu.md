@@ -117,10 +117,11 @@ Now we are ready to install ZFS and the other utilities we are going to need. On
 
     apt install -t bullseye-backports --yes debootstrap gdisk zfsutils-linux
 
+NOTE: live USB sticks do not save any configuration changes. If at any time you reboot or shut down your computer during this installation process, you will need to re-do this section 0.2 every time once your machine has booted into the live environment. Don't worry if you forget though - you will notice immediately when the commands you need to run are missing!
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
-Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. If your drives are already correctly configured and you just want to install ZFSBootMenu into your existing EFI partition(s), then you should skip ahead to section 1.2 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a ZFS-on-Root Linux installation, then you need to wipe the disks to remove any existing partitions or ZFS labels and then re-partition them, as outlined next in section 1.1. THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
+Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. If your drives are already correctly configured and you just want to install ZFSBootMenu into your existing EFI partition(s), then you should skip ahead to section 1.2 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a ZFS-on-Root Linux installation, then you need to wipe the disks to remove any existing partitions and then re-partition them, as outlined next in section 1.1. THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
 
 ### 1.1 Wiping and re-partitioning drives
 
@@ -222,4 +223,14 @@ Now we have dealt with swap and mdraid, we can use the sgdisk command to wipe th
     sgdisk --zap-all $disk1
     sgdisk --zap-all $disk2
 
-Even after this, we still need to remove any ZFS labels that are still present on the disks
+This should report that the partitions have been destroyed:
+
+    root@debian:/home/user# sgdisk --zap-all $disk1
+    sgdisk --zap-all $disk2
+    GPT data structures destroyed! You may now partition the disk using fdisk or other utilities.
+    GPT data structures destroyed! You may now partition the disk using fdisk or other utilities.
+
+
+
+
+
