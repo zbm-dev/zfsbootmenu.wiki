@@ -96,6 +96,7 @@ Once we have used the live USB stick to boot the machine that you want to instal
 First, Open a terminal application. Now you do this will depend on which desktop your live cd uses.
 
 Then switch to the root user
+
     sudo su
 
 Before we install ZFS, we can optionally edit the live environment's package sources to ensure that we get the latest stable version of ZFS.
@@ -131,7 +132,7 @@ List the IDs of the drives on your machine:
 
 This will show a list of ID aliases for your drives. Here is some example output from a test machine:
 
-    user@debian:~$ ls -l /dev/disk/by-id
+    root@debian:~$ ls -l /dev/disk/by-id
     total 0
     lrwxrwxrwx 1 root root  9 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A -> ../../sda
     lrwxrwxrwx 1 root root 10 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A-part1 -> ../../sda1
