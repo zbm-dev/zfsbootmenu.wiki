@@ -40,7 +40,9 @@ In order to set up ZFSBootMenu you need a Linux command line with ZFS installed.
 
 To create a live USB or live CD, see the instructions on your distribution's website. For this example we are using Debian 11, so we would follow the instructions at https://www.debian.org/CD/live/ , which involve downloading the live usb .iso file via bittorrent.
 
-Once you have a live USB .iso image for your distribution of choice, you can use another Linux machine to copy it to a USB stick using the dd command. First, you need to identify the device node for your USB stick. Connect it to your machine, and then look in the /dev/disk/by-id directory:
+Once you have a live USB .iso image for your distribution of choice, you can use another Linux machine to copy it to a USB stick using the dd command. PLEASE NOTE - THIS PROCESS WILL OVERWRITE EVERYTHING ON THE USB STICK THAT YOU USE. MAKE SURE IT DOES NOT CONTAIN DATA THAT YOU WANT TO KEEP.
+
+First, you need to identify the device node for your USB stick. Connect it to your machine, and then look in the /dev/disk/by-id directory:
 
     ls -l /dev/disk/by-id
 
@@ -67,6 +69,8 @@ This will display various id-based aliases for the disks on your system. Find th
     lrwxrwxrwx 1 root root 10 Jul  5 17:03 wwn-0x5002538f411*****-part6 -> ../../sda6
 
 For example, here I can see that the links to my my USB drive are labeled "usb-SanDisk_Cruzer_Blade...", and point to ../../sdc, or in other words, /dev/sdc.
+
+To install the .iso onto your USB stick, we will be using the dd command. BE EXTREMELY CAREFUL WITH THIS COMMAND!! If you enter the wrong parameters, you can easily direct it to overwrite any of the other drives on your system. Make absolutely sure that you have correctly identified the name or your USB stick, and that the of= parameter is pointing to name of your USB stick and not anywhere else.
 
 In this case, assuming that the .iso file has been downloaded to ~/Downloads/debian-live-11.3.0-amd64-kde.iso , the command to copy the .iso onto the USB stick would be:
 
@@ -104,9 +108,103 @@ Then we need to update package lists:
 
     apt update
 
+And also prevent automounting of the filesystems we are going to be working on:
 
+    gsettings set org.gnome.desktop.media-handling automount false
 
+Now we are ready to install ZFS and the other utilities we are going to need. On Debian, we do this with apt, and use the -t flag to specify the backports repository.
 
+    apt install -t bullseye-backports --yes debootstrap gdisk zfsutils-linux
 
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
+
+Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. The first thing to do is to wipe them and remove any existing partitions or ZFS labels. AGAIN, THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
+
+The first thing to do is to identify your drives and set up some shorthand names for them that we can use to save on typing. Because we are going to be using ZFS, we want to work with drive IDs and GPT partition labels rather than drive letters like /dev/sda, since IDs and partition labels are consistent across reboots, and when used correctly can make it much easier to identify which physical drive you need to change if there is a problem. 
+
+List the IDs of the drives on your machine:
+    ls -l /dev/disk/by-id
+
+This will show a list of ID aliases for your drives. Here is some example output from a test machine:
+
+    user@debian:~$ ls -l /dev/disk/by-id
+    total 0
+    lrwxrwxrwx 1 root root  9 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A -> ../../sda
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A-part1 -> ../../sda1
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A-part2 -> ../../sda2
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A-part3 -> ../../sda3
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A-part4 -> ../../sda4
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A-part5 -> ../../sda5
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A-part6 -> ../../sda6
+    lrwxrwxrwx 1 root root 11 Jul 11 01:14 md-name-workstation:0 -> ../../md127
+    lrwxrwxrwx 1 root root 11 Jul 11 01:14 md-uuid-d0211bcf:072ed587:f40118a0:2a5f0618 -> ../../md127
+    lrwxrwxrwx 1 root root 13 Jul 11 01:14 nvme-eui.00000000000000000026b768****3665 -> ../../nvme0n1
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-eui.00000000000000000026b768****3665-part1 -> ../../nvme0n1p1
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-eui.00000000000000000026b768****3665-part2 -> ../../nvme0n1p2
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-eui.00000000000000000026b768****3665-part3 -> ../../nvme0n1p3
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-eui.00000000000000000026b768****3665-part4 -> ../../nvme0n1p4
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-eui.00000000000000000026b768****3665-part5 -> ../../nvme0n1p5
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-eui.00000000000000000026b768****3665-part6 -> ../../nvme0n1p6
+    lrwxrwxrwx 1 root root 13 Jul 11 01:14 nvme-KINGSTON_SNVS1000GB_50026B76****5366 -> ../../nvme0n1
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-KINGSTON_SNVS1000GB_50026B76****5366-part1 -> ../../nvme0n1p1
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-KINGSTON_SNVS1000GB_50026B76****5366-part2 -> ../../nvme0n1p2
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-KINGSTON_SNVS1000GB_50026B76****5366-part3 -> ../../nvme0n1p3
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-KINGSTON_SNVS1000GB_50026B76****5366-part4 -> ../../nvme0n1p4
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-KINGSTON_SNVS1000GB_50026B76****5366-part5 -> ../../nvme0n1p5
+    lrwxrwxrwx 1 root root 15 Jul 11 01:14 nvme-KINGSTON_SNVS1000GB_50026B76****5366-part6 -> ../../nvme0n1p6
+    lrwxrwxrwx 1 root root  9 Jul 11 01:14 usb-Generic-_Multi-Card_20120926571200000-0:0 -> ../../sdc
+    lrwxrwxrwx 1 root root  9 Jul 11 01:14 usb-SanDisk_Cruzer_Blade_000009031011****1653-0:0 -> ../../sdb
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 usb-SanDisk_Cruzer_Blade_000009031011****1653-0:0-part1 -> ../../sdb1
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 usb-SanDisk_Cruzer_Blade_000009031011****1653-0:0-part2 -> ../../sdb2
+    lrwxrwxrwx 1 root root  9 Jul 11 01:14 wwn-0x5002538f4112d30f -> ../../sda
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 wwn-0x5002538f4112d30f-part1 -> ../../sda1
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 wwn-0x5002538f4112d30f-part2 -> ../../sda2
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 wwn-0x5002538f4112d30f-part3 -> ../../sda3
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 wwn-0x5002538f4112d30f-part4 -> ../../sda4
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 wwn-0x5002538f4112d30f-part5 -> ../../sda5
+    lrwxrwxrwx 1 root root 10 Jul 11 01:14 wwn-0x5002538f4112d30f-part6 -> ../../sda6
+
+Here we can see:
+1. our install USB stick /dev/sdb,  which is also shown as "usb-SanDisk_Cruzer_Blade...", and that has two partitions on it ("-part1" and "-part2")
+1. a built-in card reader device /dev/sdc, which is also shown as "usb-Generic-_Multi-Card..."
+1. an mdraid array /dev/md127, which is also shown as "md-name-workstation:0" and also shown as "md-uuid-d0211b..."
+1. a SATA SSD /dev/sda which is also shown as "ata-Samsung_SSD_870_EVO_1TB" and also shown as "wwn-0x5002538f4112d30f", and that has six partitions on it already ("-part1" through "-part6")
+1. an NVMe SSD /dev/nvme0n1 which is also shown as "nvme-KINGSTON_SNVS1000GB..." and also shown as "nvme-eui.00000000000000000026b768...", and that also has six partitions on it ("-part1" through "-part6")
+
+Since most ZFS users seem to set up some sort of redundancy for their drives, we're going to set this machine up with the two SSDs in a mirror, and put ZFSBootLoader on both of them, so that the machine will still boot even if one of the drives fails. Before doing this though, we want to create shorthand variables so we can refer to the SSDs with less typing:
+
+    disk1=/dev/disk/by-id/ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A
+    disk2=/dev/disk/by-id/nvme-KINGSTON_SNVS1000GB_50026B76****5366
+
+Here we are using the ID of the whole disk, rather than one of the partition IDs that have "-partN" at the end. We are also using the serial-number based IDs rather than the GUID based "wwn" or "nvme-eui" IDs, since these IDs are easier to map to the physical drive labels when trying to find a particular physical drive inside your computer case.
+
+Now that we have identified the disks we want to use and created shorthand variables for them, we need to remove any existing configuration, ZFS labels, and partitions from them. First, we need to tell the live environment to release any swap partitions on the disk that it might have activated when we booted from our USB stick. On this test machine, the mdraid array was configured for swap, and so the live environment started using it for swap when it booted. We need to stop that:
+
+    swapoff --all
+ 
+Then we need to get rid of the mdraid array itself - and you will need to do this for any partitions on your disks that were previously part of any mdraid arrays. You can check if any mdraid arrays are present by looking in the /proc/mdstat file. On this test machine, it's contents are:
+
+    root@debian:/home/user# cat /proc/mdstat
+    Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10] 
+    md127 : active (auto-read-only) raid1 sda2[1] nvme0n1p2[0]
+          67042304 blocks super 1.2 [2/2] [UU]
+          
+    unused devices: <none>
+
+Here we can see that /dev/md127 is a raid1 device made out of the partitions /dev/sda2 and /dev/nvme0n1p2. 
+
+Before trying to remove the mdraid array, we first need to make sure the mdadm tool is installed:
+    
+    apt install --yes mdadm
+
+
+
+
+
+we can use the sgdisk command to wipe the partition tables on the disks:
+
+    sgdisk --zap-all $disk1
+    sgdisk --zap-all $disk2
+
+Even after this, we still need to remove any 
