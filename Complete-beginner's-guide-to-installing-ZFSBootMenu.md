@@ -175,7 +175,7 @@ Here we can see:
 1. a SATA SSD /dev/sda which is also shown as "ata-Samsung_SSD_870_EVO_1TB" and also shown as "wwn-0x5002538f4112d30f", and that has six partitions on it already ("-part1" through "-part6")
 1. an NVMe SSD /dev/nvme0n1 which is also shown as "nvme-KINGSTON_SNVS1000GB..." and also shown as "nvme-eui.00000000000000000026b768...", and that also has six partitions on it ("-part1" through "-part6")
 
-Since most ZFS users seem to set up some sort of redundancy for their drives, we're going to set this machine up with the two SSDs in a mirror, and put ZFSBootLoader on both of them, so that the machine will still boot even if one of the drives fails. Before doing this though, we want to create shorthand variables so we can refer to the SSDs with less typing:
+Since most ZFS users want to set up some sort of redundancy for their drives, we're going to set this machine up with the two SSDs in a mirror, and put ZFSBootLoader on both of them, so that the machine will still boot even if one of the drives fails. Before doing this though, we want to create shorthand variables so we can refer to the SSDs with less typing:
 
     disk1=/dev/disk/by-id/ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A
     disk2=/dev/disk/by-id/nvme-KINGSTON_SNVS1000GB_50026B76****5366
