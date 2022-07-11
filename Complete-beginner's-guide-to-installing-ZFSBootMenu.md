@@ -187,7 +187,7 @@ Now that we have identified the disks we want to use and created shorthand varia
 
     swapoff --all
  
-Then we need to get rid of the mdraid array itself - and you will need to do this for any partitions on your disks that were previously part of any mdraid arrays. You can check if any mdraid arrays are present by looking in the /proc/mdstat file. On this test machine, it's contents are:
+Then we need to get rid of the mdraid array itself - and you will need to do this for any partitions on your disks (or whole disks) that were previously part of any mdraid arrays. You can check if any mdraid arrays are present by looking in the /proc/mdstat file. On this test machine, it's contents are:
 
     root@debian:/home/user# cat /proc/mdstat
     Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10] 
@@ -202,13 +202,24 @@ Before trying to remove the mdraid array, we first need to make sure the mdadm t
     
     apt install --yes mdadm
 
+Then we can stop the mdraid array:
 
+    mdadm --stop /dev/md127
 
+...and is should report the array has stopped:
 
+    mdadm: stopped /dev/md127
 
-we can use the sgdisk command to wipe the partition tables on the disks:
+You can confirm this with "ls -l /dev/disk/by-id" again if you want to. Now that the array is stopped, we can destroy it on each of the partitions. For convenience we can just use the /dev/sdaX style names from /proc/mdstat:
+
+    mdadm --zero-superblock --force /dev/sda2
+    mdadm --zero-superblock --force /dev/nvme0n1p2
+
+You can check the result of this in /proc/mdstat again if you want to.
+
+Now we have dealt with swap and mdraid, we can use the sgdisk command to wipe the partition tables on the disks:
 
     sgdisk --zap-all $disk1
     sgdisk --zap-all $disk2
 
-Even after this, we still need to remove any 
+Even after this, we still need to remove any ZFS labels that are still present on the disks
