@@ -123,7 +123,7 @@ Now that we are in a live environment with ZFS and the other tools we need insta
 
 ### 1.1 Wiping and re-partitioning drives
 
-The first thing to do is to identify your drives and set up some shorthand names for them that we can use to save on typing. Because we are going to be using ZFS, we want to work with drive IDs and GPT partition labels rather than drive letters like /dev/sda, since IDs and partition labels are consistent across reboots, and when used correctly can make it much easier to identify which physical drive you need to change if there is a problem. 
+The first thing to do is to identify your drives and set up some shorthand names for them that we can use to save on typing. Because we are going to be using ZFS, we want to work with drive IDs and GPT partition labels rather than drive letters like /dev/sda, because IDs and partition labels are consistent across reboots, and when used correctly can make it much easier to identify which physical drive you need to change if there is a problem. 
 
 List the IDs of the drives on your machine:
     ls -l /dev/disk/by-id
