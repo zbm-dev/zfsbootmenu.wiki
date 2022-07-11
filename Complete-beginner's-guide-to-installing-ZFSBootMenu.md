@@ -119,7 +119,7 @@ Now we are ready to install ZFS and the other utilities we are going to need. On
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
-Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. If your drives are already correctly configured and you just want to install ZFSBootMenu into your existing EFI partition(s), then you should skip ahead to section 1.2 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a ZFS-on-Root Linux installation, then you need to wipe the disks to remove any existing partitions or ZFS labels and then re-partition them, as outlined in section 1.1 below. THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
+Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. If your drives are already correctly configured and you just want to install ZFSBootMenu into your existing EFI partition(s), then you should skip ahead to section 1.2 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a ZFS-on-Root Linux installation, then you need to wipe the disks to remove any existing partitions or ZFS labels and then re-partition them, as outlined next in section 1.1. THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
 
 ### 1.1 Wiping and re-partitioning drives
 
