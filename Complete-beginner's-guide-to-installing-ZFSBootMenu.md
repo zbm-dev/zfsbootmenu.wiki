@@ -187,7 +187,7 @@ Now that we have identified the disks we want to use and created shorthand varia
 
     swapoff --all
  
-Then we need to get rid of the mdraid array itself - and you will need to do this for any partitions on your disks (or whole disks) that were previously part of any mdraid arrays. You can check if any mdraid arrays are present by looking in the /proc/mdstat file. On this test machine, it's contents are:
+Then we need to get rid of the mdraid array itself - and you will need to do this for any partitions on your disks (or any whole disks) that were previously part of any mdraid arrays. You can check if any mdraid arrays are present by looking in the /proc/mdstat file. On this test machine, it's contents are:
 
     root@debian:/home/user# cat /proc/mdstat
     Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10] 
