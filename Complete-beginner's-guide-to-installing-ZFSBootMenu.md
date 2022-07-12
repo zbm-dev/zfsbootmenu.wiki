@@ -275,5 +275,30 @@ If you want, you can see the named partitions in /dev/disk/by-partlabel
     lrwxrwxrwx 1 root root 10 Jul 12 04:41 EFI-0-SATA -> ../../sda1
     lrwxrwxrwx 1 root root 15 Jul 12 04:37 EFI-1-NVMe -> ../../nvme0n1p1
 
+Now we can create any other partitions that we need. In this simple example, we are just going to use the rest of the disk for a root partition, with the exception of 8 mebibytes of free space that we will leave at the end of the disk. This is a standard ZFS practice that avoids problems when replacing drives - often different models of drive can have the same rated size, e.g. 1TB, but will actually differ slightly in capacity by a few mebibytes. This 8MiB buffer at the end protects us in case we need to replace the drive and end up using a drive that is smaller by a couple of MiB:
+
+    sgdisk -n2:0:-8M -t2:BF00 -c 2:"Root-0-SATA" $disk1
+    sgdisk -n2:0:-8M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
+
+The various parts of the sgdisk commands are:
+part             | meaning
+-----------------|---------------------------------
+-n2:0:-8M        | Create a new partition, with partition number 2, starting immediately after the end of the last partition that is already on the drive, and that ends 8 mebibytes before the end of the drive (i.e. use all the remaining free space except for 8MiB)
+-t2:BF00         | Set the GPT partition type of partition 2 to "Solaris Root" (ZFS was originally for Solaris, and there is no linux specific code for ZFS partitions. BF00 is the sgdisk code for this type)
+-c2:"name"       | Change the Partition Name of partition 2
+$diskX           | The disk to perform the operations on. 
+
+This time we are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
+
+    Setting name!
+    partNum is 1
+    The operation has completed successfully.
+    Setting name!
+    partNum is 1
+    The operation has completed successfully.
+
+
+
+
 
 
