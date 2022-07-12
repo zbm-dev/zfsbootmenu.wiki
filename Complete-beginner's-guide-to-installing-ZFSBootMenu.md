@@ -343,7 +343,7 @@ Then we can copy the EFI executable we downloaded onto the EFI filesystems:
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi0/
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi1/
 
-
+### 1.3 Registering the ZFSBootLoader EFI executable with the computers firmware
 
 
 
