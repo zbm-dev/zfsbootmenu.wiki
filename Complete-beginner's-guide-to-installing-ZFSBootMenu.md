@@ -38,7 +38,7 @@ In order to set up ZFSBootMenu you need a Linux command line with ZFS installed.
 
 ### 0.1 Creating a live USB stick
 
-To create a live USB or live CD, see the instructions on your distribution's website. For this example we are using Debian 11, so we would follow the instructions at https://www.debian.org/CD/live/ , which involve downloading the live usb .iso file via bittorrent.
+To create a live USB stick, see the instructions on your distribution's website. For this example we are using Debian 11, so we would follow the instructions at https://www.debian.org/CD/live/ , which involve downloading the live usb .iso file via bittorrent.
 
 Once you have a live USB .iso image for your distribution of choice, you can use another Linux machine to copy it to a USB stick using the dd command. PLEASE NOTE - THIS PROCESS WILL OVERWRITE EVERYTHING ON THE USB STICK THAT YOU USE. MAKE SURE IT DOES NOT CONTAIN DATA THAT YOU WANT TO KEEP.
 
