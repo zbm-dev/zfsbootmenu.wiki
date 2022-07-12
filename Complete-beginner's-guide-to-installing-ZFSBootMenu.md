@@ -306,6 +306,32 @@ Once again you can check the result in /dev/disk/by-partlabel if you want:
     lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
     lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
 
+### 1.2 Install ZFSBootMenu onto the EFI partition(s)
+
+Once you have your EFI System partitions set up, you can install a pre-built ZFSBootManager EFI executable on to them. Launch a web browser from the live environment desktop, and go to [https://github.com/zbm-dev/zfsbootmenu/releases](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use - In most cases this will be the "release vmlinuz x86_64" one, which at the time of writing is "zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI". You can either click on the link to save the file. 
+
+Now we need to create FAT32 filesystems on the EFI partitions that we created above:
+
+    mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-0-SATA        
+    mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-1-NVMe       
+    
+The various parts of the mkdosfs commands are:
+part                            | meaning
+--------------------------------|---------------------------------
+-F 32                           | Create a 32-bit File Allocation Table filesystem
+-s 1                            | Use 1 sector per cluster
+-n EFI                          | Set the volume name of the filesystem to "EFI"
+/dev/disk/by-partlabel/EFI-...  | The partition to create the new filesystem on
+
+
+
+
+    mkfs.fat 4.2 (2021-01-31)
+    mkfs.fat 4.2 (2021-01-31)    
+
+
+
+
 
 
 
