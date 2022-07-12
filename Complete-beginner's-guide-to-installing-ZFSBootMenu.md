@@ -310,7 +310,7 @@ Once again you can check the result in /dev/disk/by-partlabel if you want:
 
 Once you have your EFI System partitions set up, you can install a pre-built ZFSBootManager EFI executable on to them. Launch a web browser from the live environment desktop, and go to [https://github.com/zbm-dev/zfsbootmenu/releases](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use - In most cases this will be the "release vmlinuz x86_64" one, which at the time of writing is "zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI". You can either click on the link to save the file. 
 
-Now we need to create FAT32 filesystems on the EFI partitions that we created above:
+Now we need to create FAT32 filesystems on the EFI partitions that we created above. To do this we need the mkdosfs command which in the case of Debian 11 is already on the live USB, but if you are using a different live environment you may need to install it - the package you will need is probably called something like "dosfstools". The commands for our test machine are:
 
     mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-0-SATA        
     mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-1-NVMe       
@@ -323,11 +323,23 @@ part                            | meaning
 -n EFI                          | Set the volume name of the filesystem to "EFI"
 /dev/disk/by-partlabel/EFI-...  | The partition to create the new filesystem on
 
-
-
+The mkdosfs commands should report that the filesystem creation was successful:
 
     mkfs.fat 4.2 (2021-01-31)
     mkfs.fat 4.2 (2021-01-31)    
+
+Now we can make some temporary directories and mount the new filesystems to them:
+
+    mkdir /tmp/efi0
+    mkdir /tmp/efi1
+
+    mount /dev/disk/by-partlabel/EFI-0-SATA /tmp/efi0
+    mount /dev/disk/by-partlabel/EFI-1-NVMe /tmp/efi1
+
+Then we can copy the EFI executable we downloaded onto the EFI filesystems:
+
+    cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi0/
+    cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi1/
 
 
 
