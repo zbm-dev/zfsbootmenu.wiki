@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-07-05)
+(This page is a work in progress and is currently being edited on 2022-07-12)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
 [https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
@@ -245,6 +245,35 @@ $diskX           | The disk to perform the operations on.
 
 The names used here are chosen to make it easy to understand the purpose of the partition, and also to identify the physical drive the partition is on. These are EFI System Partitions, so the names start with EFI-0 and EFI-1 respectively. The last part of the name, SATA or NVMe, is intended to make it easy to find the physical drive that the partition is on. When looking inside the computer case, the most obvious difference between the two drives is that one is a 2.5" SATA drive and the other is an M.2 NVMe drive on a PCIe adapter card. If both drives were of the same type, it would make more sense to use another obvious feature like the brand name on the label (Kingston or Samsung), or if the drives were the same make and model, you could use the last 4 digits of the serial number instead (124A or 5366 for these two drives).
 
+The sgdisk commands give some warnings about the empty partition table that we were left with after the "sgdisk --zap-all command, but these can be ignored:
+
+    Warning: Partition table header claims that the size of partition table
+    entries is 0 bytes, but this program  supports only 128-byte entries.
+    Adjusting accordingly, but partition table may be garbage.
+    Warning: Partition table header claims that the size of partition table
+    entries is 0 bytes, but this program  supports only 128-byte entries.
+    Adjusting accordingly, but partition table may be garbage.
+    Creating new GPT entries in memory.
+    Setting name!
+    partNum is 0
+    The operation has completed successfully.
+    Warning: Partition table header claims that the size of partition table
+    entries is 0 bytes, but this program  supports only 128-byte entries.
+    Adjusting accordingly, but partition table may be garbage.
+    Warning: Partition table header claims that the size of partition table
+    entries is 0 bytes, but this program  supports only 128-byte entries.
+    Adjusting accordingly, but partition table may be garbage.
+    Creating new GPT entries in memory.
+    Setting name!
+    partNum is 0
+    The operation has completed successfully.
+    
+If you want, you can see the named partitions in /dev/disk/by-partlabel
+    
+    root@debian:/home/user# ls -l /dev/disk/by-partlabel
+    total 0
+    lrwxrwxrwx 1 root root 10 Jul 12 04:41 EFI-0-SATA -> ../../sda1
+    lrwxrwxrwx 1 root root 15 Jul 12 04:37 EFI-1-NVMe -> ../../nvme0n1p1
 
 
 
