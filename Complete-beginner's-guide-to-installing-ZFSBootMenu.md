@@ -243,7 +243,7 @@ part             | meaning
 -c1:"name"       | Change the Partition Name of partition 1
 $diskX           | The disk to perform the operations on. 
 
-The names used here are chosen to make it easy to understand the purpose of the partition, and also to identify the physical drive the partition is on. These are EFI System Partitions, so the names start with EFI-0 and EFI-1 respectively. The last part of the name, SATA or NVMe, is intended to make it easy to find the physical drive that the partition is on. When looking inside the computer case, the most obvious difference between the two drives is that one is a 2.5" SATA drive and the other is an M.2 NVMe drive on a PCIe adapter card. If both drives were of the same type, it would make more sense to use another obvious feature like the brand name on the label (Kingston or Samsung), or if the drives were the same make and model, you could use the last 4 digits of the serial number instead (124A or 5366 for these two drives).
+The names used here are chosen to make it easy to understand the purpose of the partition, and also to identify the physical drive the partition is on. These are EFI System Partitions, so the names start with EFI-0 and EFI-1 respectively. The last part of the name, SATA or NVMe, is intended to make it easy to find the physical drive that the partition is on. When looking inside the computer case, the most obvious difference between the two drives is that one is a 2.5" SATA drive and the other is an M.2 NVMe drive on a PCIe adapter card. If both drives were of the same type, it would make more sense to use another obvious feature like the brand name on the label (here Kingston or Samsung), or if the drives were the same make and model, you could use the last 4 digits of the serial number instead (124A or 5366 for these two drives).
 
 The sgdisk commands give some warnings about the empty partition table that we were left with after the "sgdisk --zap-all command, but these can be ignored:
 
@@ -296,6 +296,15 @@ This time we are not operating on an empty partition table, so sgdisk should com
     Setting name!
     partNum is 1
     The operation has completed successfully.
+
+Once again you can check the result in /dev/disk/by-partlabel if you want:
+
+    root@debian:/home/user# ls -l /dev/disk/by-partlabel/
+    total 0
+    lrwxrwxrwx 1 root root 10 Jul 12 04:50 EFI-0-SATA -> ../../sda1
+    lrwxrwxrwx 1 root root 15 Jul 12 04:52 EFI-1-NVMe -> ../../nvme0n1p1
+    lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
+    lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
 
 
 
