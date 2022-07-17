@@ -359,7 +359,69 @@ At this point, you might see an error if the computer has been booted in Legacy 
 
 If this is the case, you will need to restart your computer and change the boot settings in BIOS. You do this by pressing a key as soon as your computer starts - often the screen will have a startup message telling you what key to press, but sometimes it just displays a logo and you will need to do a web search to find out which key it is - often it's the [delete] key on Dell or Asus machines, the [Enter] and then [F1] key on Lenovo, or the [F10] on HP, and so on. Different computers have different BIOS system setting menus, so you will have to figure out where the boot settings are and then look for "EFI boot" options, and confirm they are enabled. If there are no EFI settings at all and you have a very old machine, then your computer may not support EFI boot and you will have to consult a different guide on how to set up MBR boot with ZFSBootMenu instead. You can also do a web search for your computer's user manual if you are unsure about the BIOS setting menus or whether EFI boot is supported.
 
+This test machine has been booted in EFI mode, so instead of an error message, we see the list of existing boot options:
 
+    root@debian:/home/user# efibootmgr
+    BootCurrent: 0013
+    Timeout: 1 seconds
+    BootOrder: 0013,0012,000B,0014,0009,0001,0008
+    Boot0001  ubuntu
+    Boot0008  Generic Usb Device
+    Boot0009  CD/DVD Device
+    Boot000B  Samsung SSD 870 EVO 1TB
+    Boot0012  KINGSTON SNVS1000GB
+    Boot0013* UEFI: SanDisk, Partition 1
+    Boot0014  SanDisk
+
+here we can see that we have seven existing boot options, with hexadecimal id numbers 1,8,9,B,12,13, and 14. The "BootCurrent" value of 13 shows that we are currently booted from option Boot0013, which is "UEFI: SanDisk, Partition 1". There are a few entries in that list that we want to keep, namely "Generic Usb Device", "CD/DVD DEvice", and of course the option we are booted into. Everything else on that list is from previous installs of different operating systems, and we should remove them. We remove the first entry using the EFIBootManager "-B" option:
+
+    efibootmgr -b 1 -B
+
+The  parts of the efibootmgr command are:
+part                            | meaning
+--------------------------------|---------------------------------
+-b 1                            | apply the change to boot option #1
+-B                              | the change to apply is to remove the boot option (I don't know why this isn't -R, but anyway...)
+
+This will remove the first boot option and re-display the list:
+
+    root@debian:/home/user# efibootmgr -b 1 -B
+    BootCurrent: 0013
+    Timeout: 1 seconds
+    BootOrder: 0013,0012,000B,0014,0009,0008
+    Boot0008  Generic Usb Device
+    Boot0009  CD/DVD Device
+    Boot000B  Samsung SSD 870 EVO 1TB
+    Boot0012  KINGSTON SNVS1000GB
+    Boot0013* UEFI: SanDisk, Partition 1
+    Boot0014  SanDisk
+
+We can then remove the other options we don't want:
+
+    efibootmgr -b B -B
+    efibootmgr -b 12 -B
+    efibootmgr -b 14 -B
+
+And we will then be left with just the 3 existing options we want to preserve:
+
+    root@debian:/home/user# efibootmgr -b 14 -B
+    BootCurrent: 0013
+    Timeout: 1 seconds
+    BootOrder: 0013,0009,0008
+    Boot0008  Generic Usb Device
+    Boot0009  CD/DVD Device
+    Boot0013* UEFI: SanDisk, Partition 1
+
+Now we can add our new EFI partitions. We are going to identify them to the efibootmgr command using their current /dev/sda... and /dev/nvme... names, so let's look at the partlable list to refresh our memory:
+
+    ls -l /dev/disk/by-partlabel
+
+We can see that the two partitions we need are /dev/
+
+    lrwxrwxrwx 1 root root 10 Jul 17 21:24 EFI-0-SATA -> ../../sda1
+    lrwxrwxrwx 1 root root 15 Jul 17 21:24 EFI-1-NVMe -> ../../nvme0n1p1
+    lrwxrwxrwx 1 root root 10 Jul 17 21:24 Root-0-SATA -> ../../sda2
+    lrwxrwxrwx 1 root root 15 Jul 17 21:24 Root-1-NVMe -> ../../nvme0n1p2
 
 
 
