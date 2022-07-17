@@ -345,7 +345,21 @@ Then we can copy the EFI executable we downloaded onto the EFI filesystems:
 
 ### 1.3 Registering the ZFSBootLoader EFI executable with the computers firmware
 
-Now that we have our EFI partitions with ZFSBootLoader, we need to register them with the computer's firmware.
+Now that we have our EFI partitions with ZFSBootLoader, we need to register them with the computer's firmware. To do this we need to install the efibootmgr utility. On Debian 11 the command to do this is:
+
+    apt install efibootmgr
+
+Before we register any new EFI boot options with the computer's firmware, we should check to see what old options are already registered and remove any that we don't need. Running efibootmgr with no arguments will show a list of already configured EFI boot options and the order in which the computer will try them at startup:
+
+    efibootmgr
+
+At this point, you might see an error if the computer has been booted in Legacy (MBR) mode:
+
+    EFI variables are not supported on this system.
+
+If this is the case, you will need to restart your computer and change the boot settings in BIOS. You do this by pressing a key as soon as your computer starts - often the screen will have a startup message telling you what key to press, but sometimes it just displays a logo and you will need to do a web search to find out which key it is - often it's the [delete] key on Dell or Asus machines, the [Enter] and then [F1] key on Lenovo, or the [F10] on HP, and so on. Different computers have different BIOS system setting menus, so you will have to figure out where the boot settings are and then look for "EFI boot" options, and confirm they are enabled. If there are no EFI settings at all and you have a very old machine, then your computer may not support EFI boot and you will have to consult a different guide on how to set up MBR boot with ZFSBootMenu instead. You can also do a web search for your computer's user manual if you are unsure about the BIOS setting menus or whether EFI boot is supported.
+
+
 
 
 
