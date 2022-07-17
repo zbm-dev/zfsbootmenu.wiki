@@ -416,12 +416,29 @@ Now we can add our new EFI partitions. We are going to identify them to the efib
 
     ls -l /dev/disk/by-partlabel
 
-We can see that the two partitions we need are /dev/
+We can see that the two drives we need are /dev/sda and /dev/nvme0n1, and the the EFI partition is p1 on both of them:
 
     lrwxrwxrwx 1 root root 10 Jul 17 21:24 EFI-0-SATA -> ../../sda1
     lrwxrwxrwx 1 root root 15 Jul 17 21:24 EFI-1-NVMe -> ../../nvme0n1p1
     lrwxrwxrwx 1 root root 10 Jul 17 21:24 Root-0-SATA -> ../../sda2
     lrwxrwxrwx 1 root root 15 Jul 17 21:24 Root-1-NVMe -> ../../nvme0n1p2
+
+Therefore the commands to register our partitons with the computer's firmware are:
+
+    efibootmgr -c -d /dev/sda -p 1 -L "ZFSBootMenu (SATA)" -l \\zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI
+    efibootmgr -c -d /dev/nvme0n1 -p 1 -L "ZFSBootMenu (NVMe)" -l \\zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI
+
+
+The  parts of these efibootmgr commands are:
+part                            | meaning
+--------------------------------|---------------------------------
+-c                              | create a new boot option
+-d <device>                     | the new boot option should refer to a partition on the named device
+-p 1                            | the new boot option should refer to the first partition on the device
+-L "option name"                | the boot option should be displayed with this name in the BIOS boot menu and the efibootmgr list
+-l <dos path to EFI executable> | the EFI bootloader exectuable can be found under the following dos path on the named device and partition (because we are running this command in bash, backslash characters need to be escaped, hence the use of "\\")
+
+
 
 
 
