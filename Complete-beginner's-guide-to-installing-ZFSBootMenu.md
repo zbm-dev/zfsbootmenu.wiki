@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-07-12)
+(This page is a work in progress and is currently being edited on 2022-07-18)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
 [https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
@@ -345,7 +345,7 @@ Then we can copy the EFI executable we downloaded onto the EFI filesystems:
 
 ### 1.3 Registering the ZFSBootLoader EFI executable with the computers firmware
 
-
+Now that we have our EFI partitions with ZFSBootLoader, we need to register them with the computer's firmware.
 
 
 
