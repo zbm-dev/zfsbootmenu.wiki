@@ -412,7 +412,7 @@ And we will then be left with just the 3 existing options we want to preserve:
     Boot0009  CD/DVD Device
     Boot0013* UEFI: SanDisk, Partition 1
 
-Now we can add our new EFI partitions. We are going to identify them to the efibootmgr command using their current /dev/sda... and /dev/nvme... names, so let's look at the partlable list to refresh our memory:
+Now we can add our new EFI partitions. We are going to identify them to the efibootmgr command using their current /dev/sd* and /dev/nvme* names, so let's look at the partlabel list to refresh our memory:
 
     ls -l /dev/disk/by-partlabel
 
@@ -433,10 +433,10 @@ The  parts of these efibootmgr commands are:
 part                            | meaning
 --------------------------------|---------------------------------
 -c                              | create a new boot option
--d <device>                     | the new boot option should refer to a partition on the named device
+-d [device]                     | the new boot option should refer to a partition on the named device
 -p 1                            | the new boot option should refer to the first partition on the device
 -L "option name"                | the boot option should be displayed with this name in the BIOS boot menu and the efibootmgr list
--l <dos path to EFI executable> | the EFI bootloader exectuable can be found under the following dos path on the named device and partition (because we are running this command in bash, backslash characters need to be escaped, hence the use of "\\")
+-l [dos path to EFI executable] | the EFI bootloader exectuable can be found under the following dos path on the named device and partition (because we are running this command in bash, backslash characters need to be escaped, hence the use of "\\")
 
 
 
