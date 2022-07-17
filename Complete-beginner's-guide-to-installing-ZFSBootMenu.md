@@ -436,7 +436,7 @@ part                            | meaning
 -d [device]                     | the new boot option should refer to a partition on the named device
 -p 1                            | the new boot option should refer to the first partition on the device
 -L "option name"                | the boot option should be displayed with this name in the BIOS boot menu and the efibootmgr list
--l [dos path to EFI executable] | the EFI bootloader exectuable can be found under the following dos path on the named device and partition (because we are running this command in bash, backslash characters need to be escaped, hence the use of "\\")
+-l [dos path to EFI executable] | the EFI bootloader exectuable can be found under this dos path on the named device and partition ("\\\\" because we are running this command in bash and backslash characters need to be escaped)
 
 
 
