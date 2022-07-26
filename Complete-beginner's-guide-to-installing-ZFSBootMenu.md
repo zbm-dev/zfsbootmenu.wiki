@@ -275,36 +275,6 @@ If you want, you can see the named partitions in /dev/disk/by-partlabel
     lrwxrwxrwx 1 root root 10 Jul 12 04:41 EFI-0-SATA -> ../../sda1
     lrwxrwxrwx 1 root root 15 Jul 12 04:37 EFI-1-NVMe -> ../../nvme0n1p1
 
-Now we can create any other partitions that we need. In this simple example, we are just going to use the rest of the disk for a root partition, with the exception of 8 mebibytes of free space that we will leave at the end of the disk. This is a standard ZFS practice that avoids problems when replacing drives - often different models of drive can have the same rated size, e.g. 1TB, but will actually differ slightly in capacity by a few mebibytes. This 8MiB buffer at the end protects us in case we need to replace the drive and end up using a drive that is smaller by a couple of MiB:
-
-    sgdisk -n2:0:-8M -t2:BF00 -c 2:"Root-0-SATA" $disk1
-    sgdisk -n2:0:-8M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
-
-The various parts of the sgdisk commands are:
-part             | meaning
------------------|---------------------------------
--n2:0:-8M        | Create a new partition, with partition number 2, starting immediately after the end of the last partition that is already on the drive, and that ends 8 mebibytes before the end of the drive (i.e. use all the remaining free space except for 8MiB)
--t2:BF00         | Set the GPT partition type of partition 2 to "Solaris Root" (ZFS was originally for Solaris, and there is no linux specific code for ZFS partitions. BF00 is the sgdisk code for this type)
--c2:"name"       | Change the Partition Name of partition 2
-$diskX           | The disk to perform the operations on. 
-
-This time we are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
-
-    Setting name!
-    partNum is 1
-    The operation has completed successfully.
-    Setting name!
-    partNum is 1
-    The operation has completed successfully.
-
-Once again you can check the result in /dev/disk/by-partlabel if you want:
-
-    root@debian:/home/user# ls -l /dev/disk/by-partlabel/
-    total 0
-    lrwxrwxrwx 1 root root 10 Jul 12 04:50 EFI-0-SATA -> ../../sda1
-    lrwxrwxrwx 1 root root 15 Jul 12 04:52 EFI-1-NVMe -> ../../nvme0n1p1
-    lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
-    lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
 
 ### 1.2 Install ZFSBootMenu onto the EFI partition(s)
 
@@ -420,8 +390,6 @@ We can see that the two drives we need are /dev/sda and /dev/nvme0n1, and the th
 
     lrwxrwxrwx 1 root root 10 Jul 17 21:24 EFI-0-SATA -> ../../sda1
     lrwxrwxrwx 1 root root 15 Jul 17 21:24 EFI-1-NVMe -> ../../nvme0n1p1
-    lrwxrwxrwx 1 root root 10 Jul 17 21:24 Root-0-SATA -> ../../sda2
-    lrwxrwxrwx 1 root root 15 Jul 17 21:24 Root-1-NVMe -> ../../nvme0n1p2
 
 Therefore the commands to register our partitons with the computer's firmware are:
 
@@ -480,8 +448,41 @@ If however you are perforing a clean install on a new machine, continue with sec
 
 When ZFSBootMenu starts, it will find any ZFS datasets with a mountpoint of / that also contain a Linux installation, and will present you with a menu to select between them. For this to work on a new machine, you of course need to create a ZFS dataset (which is described in this section 2) and then install a Linux environment onto it (which is described in section 3 below).
 
+
+
 ### 2.1 Creating a ZPool
 
-The ZPool for your root dataset can be as simple or as complex as you like. Presumably anyone reading this guide is doing so because they are already familiar with ZFS and have been impressed enough with it that they would now like to "ZFS all the things" by putting their root filesystem on ZFS and using ZFSBootMenu to take full advantage of it capabilites for snapshots, rollbacks, and clones. This means that you may already have a clear vision for how you would like to partition your various storage devices and arrange them into VDEVs and allocate cache, log, and special devices. This section of the guide shows how to set up a single-mirror pool while leaving some space for swap, but don't be restricted by this - if you know what you would like your ZPool to look like on your particular hardware, then go for it - and you can probably just skip this section alltogether and go to section 3 below for a discussion of filesystem and dataset layout for Root-on-ZFS with ZFSBootMenu.
+The ZPool for your root dataset can be as simple or as complex as you like. Presumably anyone reading this guide is doing so because they are already familiar with ZFS and would now like to "ZFS all the things" by putting their root filesystem on ZFS and using ZFSBootMenu to take full advantage of it capabilites for snapshots, rollbacks, and clones. This means that you may already have a clear vision for how you would like to partition your various storage devices and arrange them into VDEVs and allocate cache, log, and special devices. This section of the guide shows how to set up a single-mirror pool while leaving some space for swap, but don't be restricted by this - if you know what you would like your ZPool to look like on your particular hardware, then go for it - and you can probably just skip this section alltogether and go to section 3 below for a discussion of filesystem and dataset layout for Root-on-ZFS with ZFSBootMenu.
 
+This test machine has 32 GiB of RAM, and we would therefore like to reserve 64 GiB (i.e. 65536 MiB) of each disk for use as mirrored swap. We would also like to follow the ZFS convention of leaving another 8 MiB free at the end of each disk to allow for any size difference when replacing a failed drive with an obstentiably "same sized" one that turns out not to be quite exactly the same size after all. Apart from these 65544 MiB and the 512 MiB we used for the EFI partitions, we would like to use the entire rest of each disk for our ZPool.
 
+The sgdisk command to create the partitions for the ZPool are:
+
+    sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-0-SATA" $disk1
+    sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
+
+The various parts of the sgdisk commands are:
+part             | meaning
+-----------------|---------------------------------
+-n2:0:-65544M    | Create a new partition, with partition number 2, starting immediately after the end of the last partition that is already on the drive, and that ends 65544 mebibytes before the end of the drive (i.e. use all the remaining free space except for 65544 MiB)
+-t2:BF00         | Set the GPT partition type of partition 2 to "Solaris Root" (ZFS was originally for Solaris, and there is no linux specific code for ZFS partitions. BF00 is the sgdisk code for this type)
+-c2:"name"       | Change the Partition Name of partition 2
+$diskX           | The disk to perform the operations on. 
+
+This time we are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
+
+    Setting name!
+    partNum is 1
+    The operation has completed successfully.
+    Setting name!
+    partNum is 1
+    The operation has completed successfully.
+
+Once again you can check the result in /dev/disk/by-partlabel if you want:
+
+    root@debian:/home/user# ls -l /dev/disk/by-partlabel/
+    total 0
+    lrwxrwxrwx 1 root root 10 Jul 12 04:50 EFI-0-SATA -> ../../sda1
+    lrwxrwxrwx 1 root root 15 Jul 12 04:52 EFI-1-NVMe -> ../../nvme0n1p1
+    lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
+    lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
