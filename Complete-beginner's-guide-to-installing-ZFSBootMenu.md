@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-07-18)
+(This page is a work in progress and is currently being edited on 2022-07-26)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
 [https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
@@ -444,13 +444,30 @@ On our test machine, we can see that the new boot options have been created with
     Timeout: 1 seconds
     BootOrder: 0001,0000,0013,0009,0008
     Boot0000* ZFSBootMenu (SATA)
+    Boot0001* ZFSBootMenu (NVMe)
     Boot0008  Generic Usb Device
     Boot0009  CD/DVD Device
     Boot0013* UEFI: SanDisk, Partition 1
+
+This is not idea. If at some future point we want to boot from a live USB (option Boot0008) again or from a DVD (option Boot0009), then just inserting the USB of DVD would not be enough, since these options are at the end of the BootOrder list and the computer would boot to one of our new options before getting to them. To fix this, we can change the BootOrder so that the computer will try the ZFSBootMenu EFI partitions only after trying removable media. The efibootmgr command for this is:
+
+    efibootmgr -o 8,13,9,0,1
+
+The  parts of the efibootmgr command are:
+part                            | meaning
+--------------------------------|---------------------------------
+-o id,id,id,id...               | Change the BootOrder to be the provided string of comma separated ids, in the order provided.
+
+This corrects the BootOrder:
+
+    root@debian:/home/user# efibootmgr -o 8,13,9,0,1
+    BootCurrent: 0013
+    Timeout: 1 seconds
+    BootOrder: 0008,0013,0009,0000,0001
+    Boot0000* ZFSBootMenu (SATA)
     Boot0001* ZFSBootMenu (NVMe)
-
-This is not idea. If at some future point we want to boot from a live USB (option Boot0008) again or from a DVD (option Boot0009), then just inserting the USB of DVD would not be enough, since these options are at the end of the BootOrder list and the computer would boot to one of our new options before getting to them. 
-
-
+    Boot0008  Generic Usb Device
+    Boot0009  CD/DVD Device
+    Boot0013* UEFI: SanDisk, Partition 1
 
 
