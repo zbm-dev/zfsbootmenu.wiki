@@ -436,10 +436,20 @@ part                            | meaning
 -d [device]                     | the new boot option should refer to a partition on the named device
 -p 1                            | the new boot option should refer to the first partition on the device
 -L "option name"                | the boot option should be displayed with this name in the BIOS boot menu and the efibootmgr list
--l [dos path to EFI executable] | the EFI bootloader exectuable can be found under this dos path on the named device and partition ("\\\\" because we are running this command in bash and backslash characters need to be escaped)
+-l [dos path to EFI executable] | the firmware should look for the EFI bootloader exectuable under this dos path on the named device and partition ("\\\\" because we are running this command in bash and backslash characters need to be escaped)
 
+On our test machine, we can see that the new boot options have been created with ids 0 and 1, and that the BootOrder lists them as the first two options that the firmware will try to boot from on startup:
 
+    BootCurrent: 0013
+    Timeout: 1 seconds
+    BootOrder: 0001,0000,0013,0009,0008
+    Boot0000* ZFSBootMenu (SATA)
+    Boot0008  Generic Usb Device
+    Boot0009  CD/DVD Device
+    Boot0013* UEFI: SanDisk, Partition 1
+    Boot0001* ZFSBootMenu (NVMe)
 
+This is not idea. If at some future point we want to boot from a live USB (option Boot0008) again or from a DVD (option Boot0009), then just inserting the USB of DVD would not be enough, since these options are at the end of the BootOrder list and the computer would boot to one of our new options before getting to them. 
 
 
 
