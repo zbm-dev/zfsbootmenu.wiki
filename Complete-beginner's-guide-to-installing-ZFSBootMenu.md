@@ -476,4 +476,12 @@ If you are installing ZFSBootMenu to replace another bootloader such as GRUB on 
 
 If however you are perforing a clean install on a new machine, continue with sections 2 and 3 below.
 
-@@ 2
+## 2. Creating a ZPool and Datasets for Root-on-ZFS installation.
+
+When ZFSBootMenu starts, it will find any ZFS datasets with a mountpoint of / that also contain a Linux installation, and will present you with a menu to select between them. For this to work on a new machine, you of course need to create a ZFS dataset (which is described in this section 2) and then install a Linux environment onto it (which is described in section 3 below).
+
+### 2.1 Creating a ZPool
+
+The ZPool for your root dataset can be as simple or as complex as you like. Presumably anyone reading this guide is doing so because they are already familiar with ZFS and have been impressed enough with it that they would now like to "ZFS all the things" by putting their root filesystem on ZFS and using ZFSBootMenu to take full advantage of it capabilites for snapshots, rollbacks, and clones. This means that you may already have a clear vision for how you would like to partition your various storage devices and arrange them into VDEVs and allocate cache, log, and special devices. This section of the guide shows how to set up a single-mirror pool while leaving some space for swap, but don't be restricted by this - if you know what you would like your ZPool to look like on your particular hardware, then go for it - and you can probably just skip this section alltogether and go to section 3 below for a discussion of filesystem and dataset layout for Root-on-ZFS with ZFSBootMenu.
+
+
