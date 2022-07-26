@@ -470,4 +470,10 @@ This corrects the BootOrder:
     Boot0009  CD/DVD Device
     Boot0013* UEFI: SanDisk, Partition 1
 
+### 1.4 Next steps
 
+If you are installing ZFSBootMenu to replace another bootloader such as GRUB on a machine that has an existing Root-on-ZFS environment, then the process is now complete. You should be able to reboot the machine and it should display the ZFSBootMenu, allowing you to select a ZFS environment or snapshot to boot into.
+
+If however you are perforing a clean install on a new machine, continue with sections 2 and 3 below.
+
+@@ 2
