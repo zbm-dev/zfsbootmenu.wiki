@@ -449,7 +449,7 @@ On our test machine, we can see that the new boot options have been created with
     Boot0009  CD/DVD Device
     Boot0013* UEFI: SanDisk, Partition 1
 
-This is not idea. If at some future point we want to boot from a live USB (option Boot0008) again or from a DVD (option Boot0009), then just inserting the USB of DVD would not be enough, since these options are at the end of the BootOrder list and the computer would boot to one of our new options before getting to them. To fix this, we can change the BootOrder so that the computer will try the ZFSBootMenu EFI partitions only after trying removable media. The efibootmgr command for this is:
+This is not a good idea. If at some future point we want to boot from a live USB (option Boot0008) again or from a DVD (option Boot0009), then just inserting the USB of DVD would not be enough, since these options are at the end of the BootOrder list and the computer would boot to one of our new options before getting to them. To fix this, we can change the BootOrder so that the computer will try the ZFSBootMenu EFI partitions only after trying removable media. The efibootmgr command for this is:
 
     efibootmgr -o 8,13,9,0,1
 
