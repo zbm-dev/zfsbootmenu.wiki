@@ -121,7 +121,7 @@ NOTE: live USB sticks do not save any configuration changes. If at any time you 
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
-Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. If your drives are already correctly configured and you just want to install ZFSBootMenu into your existing EFI partition(s), then you should skip ahead to section 1.2 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a Root-on-ZFS Linux installation, then you need to wipe the disks to remove any existing partitions and then re-partition them, as outlined next in section 1.1. THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
+Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. If your drives are already correctly configured and you just want to install ZFSBootMenu into your existing EFI partition(s), then you should skip ahead to section 1.2 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a ZFS-on-Root Linux installation, then you need to wipe the disks to remove any existing partitions and then re-partition them, as outlined next in section 1.1. THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
 
 ### 1.1 Wiping and re-partitioning drives
 
@@ -486,3 +486,46 @@ Once again you can check the result in /dev/disk/by-partlabel if you want:
     lrwxrwxrwx 1 root root 15 Jul 12 04:52 EFI-1-NVMe -> ../../nvme0n1p1
     lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
     lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
+
+Now we can create the zpool on the new partitions:
+
+    zpool create \
+        -o ashift=12 \
+        -o autotrim=on \
+        -O encryption=on -O keylocation=prompt -O keyformat=passphrase \
+        -O acltype=posixacl -O xattr=sa -O dnodesize=auto \
+        -O compression=zstd \
+        -O normalization=formD \
+        -O atime=off \
+        -O canmount=off -O mountpoint=/ -R /mnt \
+        rpool \
+            mirror \
+                /dev/disk/by-partlabel/Root-0-SATA \
+                /dev/disk/by-partlabel/Root-1-NVMe
+
+The various parts of this zpool command are:
+part                               | meaning
+-----------------------------------|---------------------------------
+create                             | Create a new zpool
+-o ashift=12                       | Set the block size the pool will use to be 4KiB. This is the best value for almost all modern drives. Older SSDs may perform better with ashift=13, but that is not the case with newer ones that are better optimized for 4K operations. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
+-o autotrim=on                     | The pool should regularly issue automatic "Trim" commands to it's SSDs. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
+-O encryption=on                   | By default, datasets on this pool should have ZFS native encryption enabled. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.               
+-O keylocation=prompt              | By default, datasets in this pool that have ZFS native encryption enabled should obtain their encryption/decryption key by prompting the user to type in the encryption key. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O keyformat=passphrase            | By default, datasets in this pool that have ZFS native encryption enabled will treat their encryption key as a passphrase. This means that it must be between 8 and 512 bytes long and will be processed through PBKDF2 before being used to encrypt or decrypt data. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O acltype=posixacl                | By default, datasets in this pool should use Linux POSIX ACLs. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O xattr=sa                        | By default, datasets in this pool should use System attribute based extended attributes. This is the most performant way to handle extended attributes on files in a ZFS filessytem. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O dnodesize=auto                  | By default, datasets in this pool should allow ZFS to automatically determine the best size for dnodes in the dataset. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O compression=zstd                | By default, datasets in this pool should use zstd compression. Consider changing this to compression=lz4 if you think most of your datasets will mostly have uncompressable data such as video or audio files, since lz4 is much quicker to give up trying to compress uncompressible files. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O normalization=formD             | By default, datasets in this pool should only accept UTF-8 characters in file names, and should normalise filenames using the UTF formD method when comparing filenames. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O atime=off                       | By default, datasets in this pool should not record the last access time of each file every time it is read. This prevents the drives from having to make a write operation to update the file's atime whenever a read operation is performed, thus reducing the amount of I/O. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O canmount=off                    | By default, datasets in this pool should not be able to be mounted, and should not be mounted by "zfs mount -a". Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O mountpoint=/                    | By default, datasets in this pool should be created with a mountpoint of /. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-R /mnt                            | The new zpool should be created with a temporary altroot of /mnt, and without a zfs cachefile (so the altroot is no remembered by zfs next time the pool is imported).
+rpool                              | The name of the new zpool should be "rpool", and the parts that follow are the definition of the VDEVs in the pool.
+mirror                             | The first (and in this case only) VDEV in the pool is a mirror VDEV, and the parts that follow this keyword are the names of the block devices that should make up this mirror VDEV.
+/dev/disk/by-partlabel/Root-0-SATA | The first block device in this Mirror VDEV should be this partition that we created earlier.
+/dev/disk/by-partlabel/Root-1-NVMe | The second block device in this Mirror VDEV should be this other partition that we created earlier.
+
+
+We give the pool a mountpoint of / , but use -R option to set a temporary altroot so that it does not overlay our current root filesystem with a new empty filesystem when the pool is created. If you run this zpool create command and suddenly find that none of your shell commands work any more, it's probably because you left out the -R option - and will need to reboot and reinstall ZFS in the live USB environment and create your diskname variables again, and then "zpool import" your new pool, remembering to use the -R option this time! You can then continue from this point, as all of the partitioning you did above will have been persisted to your drives.
+
