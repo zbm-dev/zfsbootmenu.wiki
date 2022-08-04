@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-07-26)
+(This page is a work in progress and is currently being edited on 2022-08-04)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
 [https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
@@ -456,7 +456,7 @@ The ZPool for your root dataset can be as simple or as complex as you like. Pres
 
 This test machine has 32 GiB of RAM, and we would therefore like to reserve 64 GiB (i.e. 65536 MiB) of each disk for use as mirrored swap. We would also like to follow the ZFS convention of leaving another 8 MiB free at the end of each disk to allow for any size difference when replacing a failed drive with an obstentiably "same sized" one that turns out not to be quite exactly the same size after all. Apart from these 65544 MiB and the 512 MiB we used for the EFI partitions, we would like to use the entire rest of each disk for our ZPool.
 
-The sgdisk command to create the partitions for the ZPool are:
+The sgdisk commands to create the partitions for the ZPool are:
 
     sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-0-SATA" $disk1
     sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
