@@ -16,3 +16,5 @@
 * [Void Linux ZFSBootMenu install scripts](https://github.com/eoli3n/void-config/tree/master/scripts/install)
 * [Arch Linux ZFSBootMenu install scripts](https://github.com/eoli3n/arch-config/tree/master/scripts/zfs/install)
 * [Ubuntu server ZFSBootMenu install script](https://github.com/edifus/ubuntu-server-zfsbootmenu)
+* [Arch Linux ZFSBootMenu AUR package](https://aur.archlinux.org/packages/zfsbootmenu)
+* [Arch Linux ZFSBootMenu EFI binaries AUR package](https://aur.archlinux.org/packages/zfsbootmenu-efi-bin)
