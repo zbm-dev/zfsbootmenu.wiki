@@ -452,7 +452,7 @@ When ZFSBootMenu starts, it will find any ZFS datasets with a mountpoint of / th
 
 ### 2.1 Creating a ZPool
 
-The ZPool for your root dataset can be as simple or as complex as you like. Presumably anyone reading this guide is doing so because they are already familiar with ZFS and would now like to "ZFS all the things" by putting their root filesystem on ZFS and using ZFSBootMenu to take full advantage of it capabilites for snapshots, rollbacks, and clones. This means that you may already have a clear vision for how you would like to partition your various storage devices and arrange them into VDEVs and allocate cache, log, and special devices. This section of the guide shows how to set up a single-mirror pool while leaving some space for swap, but don't be restricted by this - if you know what you would like your ZPool to look like on your particular hardware, then go for it - and you can probably just skip this section alltogether and go to section 3 below for a discussion of filesystem and dataset layout for Root-on-ZFS with ZFSBootMenu.
+The ZPool for your root dataset can be as simple or as complex as you like. Presumably anyone reading this guide is doing so because they are already familiar with ZFS and would now like to "ZFS all the things" by putting their root filesystem on ZFS and using ZFSBootMenu to take full advantage of it capabilites for snapshots, rollbacks, and clones. This means that you may already have a clear vision for how you would like to partition your various storage devices and arrange them into VDEVs and allocate cache, log, and special devices. This section of the guide shows how to set up a single-mirror pool while leaving some space for swap, but don't be restricted by this - if you know what you would like your ZPool to look like on your particular hardware, then go for it - and you can probably just skip this section alltogether and go to section 2.2 below for a discussion of filesystem and dataset layout for Root-on-ZFS with ZFSBootMenu.
 
 This test machine has 32 GiB of RAM, and we would therefore like to reserve 64 GiB (i.e. 65536 MiB) of each disk for use as mirrored swap. We would also like to follow the ZFS convention of leaving another 8 MiB free at the end of each disk to allow for any size difference when replacing a failed drive with an obstentiably "same sized" one that turns out not to be quite exactly the same size after all. Apart from these 65544 MiB and the 512 MiB we used for the EFI partitions, we would like to use the entire rest of each disk for our ZPool.
 
@@ -555,3 +555,24 @@ zpool list now shows our new pool:
     rpool   864G   564K   864G        -         -     0%     0%  1.00x    ONLINE  /mnt
 
 
+### 2.2 Creating datasets
+
+The main benefit of ZFSBootMenu is the ability to boot into previous or alternative versions of your linux installation. ZFSBootMenu does this by selecting a particular dataset or snapshot to mount at / and boot from. Because of this, it's important that all the different directories that together make up a Linux installation are all stored on the same dataset or snapshot, so that it is not possible to create a situation where different parts of the Linux installation have been read from from different snapshots or datasets, and are incompatible. 
+
+For similar reasons, there are some things that should not change regardless of which snapshot or dataset you boot from, such as the system logs and your home directory. These should be on separate datasets, so that even if you have to "roll back" to an earlier version of your Linux installation, you do not lose any data.
+
+For this test machine, the datasets we are going to create are:
+
+dataset           | mountpoint    | canmount         |  purpose
+------------------|---------------|------------------|-----------------------------------
+rpool             | /             | off              | This dataset was implicitly created when we created the pool. It cannot be mounted and we don't store anything directly in it, however it serves as an encryption root, allowing us to unlock all our datasets at boot time. It's also useful as a recursive replication target.
+rpool/debian      | /             | noauto           | This is our "Linux installation". It's set to canmount=noauto in case we want to have other linux installations on the same pool, and allow ZFSBootMenu to select between them.
+rpool/home        | /home         | on               | User home directories. Having these in a separate dataset means that we can switch between different Linux environments or roll back to a previous version of an environment without losing any of our user data.
+rpool/home/root   | /root         | on               | Home directory for root user. Mounted at /root but exists as a dataset under rpool/home so that it can be managed / backed up / replicated along with other home directories.
+rpool/var         | /var          | off              | Dataset that holds directories with variable data, such as logs, mail, print jobs etc. It cannot be mounted directly and we don't store anything directly in it, however it allows us to manage all of it's subdirectories together in terms of setting ZFS properties, replication, etc. 
+rpool/var/lib     | /var/lib      | off              | Dataset that holds directories with application state information. It cannot be mounted directly and we don't store anything directly in it, however it allows us to manage all of it's subdirectories together in terms of setting ZFS properties, replication, etc. 
+rpool/var/cache   | /var/cache    | on               | Dataset that holds directories with cache data, allowing them to be managed separately from other parts of /var
+rpool/var/log     | /var/log      | on               | Dataset that holds directories with log data, allowing them to be managed separately from other parts of /var
+rpool/var/mail    | /var/mail     | on               | Dataset that holds directories with mail data, allowing them to be managed separately from other parts of /var
+rpool/var/spool   | /var/spool    | on               | Dataset that holds directories with printer and other spool data, allowing them to be managed separately from other parts of /var
+rpool/var/tmp     | /var/tmp      | on               | Dataset that holds directories with temporary application data, allowing them to be managed separately from other parts of /var
