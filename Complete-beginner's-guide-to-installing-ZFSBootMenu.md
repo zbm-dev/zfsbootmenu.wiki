@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-08-04)
+(This page is a work in progress and is currently being edited on 2022-08-15)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
 [https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
@@ -510,8 +510,8 @@ create                             | Create a new zpool
 -o ashift=12                       | Set the block size the pool will use to be 4KiB. This is the best value for almost all modern drives. Older SSDs may perform better with ashift=13, but that is not the case with newer ones that are better optimized for 4K operations. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
 -o autotrim=on                     | The pool should regularly issue automatic "Trim" commands to it's SSDs. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
 -O encryption=on                   | By default, datasets on this pool should have ZFS native encryption enabled. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.               
--O keylocation=prompt              | By default, datasets in this pool that have ZFS native encryption enabled should obtain their encryption/decryption key by prompting the user to type in the encryption key. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O keyformat=passphrase            | By default, datasets in this pool that have ZFS native encryption enabled will treat their encryption key as a passphrase. This means that it must be between 8 and 512 bytes long and will be processed through PBKDF2 before being used to encrypt or decrypt data. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O keylocation=prompt              | By default, datasets in this pool that have ZFS native encryption enabled should obtain their encryption/decryption key by prompting the user to type in the encryption key. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+-O keyformat=passphrase            | By default, datasets in this pool that have ZFS native encryption enabled will treat their encryption key as a passphrase. This means that it must be between 8 and 512 bytes long and will be processed through PBKDF2 before being used to encrypt or decrypt data. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
 -O acltype=posixacl                | By default, datasets in this pool should use Linux POSIX ACLs. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
 -O xattr=sa                        | By default, datasets in this pool should use System attribute based extended attributes. This is the most performant way to handle extended attributes on files in a ZFS filessytem. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
 -O dnodesize=auto                  | By default, datasets in this pool should allow ZFS to automatically determine the best size for dnodes in the dataset. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
@@ -528,4 +528,30 @@ mirror                             | The first (and in this case only) VDEV in t
 
 
 We give the pool a mountpoint of / , but use -R option to set a temporary altroot so that it does not overlay our current root filesystem with a new empty filesystem when the pool is created. If you run this zpool create command and suddenly find that none of your shell commands work any more, it's probably because you left out the -R option, and you will therefore need to reboot and reinstall ZFS in the live USB environment and create your diskname variables again, and then "zpool import" your new pool, remembering to use the -R option this time! You can then continue from this point, as all of the partitioning you did above will have been persisted to your drives.
+
+Running the zpool create with the options above, we receive prompts for a password to encrypt the pool's root dataset, and for a password confirmation:
+
+    root@debian:/home/user# zpool create \        
+        -o ashift=12 \
+        -o autotrim=on \
+        -O encryption=on -O keylocation=prompt -O keyformat=passphrase \
+        -O acltype=posixacl -O xattr=sa -O dnodesize=auto \
+        -O compression=zstd \
+        -O normalization=formD \
+        -O atime=off \
+        -O canmount=off -O mountpoint=/ -R /mnt \
+        rpool \
+            mirror \
+                /dev/disk/by-partlabel/Root-0-SATA \
+                /dev/disk/by-partlabel/Root-1-NVMe
+    Enter new passphrase:
+    Re-enter new passphrase:
+    root@debian:/home/user# 
+
+zpool list now shows our new pool:
+
+    root@debian:/home/user# zpool list
+    NAME    SIZE  ALLOC   FREE  CKPOINT  EXPANDSZ   FRAG    CAP  DEDUP    HEALTH  ALTROOT
+    rpool   864G   564K   864G        -         -     0%     0%  1.00x    ONLINE  /mnt
+
 
