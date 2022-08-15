@@ -531,19 +531,6 @@ We give the pool a mountpoint of / , but use -R option to set a temporary altroo
 
 Running the zpool create with the options above, we receive prompts for a password to encrypt the pool's root dataset, and for a password confirmation:
 
-    root@debian:/home/user# zpool create \        
-        -o ashift=12 \
-        -o autotrim=on \
-        -O encryption=on -O keylocation=prompt -O keyformat=passphrase \
-        -O acltype=posixacl -O xattr=sa -O dnodesize=auto \
-        -O compression=zstd \
-        -O normalization=formD \
-        -O atime=off \
-        -O canmount=off -O mountpoint=/ -R /mnt \
-        rpool \
-            mirror \
-                /dev/disk/by-partlabel/Root-0-SATA \
-                /dev/disk/by-partlabel/Root-1-NVMe
     Enter new passphrase:
     Re-enter new passphrase:
     root@debian:/home/user# 
@@ -576,3 +563,39 @@ rpool/var/log     | /var/log      | on               | Dataset that holds direct
 rpool/var/mail    | /var/mail     | on               | Dataset that holds directories with mail data, allowing them to be managed separately from other parts of /var
 rpool/var/spool   | /var/spool    | on               | Dataset that holds directories with printer and other spool data, allowing them to be managed separately from other parts of /var
 rpool/var/tmp     | /var/tmp      | on               | Dataset that holds directories with temporary application data, allowing them to be managed separately from other parts of /var
+
+The commands to create these datasets are:
+
+    zfs create -o mountpoint=/ -o canmount=off  rpool/debian
+    zfs create                                  rpool/home
+    zfs create -o mountpoint=/root              rpool/home/root
+    zfs create -o canmount=off                  rpool/var
+    zfs create -o canmount=off                  rpool/var/lib
+    zfs create                                  rpool/var/log
+    zfs create                                  rpool/var/spool
+    zfs create                                  rpool/var/mail
+    zfs create                                  rpool/var/cache
+    zfs create                                  rpool/var/tmp
+
+These commands should return silently without error. We can then list our new datasets:
+
+    root@debian:/home/user# zfs list
+    NAME              USED  AVAIL     REFER  MOUNTPOINT
+    rpool            3.32M   837G      192K  /mnt
+    rpool/debian      192K   837G      192K  /mnt
+    rpool/home        384K   837G      192K  /mnt/home
+    rpool/home/root   192K   837G      192K  /mnt/root
+    rpool/var        1.31M   837G      192K  /mnt/var
+    rpool/var/cache   192K   837G      192K  /mnt/var/cache
+    rpool/var/lib     192K   837G      192K  /mnt/var/lib
+    rpool/var/log     192K   837G      192K  /mnt/var/log
+    rpool/var/mail    192K   837G      192K  /mnt/var/mail
+    rpool/var/spool   192K   837G      192K  /mnt/var/spool
+    rpool/var/tmp     192K   837G      192K  /mnt/var/tmp
+
+Note that the mountpoints shown are all under /mnt, due to the -R /mnt flag that we used when creating the pool. This will go away when we reboot or re-import the pool, and the mountpoints will be directly under /
+
+We also need to secure the /root directory. It's currently mounted at /mnt/root due to the -R /mnt option we used when running zpool create:
+
+    chmod 700 /mnt/root
+
