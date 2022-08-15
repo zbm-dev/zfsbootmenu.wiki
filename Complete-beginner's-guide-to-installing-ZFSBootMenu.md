@@ -599,3 +599,4 @@ We also need to secure the /root directory. It's currently mounted at /mnt/root 
 
     chmod 700 /mnt/root
 
+When we install our Linux environment in section 3 below, any system directories other than the home and var ones listed above will end up on the rpool/debian dataset. This means that if we take a snapshot of rpool/debian and then later use ZFSBootMenu to boot from that snapshot, all of those system directories will come from the same snapshot and will be consistent with each other.
