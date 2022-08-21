@@ -8,8 +8,6 @@ This guide is based on sections of several pre-existing guides, which you might 
 1. ZFSBootMenu wiki: UEFI Booting without an Intermediate Boot Manager, at https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager
 1. ZFSBootMenu wiki: Debian Bullseye installation with ESP on the zpool disk, at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
 
-If you are looking for a beginner's introduction to ZFSBootMenu but would like to install a distribution other than Debian 11, then you might find it useful to read this guide in conjunction with another guide that is specific to your distribution, and just substitute in the relevant from the other guide where they differ from those for Debian. Other distribution-specific guides can be found on the OpenZFS wiki here: https://openzfs.github.io/openzfs-docs/Getting%20Started/index.html , or on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki .
-
 ## What is ZFSBootMenu?
 
 ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot manager is the first software that runs when you start your computer, and it's responsible for finding your Linux installation and starting it. 
@@ -32,7 +30,7 @@ If you have those three things, then on startup your computer's EFI firmware wil
 
 The steps for setting up those three things on your computer will depend on where you are starting from. You might want to do a clean install, wiping your disk(s) and starting from scratch, or you might have an existing Root-on-ZFS installation using GRUB that you want to convert to ZFSBootMenu. We'll cover these two scenarios in the sections below, and hopefully if you have a different scenario you will be able to figure out what you need to do from these examples as well. 
 
-The exact commands shown in this document are for installing Debian 11, however it should be easy to figure out what the equivalent commands are for other Linux distributions by referring to other guides in this wiki or to the Root-on-ZFS guides for your distribution from the OpenZFS project at https://openzfs.github.io/openzfs-docs/Getting%20Started/Ubuntu/index.html#root-on-zfs
+The exact commands shown in this document are for installing Debian 11, however it should be easy to figure out what the equivalent commands are for other Linux distributions by also referring to other guides on the OpenZFS wiki here: https://openzfs.github.io/openzfs-docs/Getting%20Started/index.html , or on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki .
 
 ### How do I know if my computer supports EFI booting?
 
