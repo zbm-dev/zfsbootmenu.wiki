@@ -729,3 +729,102 @@ After the base system has been copied in, we should create a zpool cache for new
     cp /etc/zfs/zpool.cache /mnt/etc/zfs/
 
 
+## 4. Configuring the new environment
+
+Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or "chroot", in our terminal session, so that it can only see the contents of /mnt, and thinks that /mnt is it's root directory. Any commands we then run that alter files will silently prepend "/mnt" to the front of the filename, allowing us to configure the new environment under /mnt just as if we were working on a filesystem mounted at / instead.
+
+Before we do this though, we need to make sure that we will still have access to the Live USB's virtual filesystems /dev, /proc, and /sys once we have performed the chroot, so that our terminal will continue to work and so we can run all the configuation commands that we need to. We can do this by doing a "remount bind" of these directories so that they become accessible from under /mnt as well as in their original location:
+
+    mount --rbind /dev  /mnt/dev
+    mount --rbind /proc /mnt/proc
+    mount --rbind /sys  /mnt/sys
+
+The --rbind flag tells mount that it should mirror the first directory given (/dev, /proc, or /sys) to also be accessible under the second path (/mnt/dev, /mnt/proc, or /mnt/sys respectively).
+
+Now we can chroot into /mnt and continue with our configuration:
+
+    chroot /mnt /usr/bin/env bash --login
+
+The parts of the chroot command are:    
+
+part                               | meaning
+-----------------------------------|---------------------------------
+/mnt                               | switch the root of this session to /mnt instead of /, so that /mnt becomes our new / 
+/usr/bin/env bash --login          | once the root has been changes, apply the environment from /mnt/usr/bin/env (which is now addressed as just /usr/bin/env) to our session, and start a new bash shell with full login
+
+Once the chroot has run, we can see from the change in our bash prompt that we are in the / directory of the new environment (which is our new filesystem that we mounted at /mnt in the Live USB environment):
+
+    root@debian:/home/user# chroot /mnt /usr/bin/env bash --login
+    root@debian:/#
+
+
+### 4.1 Configuring the hostname
+
+We are going to set the hostname of the test machine to "test-machine". Use your own hostname instead when configuring your system.
+
+    hostname test-machine
+    hostname > /etc/hostname
+
+These commands should return silently without error.
+
+Next, we edit the file /mnt/etc/hosts and change the line for 127.0.0.1 to have our hostname as well:
+
+    127.0.0.1       localhost test-machine
+    ::1             localhost ip6-localhost ip6-loopback
+    ff02::1         ip6-allnodes
+    ff02::2         ip6-allrouters
+
+### 4.2 Configure the network interface
+
+The first thing to do is to identify the network interface that we want to configure. We can list our network interfaces with the "ip a" command:
+
+    root@debian:/mnt# ip a
+    1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+        link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+        inet 127.0.0.1/8 scope host lo
+           valid_lft forever preferred_lft forever
+        inet6 ::1/128 scope host 
+           valid_lft forever preferred_lft forever
+    2: ens2f0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc mq state DOWN group default qlen 1000
+        link/ether 3c:a8:2a:e4:a5:68 brd ff:ff:ff:ff:ff:ff
+        altname enp2s0f0
+    3: ens2f1: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc mq state DOWN group default qlen 1000
+        link/ether 3c:a8:2a:e4:a5:69 brd ff:ff:ff:ff:ff:ff
+        altname enp2s0f1
+    4: ens2f2: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc mq state DOWN group default qlen 1000
+        link/ether 3c:a8:2a:e4:a5:6a brd ff:ff:ff:ff:ff:ff
+        altname enp2s0f2
+    5: ens2f3: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc mq state DOWN group default qlen 1000
+        link/ether 3c:a8:2a:e4:a5:6b brd ff:ff:ff:ff:ff:ff
+        altname enp2s0f3
+    6: eno1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+        link/ether 4c:cc:6a:32:40:00 brd ff:ff:ff:ff:ff:ff
+        altname enp0s31f6
+        inet 10.0.0.192/24 brd 10.0.0.255 scope global dynamic noprefixroute eno1
+           valid_lft 376sec preferred_lft 376sec
+        inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
+           valid_lft forever preferred_lft forever
+
+Here we can see that our test machine has five physical interfaces, only one of which (number 6, or eno1), is connected to a cable, and this is the one that the Live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Since Debian is a Systemd based distribution, to configure this interface we need to create a file for it in the /mnt/etc/network/interfaces.d directory, which in this case would be /mnt/etc/network/interfaces.d/eno1 . We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
+
+The contents of /mnt/etc/network/interfaces.d/eno1 on our test machine are:
+
+    auto eno1
+    iface eno1 inet dhcp
+
+
+### 4.3 Configure package sources
+
+We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing /mnt/etc/apt/sources.list. If you also want your system to be able to install non-free packages, then you can also add " non-free " wherever you "config" in the file listing below.
+
+The contents of /mnt/etc/apt/sources.list on our test machine are:
+
+    deb http://deb.debian.org/debian bullseye main contrib
+    deb-src http://deb.debian.org/debian bullseye main contrib
+    
+    deb http://deb.debian.org/debian-security bullseye-security main contrib
+    deb-src http://deb.debian.org/debian-security bullseye-security main contrib
+    
+    deb http://deb.debian.org/debian bullseye-updates main contrib
+    deb-src http://deb.debian.org/debian bullseye-updates main contrib
+
