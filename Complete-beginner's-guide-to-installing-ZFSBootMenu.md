@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-08-15)
+(This page is a work in progress and is currently being edited on 2022-08-21)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
 [https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
@@ -158,13 +158,6 @@ On the Debian Bullseye Live USB we are using for these examples, the username fo
 
 
 #### 0.2.2 Install ZFS and Debootstrap in the live environment
-
-
-First, Open a terminal application. Now you do this will depend on which desktop your live cd uses.
-
-Then switch to the root user
-
-    sudo su
 
 Before we install ZFS, we can optionally edit the live environment's package sources to ensure that we get the latest stable version of ZFS.
 Since we are using Debian 11, we're going to add the "backports" repository so that we can get ZFS 2.1.5. To enable this, edit the file /etc/sources.list to contain only the followng lines
@@ -678,6 +671,7 @@ When we install our Linux environment in section 3 below, any system directories
 
 Before installing a Linux environment, all datasets that the environment should go onto must be mounted under a temporary non-root mountpoint.
 For the rest of this section, it's assumed the temporary mountpoint is /mnt. If you have just created a zpool and dataset by following section, then you will already have rpool/debian mounted at /mnt as well as rpool/home mounted under /mnt/home , rpool/var/log mounted at /mnt/var/log , and so on. If instead you are working with different datasets, ensure that they are correctly mounted under /mnt before proceeding with this section.
+
 
 
 
