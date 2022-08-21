@@ -91,7 +91,74 @@ Once the command completes, you can remove the USB stick and use it to boot the 
 
 ### 0.2 Configuring the live USB stick
 
-Once we have used the live USB stick to boot the machine that you want to install ZFSBootMenu on, we need to install ZFS in the live environment so that we can create our zpool and datasets.
+After we have used the live USB stick to boot the machine that you want to install ZFSBootMenu on, we need to install ZFS in the live environment so that we can create our zpool and datasets. We need to do this from the command line, so we need to open a terminal window. On most distributions this can be done by pressing Ctrl + Alt + t , however if this doesn't work for you, you should be able to locate the terminal program under the applications menu, or by using the distribution's desktop search function.
+
+Once the termial is open, we need to switch to the root user by running
+
+    sudo su
+
+#### 0.2.1 (Optional) Connect to the newly booted live environment 
+
+If you don't have a local console for the machine that you are configuring, or if you want to be able to more easily cut and paste information from another machine, it might be helpful to set up the Live USB environment so that you can SSH into it from another machine, and then perform the rest of this installation over that SSH link.
+
+To intall an SSH server, we first we need to update the package lists for the Live USB environment:
+
+    apt update
+
+Then we can install the SSH server
+
+    apt install openssh-server
+
+
+We then need to start it:
+
+   systemctl start sshd
+
+and we can check it's listening for connections with lsof -i
+
+    root@debian:/home/user# lsof -i
+    COMMAND    PID        USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+    avahi-dae 1062       avahi   12u  IPv4  12020      0t0  UDP *:mdns 
+    . . . . . . . . . . . . 
+    sshd      2756        root    3u  IPv4  22629      0t0  TCP *:ssh (LISTEN)
+    sshd      2756        root    4u  IPv6  22631      0t0  TCP *:ssh (LISTEN)
+
+Then we can check what dynamic ip address the Live USB environment has been assigned using the "ip a" command:
+
+    root@debian:/home/user# ip a
+    1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+        link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+        inet 127.0.0.1/8 scope host lo
+           valid_lft forever preferred_lft forever
+        inet6 ::1/128 scope host 
+           valid_lft forever preferred_lft forever
+    2: ens2f0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc mq state DOWN group default qlen 1000
+        link/ether 3c:a8:2a:e4:a5:68 brd ff:ff:ff:ff:ff:ff
+        altname enp2s0f0
+    3: ens2f1: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc mq state DOWN group default qlen 1000
+        link/ether 3c:a8:2a:e4:a5:69 brd ff:ff:ff:ff:ff:ff
+        altname enp2s0f1
+    4: ens2f2: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc mq state DOWN group default qlen 1000
+        link/ether 3c:a8:2a:e4:a5:6a brd ff:ff:ff:ff:ff:ff
+        altname enp2s0f2
+    5: ens2f3: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc mq state DOWN group default qlen 1000
+        link/ether 3c:a8:2a:e4:a5:6b brd ff:ff:ff:ff:ff:ff
+        altname enp2s0f3
+    6: eno1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+        link/ether 4c:cc:6a:32:40:00 brd ff:ff:ff:ff:ff:ff
+        altname enp0s31f6
+        inet 10.0.0.192/24 brd 10.0.0.255 scope global dynamic noprefixroute eno1
+           valid_lft 358sec preferred_lft 358sec
+        inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
+           valid_lft forever preferred_lft forever
+
+Here we can see that on our test machine, entry number 6 in the interface list has been assigned an inet address of 10.0.0.192 which we can use to connect from another machine via ssh.
+
+On the Debian Bullseye Live USB we are using for these examples, the username for the ssh connection is "user" and the password is "live".
+
+
+#### 0.2.2 Install ZFS and Debootstrap in the live environment
+
 
 First, Open a terminal application. Now you do this will depend on which desktop your live cd uses.
 
@@ -529,6 +596,8 @@ mirror                             | The first (and in this case only) VDEV in t
 
 We give the pool a mountpoint of / , but use -R option to set a temporary altroot so that it does not overlay our current root filesystem with a new empty filesystem when the pool is created. If you run this zpool create command and suddenly find that none of your shell commands work any more, it's probably because you left out the -R option, and you will therefore need to reboot and reinstall ZFS in the live USB environment and create your diskname variables again, and then "zpool import" your new pool, remembering to use the -R option this time! You can then continue from this point, as all of the partitioning you did above will have been persisted to your drives.
 
+Note: Since the live USB environment does not preserve any changes across reboots, if you do reboot you will then have to re-import your zpool with "zpool import -f -R /mnt rpool" before continuing with this guide.
+
 Running the zpool create with the options above, we receive prompts for a password to encrypt the pool's root dataset, and for a password confirmation:
 
     Enter new passphrase:
@@ -593,10 +662,24 @@ These commands should return silently without error. We can then list our new da
     rpool/var/spool   192K   837G      192K  /mnt/var/spool
     rpool/var/tmp     192K   837G      192K  /mnt/var/tmp
 
-Note that the mountpoints shown are all under /mnt, due to the -R /mnt flag that we used when creating the pool. This will go away when we reboot or re-import the pool, and the mountpoints will be directly under /
+The mountpoints shown are all under /mnt, due to the -R /mnt flag that we used when creating the pool. This will go away when we reboot or re-import the pool, and the mountpoints will be directly under /
+
+Note: If you need to reboot after creating these datasets, then you will need to mount them once the live USB environment has started and you have installed the ZFS packages and imported rpool. If you have used ZFS native encryption as shown above, then you will need to run "zfs load-key rpool" before mounting, and then mount the datasets in order with "zfs mount rpool" and "zfs mount -a".
 
 We also need to secure the /root directory. It's currently mounted at /mnt/root due to the -R /mnt option we used when running zpool create:
 
     chmod 700 /mnt/root
 
 When we install our Linux environment in section 3 below, any system directories other than the home and var ones listed above will end up on the rpool/debian dataset. This means that if we take a snapshot of rpool/debian and then later use ZFSBootMenu to boot from that snapshot, all of those system directories will come from the same snapshot and will be consistent with each other.
+
+
+
+## 3. Installing a linux environment on the dataset
+
+Before installing a Linux environment, all datasets that the environment should go onto must be mounted under a temporary non-root mountpoint.
+For the rest of this section, it's assumed the temporary mountpoint is /mnt. If you have just created a zpool and dataset by following section, then you will already have rpool/debian mounted at /mnt as well as rpool/home mounted under /mnt/home , rpool/var/log mounted at /mnt/var/log , and so on. If instead you are working with different datasets, ensure that they are correctly mounted under /mnt before proceeding with this section.
+
+
+
+
+
