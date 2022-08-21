@@ -3,6 +3,12 @@
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
 [https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
 
+This guide is based on sections of several pre-existing guides, which you might find it helpful to consult if you encounter any difficulties following this guide with your particular distribution and hardware:
+
+1. OpenZFS: Debian root-on-ZFS guide, at https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html
+1. ZFSBootMenu wiki: UEFI Booting without an Intermediate Boot Manager, at https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager
+1. ZFSBootMenu wiki: Debian Bullseye installation with ESP on the zpool disk, at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
+
 ## What is ZFSBootMenu?
 
 ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot manager is the first software that runs when you start your computer, and it's responsible for finding your Linux installation and starting it. 
@@ -169,9 +175,11 @@ Then we need to update package lists:
 
     apt update
 
-And also prevent automounting of the filesystems we are going to be working on:
+If you are using a Live USB that has a Gnome desktop, then you need to prevent automounting of the filesystems we are going to be working on. This command needs to be run from that desktop, and can't be run over ssh (unless you have also set up X11 forwarding, which we won't cover in this guide):
 
     gsettings set org.gnome.desktop.media-handling automount false
+
+The command should return silently without any error message if run from the Live USB terminal application.    
 
 Now we are ready to install ZFS and the other utilities we are going to need. On Debian, we do this with apt, and use the -t flag to specify the backports repository.
 
@@ -672,8 +680,54 @@ When we install our Linux environment in section 3 below, any system directories
 Before installing a Linux environment, all datasets that the environment should go onto must be mounted under a temporary non-root mountpoint.
 For the rest of this section, it's assumed the temporary mountpoint is /mnt. If you have just created a zpool and dataset by following section, then you will already have rpool/debian mounted at /mnt as well as rpool/home mounted under /mnt/home , rpool/var/log mounted at /mnt/var/log , and so on. If instead you are working with different datasets, ensure that they are correctly mounted under /mnt before proceeding with this section.
 
+### 3.1 Installing the operating system files onto the datasets
 
+There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the Live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the "debootstrap" command, which we have already installed on the Live USB envronment using apt in section 0.2.2 above.
 
+Before we do this however, we need to create an in-memory temporary file system for the new environment under /mnt/run . The commands to do this are:
+
+    mkdir /mnt/run
+    mount -t tmpfs tmpfs /mnt/run
+    mkdir /mnt/run/lock
+
+These commands should return silently without error.
+
+The mkdir commands should be self explanatory. The parts of the mount command are:
+
+part                               | meaning
+-----------------------------------|---------------------------------
+-t tmpfs                           | The type of filesystem being mounted is an in-memory temp filesystem
+tmpfs                              | Make a new in-memory tmpfs filesystem for this mount
+/mnt/run                           | Mount the new tmpfs filesystem at /mnt/run
+
+Now we can use the debootstrap command to copy the debian operating system files onto the filesystems we have mounted below /mnt :
+
+    debootstrap bullseye /mnt
+
+This produces a long list of output:
+
+    root@debian:/home/user# debootstrap bullseye /mnt
+    I: Target architecture can be executed
+    I: Retrieving InRelease 
+    I: Checking Release signature
+    I: Valid Release signature (key id A4285295FC7B1A81600062A9605C66F00D6C9793)
+    I: Retrieving Packages 
+    I: Validating Packages 
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    I: Unpacking the base system...
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    I: Configuring tasksel-data...
+    I: Configuring tasksel...
+    I: Configuring libc-bin...
+    I: Base system installed successfully.
+
+The last line of which should inform us that the system has been installed.
+
+After the base system has been copied in, we should create a zpool cache for new environment so that it knows it is supposed to mount rpool when it starts up. We do this by defining a zpool cache for the Live USB environment in order to create the cachefile, and then copying it across to the new environment:
+
+    zpool set cachefile=/etc/zfs/zpool.cache rpool
+    mkdir /mnt/etc/zfs
+    cp /etc/zfs/zpool.cache /mnt/etc/zfs/
 
 
 
