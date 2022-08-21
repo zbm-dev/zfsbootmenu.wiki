@@ -729,7 +729,7 @@ After the base system has been copied in, we should create a zpool cache for new
     cp /etc/zfs/zpool.cache /mnt/etc/zfs/
 
 
-## 4. Configuring the new environment
+### 3.2 Configuring the new environment
 
 Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or "chroot", in our terminal session, so that it can only see the contents of /mnt, and thinks that /mnt is it's root directory. Any commands we then run that alter files will silently prepend "/mnt" to the front of the filename, allowing us to configure the new environment under /mnt just as if we were working on a filesystem mounted at / instead.
 
@@ -758,7 +758,7 @@ Once the chroot has run, we can see from the change in our bash prompt that we a
     root@debian:/#
 
 
-### 4.1 Configuring the hostname
+#### 3.2.1 Configuring the hostname
 
 We are going to set the hostname of the test machine to "test-machine". Use your own hostname instead when configuring your system.
 
@@ -774,7 +774,7 @@ Next, we edit the file /mnt/etc/hosts and change the line for 127.0.0.1 to have 
     ff02::1         ip6-allnodes
     ff02::2         ip6-allrouters
 
-### 4.2 Configure the network interface
+#### 3.2.2 Configure the network interface
 
 The first thing to do is to identify the network interface that we want to configure. We can list our network interfaces with the "ip a" command:
 
@@ -813,7 +813,7 @@ The contents of /mnt/etc/network/interfaces.d/eno1 on our test machine are:
     iface eno1 inet dhcp
 
 
-### 4.3 Configure package sources
+#### 3.2.3 Configure package sources
 
 We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing /mnt/etc/apt/sources.list. If you also want your system to be able to install non-free packages, then you can also add " non-free " wherever you "config" in the file listing below.
 
@@ -827,4 +827,9 @@ The contents of /mnt/etc/apt/sources.list on our test machine are:
     
     deb http://deb.debian.org/debian bullseye-updates main contrib
     deb-src http://deb.debian.org/debian bullseye-updates main contrib
+
+
+
+
+
 
