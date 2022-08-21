@@ -1,13 +1,14 @@
 (This page is a work in progress and is currently being edited on 2022-08-21)
 
-This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice:
-[https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
+This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
 
 This guide is based on sections of several pre-existing guides, which you might find it helpful to consult if you encounter any difficulties following this guide with your particular distribution and hardware:
 
 1. OpenZFS: Debian root-on-ZFS guide, at https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html
 1. ZFSBootMenu wiki: UEFI Booting without an Intermediate Boot Manager, at https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager
 1. ZFSBootMenu wiki: Debian Bullseye installation with ESP on the zpool disk, at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
+
+If you are looking for a beginner's introduction to ZFSBootMenu but would like to install a distribution other than Debian 11, then you might find it useful to read this guide in conjunction with another guide that is specific to your distribution, and just substitute in the relevant from the other guide where they differ from those for Debian. Other distribution-specific guides can be found on the OpenZFS wiki here: https://openzfs.github.io/openzfs-docs/Getting%20Started/index.html , or on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki .
 
 ## What is ZFSBootMenu?
 
@@ -728,6 +729,5 @@ After the base system has been copied in, we should create a zpool cache for new
     zpool set cachefile=/etc/zfs/zpool.cache rpool
     mkdir /mnt/etc/zfs
     cp /etc/zfs/zpool.cache /mnt/etc/zfs/
-
 
 
