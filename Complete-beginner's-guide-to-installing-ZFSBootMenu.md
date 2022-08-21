@@ -767,7 +767,7 @@ We are going to set the hostname of the test machine to "test-machine". Use your
 
 These commands should return silently without error.
 
-Next, we edit the file /mnt/etc/hosts and change the line for 127.0.0.1 to have our hostname as well:
+Next, we edit the file /etc/hosts and change the line for 127.0.0.1 to have our hostname as well:
 
     127.0.0.1       localhost test-machine
     ::1             localhost ip6-localhost ip6-loopback
@@ -778,7 +778,7 @@ Next, we edit the file /mnt/etc/hosts and change the line for 127.0.0.1 to have 
 
 The first thing to do is to identify the network interface that we want to configure. We can list our network interfaces with the "ip a" command:
 
-    root@debian:/mnt# ip a
+    root@debian:/# ip a
     1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
         link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
         inet 127.0.0.1/8 scope host lo
@@ -805,9 +805,9 @@ The first thing to do is to identify the network interface that we want to confi
         inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
            valid_lft forever preferred_lft forever
 
-Here we can see that our test machine has five physical interfaces, only one of which (number 6, or eno1), is connected to a cable, and this is the one that the Live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Since Debian is a Systemd based distribution, to configure this interface we need to create a file for it in the /mnt/etc/network/interfaces.d directory, which in this case would be /mnt/etc/network/interfaces.d/eno1 . We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
+Here we can see that our test machine has five physical interfaces, only one of which (number 6, or eno1), is connected to a cable, and this is the one that the Live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Since Debian is a Systemd based distribution, to configure this interface we need to create a file for it in the /etc/network/interfaces.d directory, which in this case would be /etc/network/interfaces.d/eno1 . We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
 
-The contents of /mnt/etc/network/interfaces.d/eno1 on our test machine are:
+The contents of /etc/network/interfaces.d/eno1 on our test machine are:
 
     auto eno1
     iface eno1 inet dhcp
@@ -815,9 +815,9 @@ The contents of /mnt/etc/network/interfaces.d/eno1 on our test machine are:
 
 #### 3.2.3 Configure package sources
 
-We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing /mnt/etc/apt/sources.list. If you also want your system to be able to install non-free packages, then you can also add " non-free " wherever you "config" in the file listing below.
+We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing /etc/apt/sources.list. If you also want your system to be able to install non-free packages, then you can also add " non-free " wherever you "config" in the file listing below.
 
-The contents of /mnt/etc/apt/sources.list on our test machine are:
+The contents of /etc/apt/sources.list on our test machine are:
 
     deb http://deb.debian.org/debian bullseye main contrib
     deb-src http://deb.debian.org/debian bullseye main contrib
@@ -827,9 +827,4 @@ The contents of /mnt/etc/apt/sources.list on our test machine are:
     
     deb http://deb.debian.org/debian bullseye-updates main contrib
     deb-src http://deb.debian.org/debian bullseye-updates main contrib
-
-
-
-
-
 
