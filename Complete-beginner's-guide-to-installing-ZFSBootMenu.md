@@ -97,7 +97,7 @@ Once the termial is open, we need to switch to the root user by running
 
     sudo su
 
-#### 0.2.1 (Optional) Connect to the newly booted live environment 
+#### 0.2.1 (Optional) Use SSH to connect to the newly booted live environment from another machine
 
 If you don't have a local console for the machine that you are configuring, or if you want to be able to more easily cut and paste information from another machine, it might be helpful to set up the Live USB environment so that you can SSH into it from another machine, and then perform the rest of this installation over that SSH link.
 
@@ -154,7 +154,7 @@ Then we can check what dynamic ip address the Live USB environment has been assi
 
 Here we can see that on our test machine, entry number 6 in the interface list has been assigned an inet address of 10.0.0.192 which we can use to connect from another machine via ssh.
 
-On the Debian Bullseye Live USB we are using for these examples, the username for the ssh connection is "user" and the password is "live".
+On the Debian Bullseye Live USB we are using for these examples, the username for the ssh connection is "user" and the password is "live". Once you have connected with this username, you then need to run "sudo su" again to switch to the root user in the ssh session.
 
 
 #### 0.2.2 Install ZFS and Debootstrap in the live environment
