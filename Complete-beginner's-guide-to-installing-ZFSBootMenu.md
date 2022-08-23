@@ -941,9 +941,7 @@ If you are using ZFS native encryption, then ZFSBootMenu will need your encrypti
 
 Another thing with this 2nd password prompt is that, depending on your system, various boot messages may be shown on your console after the prompt, filling the screen and obscuring the prompts. If at any point it looks like the boot has stopped without asking for your password again, just press enter and it will re-prompt you. If that gets too annoying, you might want to investigate the keyfile option instead!
 
-Once the machine has finished booting, it will display a login prompt. Log in as root using the password you set earlier. If you forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, and mount the datasets as shown above. Then you can set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
+Once the machine has finished booting, it will display a login prompt. Log in as root using the password you set earlier. If you forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
 At this point you should be logged in to the new system, and we can continue with setup.
-
-
 
