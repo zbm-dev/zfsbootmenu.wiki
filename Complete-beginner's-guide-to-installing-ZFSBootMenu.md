@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-08-21)
+(This page is a work in progress and is currently being edited on 2022-08-23)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic desktop install of Debian 11 to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
 
@@ -815,7 +815,9 @@ The contents of /etc/network/interfaces.d/eno1 on our test machine are:
 
 #### 3.2.3 Configure package sources
 
-We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing /etc/apt/sources.list. If you also want your system to be able to install non-free packages, then you can also add " non-free " wherever you "config" in the file listing below.
+We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing /etc/apt/sources.list. If you also want your system to be able to install non-free packages, then you can also add " non-free " wherever you "config" in the file listing below. 
+
+We also want to include the backports repository so that we can have the latest available version of ZFS.
 
 The contents of /etc/apt/sources.list on our test machine are:
 
@@ -827,4 +829,61 @@ The contents of /etc/apt/sources.list on our test machine are:
     
     deb http://deb.debian.org/debian bullseye-updates main contrib
     deb-src http://deb.debian.org/debian bullseye-updates main contrib
+
+    deb http://deb.debian.org/debian bullseye-backports main contrib
+    deb-src http://deb.debian.org/debian bullseye-backports main contrib
+
+
+
+#### 3.2.4 Configure system environment
+
+For historic reasons, some programs look for mount information in a file called /etc/mtab . These days this file should just be a symlink to the kernal mount information that is exposed in /proc/self/mounts , however this was not set up by debootstrap, so we need to do it manually:
+
+    ln -s /proc/self/mounts /etc/mtab
+
+We should also set up our console and locales. First we install the packages needed:
+
+    apt update
+    apt install --yes console-setup locales
+
+This will prompt you to select an encoding for the console. If you don't have a particular encoding that you want to use, then the default of UTF-8 should be fine.
+
+Then we can configure various aspects of our system. When selecting the locales for the system, you should always make sure that you include "en_US.UTF-8" along with any other locales you select:
+
+    dpkg-reconfigure locales tzdata keyboard-configuration console-setup
+
+This will prompt you to select various options for locale, timzone, and console. Default values are generally OK if you are unsure.
+
+#### 3.2.5 Install ZFS in the new system
+
+We need the new system to support ZFS as well. On our test machine we want to use the backports repository so that we can have the latest version of ZFS, so we include the "-t bullseye-backports" flag in the apt install command. Don't bother with that flag if you choose not to use backports.
+
+    apt install -t bullseye-backports --yes dpkg-dev linux-headers-generic linux-image-generic
+    apt install -t bullseye-backports --yes zfs-initramfs
+    echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
+
+You can ignore messages ERROR: Couldn't resolve device or WARNING: Couldn't determine root device. cryptsetup does not support ZFS.
+
+#### 3.2.6 Set a root password
+
+We want to be able to log in to the new machine as root, so we need to set a root password. Since we are currently the root user, we can do this just with the passwd command:
+
+    passwd
+
+This will prompt you for a password and password confirmation.
+
+#### 3.2.7 (Optional) Use an in-memory tmpfs for /tmp
+
+It's recommended to use an in-memory tmpfs for /tmp. We can configure Debian to set this up at boot using systemd, by copying the appropriate unit file into /etc/systemd/system and then activating it:
+
+    cp /usr/share/systemd/tmp.mount /etc/systemd/system/
+    systemctl enable tmp.mount
+
+#### 3.2.8 (Optional) Install an SSH server
+
+If you are performing this installation via SSH, or if you just want to have SSH enabled, then you should install an SSH server into the new environment as well:
+
+    apt install --yes openssh-server
+
+You will also need to allow the root user to connect via SSH if you are performing the rest of this installation over SSH as well. You can remove this later if you want. To do this, edit the file /etc/ssh/sshd_config and set the value for PermitRootLogin to yes
 
