@@ -887,3 +887,59 @@ If you are performing this installation via SSH, or if you just want to have SSH
 
 You will also need to allow the root user to connect via SSH if you are performing the rest of this installation over SSH as well. You can remove this later if you want. To do this, edit the file /etc/ssh/sshd_config and set the value for PermitRootLogin to yes
 
+
+
+### 3.3 Reboot into the new environment finish configuration
+
+The new system should now be in a state that it can be booted, and in the sections below we are going to reboot into it to continue the rest of the configuration. If you have been performing the installation via SSH, make sure that you have completed step 3.2.8 above (install SSH server) before continuing!
+
+#### 3.3.1 Snapshot the initial installation
+
+Before we continue, we should take a ZFS snapshot of the system state, so that we have a consistent point to reboot to if anything goes wrong later in the installation process:
+
+    zfs snapshot -r rpool@install
+
+
+#### 3.3.2 Exit the chroot environment, unmount bind filesystems, and export zpool
+
+We need to exit the chroot environment in order to reboot:
+
+    exit
+
+We then need to release the bind mounts we made earlier under /mnt, so that we will be able to export rpool without conflicts:    
+
+    mount | grep -v zfs | tac | awk '/\/mnt/ {print $3}' | xargs -i{} umount -lf {}
+
+The parts of this command are:    
+
+part                               | meaning
+-----------------------------------|---------------------------------
+mount                              | List info about all mounted filesystems, one filesystem per line
+grep -v zfs                        | filter the list of filesystems to exclude any line with 'zfs' in it
+tac                                | reverse the order of the list
+awk '/\/mnt/ {print $3}'           | filter the list down to be only the 3rd field of each line that matches the pattern /mnt - this will be the mount points of the bind mounts we made under /mnt
+xargs -i{} umount -lf {}           | pass each of these mount points in turn as the argument to the command 'umount -lf', which will lazily (-l) force (-f) un-mount the filesystem
+
+
+Then we can export rpool so that the new system will be able to import it at boot time:
+
+    zpool export -a
+
+#### 3.3.3 Reboot the system
+
+We can now issue the reboot command:
+
+    reboot
+
+Make sure to remove the Live USB stick when prompted on the console of the machine you have been installing on, so that it reboots into the new system, rather than back into the Live USB environment. If you do encounter any problems with booting the system, then you can re-insert the Live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the Live USB environment, as well as import rpool, load the encryption key, and mount the datasets as shown above.
+
+If everything is OK, the system should boot into ZFSBootMenu. If you have used ZFS native encryption as suggested above, you will first be prompted for the decryption password you used so that the ZFSBootMenu bootloader on the EFI partition can inspect the datasets under rpool to identify any bootable Linux environments. 
+
+ZFS Boot menu should find and present you with a single bootable option, rpool/debian . There are various other options shown at the bottom of the screen, but you can disregard them for now. Press enter to boot into the rpool/debian environment we have been configuring.
+
+If you are using ZFS native encryption, then ZFSBootMenu will need your encryption key one more time so it can mount the rpool/debian dataset at / and mount the various other datasets - and it will prompt you to enter it again. This is an unfortunate feature of using an encrypted root with ZFSBootMenu, however there are various workarounds available to save you from entering your password, such as the instructions on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk#create-a-zfs-pool , which describe how to use a keyfile with your password in it, which is something you can do if you want.
+
+
+
+
+
