@@ -931,7 +931,7 @@ We can now issue the reboot command:
 
     reboot
 
-Make sure to remove the Live USB stick when prompted on the console of the machine you have been installing on, so that it reboots into the new system, rather than back into the Live USB environment. If you do encounter any problems with booting the system, then you can re-insert the Live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the Live USB environment, as well as import rpool, load the encryption key, and mount the datasets as shown above.
+Make sure to remove the Live USB stick once the machine shuts down and before it starts to boot again, so that it reboots into the new system, rather than back into the Live USB environment. If you do encounter any problems with booting the system, then you can re-insert the Live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the Live USB environment, as well as import rpool, load the encryption key, and mount the datasets as shown above.
 
 If everything is OK, the system should boot into ZFSBootMenu. If you have used ZFS native encryption as suggested above, you will first be prompted for the decryption password you used so that the ZFSBootMenu bootloader on the EFI partition can inspect the datasets under rpool to identify any bootable Linux environments. 
 
@@ -939,7 +939,11 @@ ZFS Boot menu should find and present you with a single bootable option, rpool/d
 
 If you are using ZFS native encryption, then ZFSBootMenu will need your encryption key one more time so it can mount the rpool/debian dataset at / and mount the various other datasets - and it will prompt you to enter it again. This is an unfortunate feature of using an encrypted root with ZFSBootMenu, however there are various workarounds available to save you from entering your password, such as the instructions on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk#create-a-zfs-pool , which describe how to use a keyfile with your password in it, which is something you can do if you want.
 
+Another thing with this 2nd password prompt is that, depending on your system, various boot messages may be shown on your console after the prompt, filling the screen and obscuring the prompts. If at any point it looks like the boot has stopped without asking for your password again, just press enter and it will re-prompt you. If that gets too annoying, you might want to investigate the keyfile option instead!
 
+Once the machine has finished booting, it will display a login prompt. Log in as root using the password you set earlier. If you forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, and mount the datasets as shown above. Then you can set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
+
+At this point you should be logged in to the new system, and we can continue with setup.
 
 
 
