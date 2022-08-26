@@ -960,14 +960,14 @@ Here we are just using KDE:
 Press tab to move to the ok button and press enter to install your selections.
 
 
-#### 3.2.8 (Optional) Use an in-memory tmpfs for /tmp
+#### 3.2.9 (Optional) Use an in-memory tmpfs for /tmp
 
 It's recommended to use an in-memory tmpfs for /tmp. We can configure Debian to set this up at boot using systemd, by copying the appropriate unit file into /etc/systemd/system and then activating it:
 
     cp /usr/share/systemd/tmp.mount /etc/systemd/system/
     systemctl enable tmp.mount
 
-#### 3.2.9 (Optional) Install an SSH server
+#### 3.2.10 (Optional) Install an SSH server
 
 If you are performing this installation via SSH, or if you just want to have SSH enabled, then you should install an SSH server into the new environment as well:
 
@@ -976,7 +976,7 @@ If you are performing this installation via SSH, or if you just want to have SSH
 You will also need to allow the root user to connect via SSH if you are performing the rest of this installation over SSH as well. You can remove this later if you want. To do this, edit the file /etc/ssh/sshd_config and set the value for PermitRootLogin to yes
 
 
-#### 3.2.9 (Optional) Configure swap
+#### 3.2.11 (Optional) Configure swap
 
 If you want to configure swap, you can do so in any of the ways one would normally set up swap on a new machine. On this test machine, we are going to set up encrypted mirrored swap, since that is a good match for it's encrypted mirrored root pool.
 
@@ -1151,6 +1151,8 @@ Another thing with this 2nd password prompt is that, depending on your system, v
 Once the machine has finished booting, it will display a login prompt. Log in as root using the password you set earlier. If you forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
 If you want to continue the following steps via SSH rather than using the console of the machine you are installing to, then first run "ip a" in the console to confirm what IP address the new system has picked up from DHCP following the reboot.
+
+
 
 
 
