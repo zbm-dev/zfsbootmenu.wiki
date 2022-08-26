@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-08-23)
+(This page is a work in progress and is currently being edited on 2022-08-26)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
 
@@ -872,14 +872,71 @@ We want to be able to log in to the new machine as root, so we need to set a roo
 
 This will prompt you for a password and password confirmation.
 
-#### 3.2.7 (Optional) Use an in-memory tmpfs for /tmp
+#### 3.2.7 Create a user account
+
+We should create a user account for the system so that we aren't running everything as root. For the test machine, we are going to create a user called "testuser".
+
+First we need to create a separate dataset for the user's home directory, so that it can be managed separately from other users:
+
+    zfs create rpool/home/testuser
+
+Because rpool/home has a mountpoint of /home, the new dataset will be mounted at /home/testuser once we have created it.    
+
+Then we can add the user:
+
+    adduser testuser
+
+Because the new dataset is already mounted at /home/testuser, this command gives an error message that the new user's home directory already exists, and does not set it up:
+
+    root@test-machine:~# adduser testuser
+    Adding user `testuser' ...
+    Adding new group `testuser' (1000) ...
+    Adding new user `testuser' (1000) with group `testuser' ...
+    The home directory `/home/testuser' already exists.  Not copying from `/etc/skel'.
+    adduser: Warning: The home directory `/home/testuser' does not belong to the user you are currently creating.
+
+It then prompts us for the user's password. Enter a password and confirm it:
+
+    New password: 
+    Retype new password: 
+    passwd: password updated successfully
+
+It then prompts us for informtion about the user. Enter a full name, and just press Enter to leave the rest of the fields blank and confirm your choices:
+
+    Changing the user information for testuser
+    Enter the new value, or press ENTER for the default
+            Full Name []: test user
+            Room Number []: 
+            Work Phone []: 
+            Home Phone []: 
+            Other []: 
+    Is the information correct? [Y/n] y
+    root@test-machine:~# 
+
+
+We now need to configure the user's home directory because it wasn't set up automatically. First we copy in the basic files the user needs:
+
+    cp -a /etc/skel/. /home/testuser
+
+Then we need to change the ownership of the directory and the files we copied into it so that they belong to the new user:
+
+    chown -R testuser:testuser /home/testuser
+
+Lastly we need to add the user to the various groups we will need:
+
+    usermod -a -G audio,cdrom,dip,floppy,netdev,plugdev,sudo,video testuser
+
+
+
+
+#### 3.2.8 (Optional) Use an in-memory tmpfs for /tmp
 
 It's recommended to use an in-memory tmpfs for /tmp. We can configure Debian to set this up at boot using systemd, by copying the appropriate unit file into /etc/systemd/system and then activating it:
 
     cp /usr/share/systemd/tmp.mount /etc/systemd/system/
     systemctl enable tmp.mount
 
-#### 3.2.8 (Optional) Install an SSH server
+#### 3.2.9 (Optional) Install an SSH server
 
 If you are performing this installation via SSH, or if you just want to have SSH enabled, then you should install an SSH server into the new environment as well:
 
@@ -946,4 +1003,91 @@ Once the machine has finished booting, it will display a login prompt. Log in as
 At this point you should be logged in to the new system, and we can continue with setup.
 
 
+#### 3.3.5 Configure swap
+
+When creating the partitions for rpool we left 64GiB free on each disk to use as mirrored swap. Before we can use that space though, we need to create partitions in it. We start by recreating the $diskN convenience variables we were using earlier:
+
+    disk1=/dev/disk/by-id/ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A
+    disk2=/dev/disk/by-id/nvme-KINGSTON_SNVS1000GB_50026B76****5366
+
+Next we need to install sgdisk in the new environment:
+
+    apt install -y gdisk 
+
+Now we can create the swap partitions:
+
+    sgdisk -n3:0:+64G -t3:8200 -c 3:"Swap-0-SATA" $disk1
+    sgdisk -n3:0:+64G -t3:8200 -c 3:"Swap-1-NVMe" $disk2
+
+The various parts of the sgdisk commands are:
+part             | meaning
+-----------------|---------------------------------
+-n3:0:64G        | Create a new partition, with partition number 3, starting immediately after the end of the last partition that is already on the drive, and that ends 64GiB after the start location.
+-t3:8200         | Set the GPT partition type of partition 3 to "Linux Swap" (8200 is the sgdisk code for this type)
+-c3:"name"       | Change the Partition Name of partition 3
+$diskX           | The disk to perform the operations on. 
+
+We are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
+
+    Setting name!
+    partNum is 2
+    Warning: The kernel is still using the old partition table.
+    The new table will be used at the next reboot or after you
+    run partprobe(8) or kpartx(8)
+    The operation has completed successfully.
+    Setting name!
+    partNum is 2
+    Warning: The kernel is still using the old partition table.
+    The new table will be used at the next reboot or after you
+    run partprobe(8) or kpartx(8)
+    The operation has completed successfully.
+
+As per the warnings, we need to run partprobe to see the new partitions. To use the partprobe command, we first have to install the parted package:
+
+    apt install -y parted
+
+Then we can run partprobe
+
+    partprobe
+
+
+Then we can check the result in /dev/disk/by-partlabel:
+
+    root@test-machine:~# ls -l /dev/disk/by-partlabel/
+    total 0
+    lrwxrwxrwx 1 root root 10 Aug 26 13:29 EFI-0-SATA -> ../../sda1
+    lrwxrwxrwx 1 root root 15 Aug 26 13:29 EFI-1-NVMe -> ../../nvme0n1p1
+    lrwxrwxrwx 1 root root 10 Aug 26 13:29 Root-0-SATA -> ../../sda2
+    lrwxrwxrwx 1 root root 15 Aug 26 13:29 Root-1-NVMe -> ../../nvme0n1p2
+    lrwxrwxrwx 1 root root 10 Aug 26 13:29 Swap-0-SATA -> ../../sda3
+    lrwxrwxrwx 1 root root 15 Aug 26 13:29 Swap-1-NVMe -> ../../nvme0n1p3
+
+We want to put our swap on an mdraid0 device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS - you can read more about it at https://github.com/openzfs/zfs/issues/7734 if you want to. We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
+
+First we install mdraid and cryptsetup:
+
+    apt install --yes cryptsetup mdadm
+
+Cryptsetup gets a bit confused by having ZFS as our root device, and generates a couple of error messages we can ignore:
+
+    cryptsetup: ERROR: Couldn't resolve device rpool/debian
+    cryptsetup: WARNING: Couldn't determine root device
+
+We can then create our mirrored raid device:
+
+    mdadm --create /dev/md0 --metadata=1.2 --level=mirror --raid-devices=2 /dev/disk/by-partlabel/Swap-0-SATA /dev/disk/by-partlabel/Swap-1-NVMe
+
+The parts of the mdadm command are:    
+
+part                           | meaning
+-------------------------------|---------------------------------    
+-create /dev/md0               | Create a new mdraid device called /dev/md0
+--metadata=1.2                 | Use the default type of superblock for the array
+--level=mirror                 | Create a "mirrored" device, where each disk holds the same information and the array can continue operating even if a disk fails
+--raid-devices=2               | Use two block devices in this array
+part1 part2                    | use these two partitions as the block devices for the array
+
+The mdadm command should report that the device is started:
+
+    mdadm: array /dev/md0 started.
 
