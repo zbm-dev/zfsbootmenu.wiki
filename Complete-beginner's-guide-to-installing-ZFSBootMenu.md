@@ -1003,7 +1003,7 @@ Once the machine has finished booting, it will display a login prompt. Log in as
 At this point you should be logged in to the new system, and we can continue with setup.
 
 
-#### 3.3.5 Configure swap
+#### 3.3.4 Configure swap
 
 When creating the partitions for rpool we left 64GiB free on each disk to use as mirrored swap. Before we can use that space though, we need to create partitions in it. We start by recreating the $diskN convenience variables we were using earlier:
 
