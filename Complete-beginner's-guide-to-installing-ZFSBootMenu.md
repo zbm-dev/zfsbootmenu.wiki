@@ -251,7 +251,7 @@ Since most ZFS users want to set up some sort of redundancy for their drives, we
 
 Here we are using the ID of the whole disk, rather than one of the partition IDs that have "-partN" at the end. We are also using the serial-number based IDs rather than the GUID based "wwn" or "nvme-eui" IDs, since these IDs are easier to map to the physical drive labels when trying to find a particular physical drive inside your computer case.
 
-Now that we have identified the disks we want to use and created shorthand variables for them, we need to remove any existing configuration, ZFS labels, and partitions from them. First, we need to tell the live environment to release any swap partitions on the disk that it might have activated when we booted from our USB stick. On this test machine, the mdraid array was configured for swap, and so the live environment started using it for swap when it booted. We need to stop that:
+Now that we have identified the disks we want to use and created shorthand variables for them, we need to remove any existing configuration, ZFS labels, and partitions from them. First, we need to tell the live environment to release any swap partitions on the disk that it might have activated when we booted from our USB stick. On this test mache, the mdraid array was configured for swap, and so the live environment started using it for swap when it booted. We need to stop that:
 
     swapoff --all
  
@@ -927,6 +927,37 @@ Lastly we need to add the user to the various groups we will need:
     usermod -a -G audio,cdrom,dip,floppy,netdev,plugdev,sudo,video testuser
 
 
+#### 3.2.8 Install system and desktop software
+
+With the basic system configured, we can now install a full set of system software, as well as a graphical desktop environment if you want. 
+
+First we update existing packages via apt:
+
+    apt dist-upgrade --yes
+
+Then we can install a full set of software:
+
+    tasksel --new-install
+
+This will present a menu of options to install. Use the up and down arrow keys and space bar to select options. You should select "standard system utilities", along with any desktop environments you want installed. 
+Here we are just using KDE:    
+
+    Choose software to install:       
+                                      
+       [*] Debian desktop environment 
+       [ ] ... GNOME                  
+       [ ] ... Xfce                   
+       [ ] ... GNOME Flashback        
+       [*] ... KDE Plasma             
+       [ ] ... Cinnamon               
+       [ ] ... MATE                   
+       [ ] ... LXDE                   
+       [ ] ... LXQt                   
+       [ ] web server                 
+       [ ] SSH server                 
+       [*] standard system utilities 
+
+Press tab to move to the ok button and press enter to install your selections.
 
 
 #### 3.2.8 (Optional) Use an in-memory tmpfs for /tmp
@@ -945,65 +976,9 @@ If you are performing this installation via SSH, or if you just want to have SSH
 You will also need to allow the root user to connect via SSH if you are performing the rest of this installation over SSH as well. You can remove this later if you want. To do this, edit the file /etc/ssh/sshd_config and set the value for PermitRootLogin to yes
 
 
+#### 3.2.9 (Optional) Configure swap
 
-### 3.3 Reboot into the new environment finish configuration
-
-The new system should now be in a state that it can be booted, and in the sections below we are going to reboot into it to continue the rest of the configuration. If you have been performing the installation via SSH, make sure that you have completed step 3.2.8 above (install SSH server) before continuing!
-
-#### 3.3.1 Snapshot the initial installation
-
-Before we continue, we should take a ZFS snapshot of the system state, so that we have a consistent point to reboot to if anything goes wrong later in the installation process:
-
-    zfs snapshot -r rpool@install
-
-
-#### 3.3.2 Exit the chroot environment, unmount bind filesystems, and export zpool
-
-We need to exit the chroot environment in order to reboot:
-
-    exit
-
-We then need to release the bind mounts we made earlier under /mnt, so that we will be able to export rpool without conflicts:    
-
-    mount | grep -v zfs | tac | awk '/\/mnt/ {print $3}' | xargs -i{} umount -lf {}
-
-The parts of this command are:    
-
-part                               | meaning
------------------------------------|---------------------------------
-mount                              | List info about all mounted filesystems, one filesystem per line
-grep -v zfs                        | filter the list of filesystems to exclude any line with 'zfs' in it
-tac                                | reverse the order of the list
-awk '/\/mnt/ {print $3}'           | filter the list down to be only the 3rd field of each line that matches the pattern /mnt - this will be the mount points of the bind mounts we made under /mnt
-xargs -i{} umount -lf {}           | pass each of these mount points in turn as the argument to the command 'umount -lf', which will lazily (-l) force (-f) un-mount the filesystem
-
-
-Then we can export rpool so that the new system will be able to import it at boot time:
-
-    zpool export -a
-
-#### 3.3.3 Reboot the system
-
-We can now issue the reboot command:
-
-    reboot
-
-Make sure to remove the Live USB stick once the machine shuts down and before it starts to boot again, so that it reboots into the new system, rather than back into the Live USB environment. If you do encounter any problems with booting the system, then you can re-insert the Live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the Live USB environment, as well as import rpool, load the encryption key, mount the datasets, create bind mounts, and chroot as shown above.
-
-If everything is OK, the system should boot into ZFSBootMenu. If you have used ZFS native encryption as suggested above, you will first be prompted for the decryption password you used so that the ZFSBootMenu bootloader on the EFI partition can inspect the datasets under rpool to identify any bootable Linux environments. 
-
-ZFS Boot menu should find and present you with a single bootable option, rpool/debian . There are various other options shown at the bottom of the screen, but you can disregard them for now. Press enter to boot into the rpool/debian environment we have been configuring.
-
-If you are using ZFS native encryption, then ZFSBootMenu will need your encryption key one more time so it can mount the rpool/debian dataset at / and mount the various other datasets - and it will prompt you to enter it again. This is an unfortunate feature of using an encrypted root with ZFSBootMenu, however there are various workarounds available to save you from entering your password, such as the instructions on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk#create-a-zfs-pool , which describe how to use a keyfile with your password in it, which is something you can do if you want.
-
-Another thing with this 2nd password prompt is that, depending on your system, various boot messages may be shown on your console after the prompt, filling the screen and obscuring the prompts. If at any point it looks like the boot has stopped without asking for your password again, just press enter and it will re-prompt you. If that gets too annoying, you might want to investigate the keyfile option instead!
-
-Once the machine has finished booting, it will display a login prompt. Log in as root using the password you set earlier. If you forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
-
-At this point you should be logged in to the new system, and we can continue with setup.
-
-
-#### 3.3.4 Configure swap
+If you want to configure swap, you can do so in any of the ways one would normally set up swap on a new machine. On this test machine, we are going to set up encrypted mirrored swap, since that is a good match for it's encrypted mirrored root pool.
 
 When creating the partitions for rpool we left 64GiB free on each disk to use as mirrored swap. Before we can use that space though, we need to create partitions in it. We start by recreating the $diskN convenience variables we were using earlier:
 
@@ -1062,7 +1037,7 @@ Then we can check the result in /dev/disk/by-partlabel:
     lrwxrwxrwx 1 root root 10 Aug 26 13:29 Swap-0-SATA -> ../../sda3
     lrwxrwxrwx 1 root root 15 Aug 26 13:29 Swap-1-NVMe -> ../../nvme0n1p3
 
-We want to put our swap on an mdraid0 device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS - you can read more about it at https://github.com/openzfs/zfs/issues/7734 if you want to. We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
+We want to put our swap on an mdraid1 device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS - you can read more about it at https://github.com/openzfs/zfs/issues/7734 if you want to. We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
 
 First we install mdraid and cryptsetup:
 
@@ -1090,4 +1065,92 @@ part1 part2                    | use these two partitions as the block devices f
 The mdadm command should report that the device is started:
 
     mdadm: array /dev/md0 started.
+
+Now we have our raid1 device, we need to create an encrypted device on top of it. We can do this by appending a line to the file /etc/crypttab:
+
+    echo "swap /dev/md0 /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=512" >> /etc/crypttab
+
+The /etc/crypttab file defines encrypted block devices that are set up when the system boots. The fields in this crypttab line are:
+
+field                                         | meaning
+----------------------------------------------|---------------------------------  
+swap                                          | The new encrypted device should be called "swap", and will be available as /dev/mapper/swap
+/dev/md0                                      | The /dev/md0 array that we created should be the underlying storage for the new encrypted block device
+/dev/urandom                                  | The encryption key for the new encrypted block device should be read from /dev/urandom , which means it will be a random string of bytes that can't be created - once the machine is shut down and this key is lost from memory, the encrypted swap contents that are left on the drive cannot be decrypted (which is what we want)
+swap,cipher=aes-xts-plain64:sha256,size=512   | Format the new encrypted block device as swap storage. Use the aes-xts-plain64:sha256 cipher. The encryption key should be 512 bytes (so this is how many bytes will be read from /dev/urandom to create the key)
+
+Now that we have defined an encrypted block device, we can specify it as our swap device by appending a line to /etc/fstab:
+
+    echo "/dev/mapper/swap none swap defaults 0 0" >> /etc/fstab
+
+The /etc/fstab file is the main configuration file for filesystems on a linux machine. We don't need to declare our ZFS filesystem mounts in /etc/fstab since ZFS takes care of mounting them for us, and we don't need it for our tmpfs filesystem mounted at /tmp because that is taken care of by systemd at startup, however we do still need to use if for swap. The fields in this fstab line are:
+
+field                                         | meaning
+----------------------------------------------|---------------------------------  
+/dev/mapper/swap                              | The block device to be mounted is the encrypted device /dev/mapper/swap that we created above.
+none                                          | The block device should have no mountpoint (because swap is not accessible via the filesystem)
+swap                                          | The filesystem to be mounted is of type "swap"
+defaults                                      | Use default mount options only
+0 0                                           | The dump command should not dump this filesystem, and fsck should not be run on this filesystem at boot time.
+
+This should ensure that our mirrored swap is mounted when the system is rebooted.
+
+
+### 3.3 Reboot into the new environment finish configuration
+
+The new system should now be in a state that it can be booted, and in the sections below we are going to reboot into it to continue the rest of the configuration. If you have been performing the installation via SSH, make sure that you have completed step 3.2.8 above (install SSH server) before continuing!
+
+#### 3.3.1 Snapshot the initial installation
+
+Before we continue, we should take a ZFS snapshot of the system state, so that we have a consistent point to reboot to if anything goes wrong later in the installation process:
+
+    zfs snapshot -r rpool@install
+
+
+#### 3.3.2 Exit the chroot environment, unmount bind filesystems, and export zpool
+
+We need to exit the chroot environment in order to reboot:
+
+    exit
+
+We then need to release the bind mounts we made earlier under /mnt, so that we will be able to export rpool without conflicts:    
+
+    mount | grep -v zfs | tac | awk '/\/mnt/ {print $3}' | xargs -i{} umount -lf {}
+
+The parts of this command are:    
+
+part                               | meaning
+-----------------------------------|---------------------------------
+mount                              | List info about all mounted filesystems, one filesystem per line
+grep -v zfs                        | filter the list of filesystems to exclude any line with 'zfs' in it
+tac                                | reverse the order of the list
+awk '/\/mnt/ {print $3}'           | filter the list down to be only the 3rd field of each line that matches the pattern /mnt - this will be the mount points of the bind mounts we made under /mnt
+xargs -i{} umount -lf {}           | pass each of these mount points in turn as the argument to the command 'umount -lf', which will lazily (-l) force (-f) un-mount the filesystem
+
+
+Then we can export rpool so that the new system will be able to import it at boot time:
+
+    zpool export -a
+
+#### 3.3.3 Reboot the system
+
+We can now issue the reboot command:
+
+    reboot
+
+Make sure to remove the Live USB stick once the machine shuts down and before it starts to boot again, so that it reboots into the new system, rather than back into the Live USB environment. If you do encounter any problems with booting the system, then you can re-insert the Live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the Live USB environment, as well as import rpool, load the encryption key, mount the datasets, create bind mounts, and chroot as shown above.
+
+If everything is OK, the system should boot into ZFSBootMenu. If you have used ZFS native encryption as suggested above, you will first be prompted for the decryption password you used so that the ZFSBootMenu bootloader on the EFI partition can inspect the datasets under rpool to identify any bootable Linux environments. 
+
+ZFS Boot menu should find and present you with a single bootable option, rpool/debian . There are various other options shown at the bottom of the screen, but you can disregard them for now. Press enter to boot into the rpool/debian environment we have been configuring.
+
+If you are using ZFS native encryption, then ZFSBootMenu will need your encryption key one more time so it can mount the rpool/debian dataset at / and mount the various other datasets - and it will prompt you to enter it again. This is an unfortunate feature of using an encrypted root with ZFSBootMenu, however there are various workarounds available to save you from entering your password, such as the instructions on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk#create-a-zfs-pool , which describe how to use a keyfile with your password in it, which is something you can do if you want.
+
+Another thing with this 2nd password prompt is that, depending on your system, various boot messages may be shown on your console after the prompt, filling the screen and obscuring the prompts. If at any point it looks like the boot has stopped without asking for your password again, just press enter and it will re-prompt you. If that gets too annoying, you might want to investigate the keyfile option instead!
+
+Once the machine has finished booting, it will display a login prompt. Log in as root using the password you set earlier. If you forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
+
+If you want to continue the following steps via SSH rather than using the console of the machine you are installing to, then first run "ip a" in the console to confirm what IP address the new system has picked up from DHCP following the reboot.
+
+
 
