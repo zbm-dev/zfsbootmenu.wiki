@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-08-26)
+(This page is a work in progress and is currently being edited on 2022-08-28)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
 
@@ -864,9 +864,9 @@ We need the new system to support ZFS as well. On our test machine we want to us
 
 You can ignore messages ERROR: Couldn't resolve device or WARNING: Couldn't determine root device. cryptsetup does not support ZFS.
 
-#### 3.2.6 Set a root password
+#### 3.2.6 (Optional) Set a root password
 
-We want to be able to log in to the new machine as root, so we need to set a root password. Since we are currently the root user, we can do this just with the passwd command:
+If you want to be able to log in to the new machine as root, you will need to set a root password. Since we are currently the root user, we can do this just with the passwd command:
 
     passwd
 
@@ -973,7 +973,7 @@ If you are performing this installation via SSH, or if you just want to have SSH
 
     apt install --yes openssh-server
 
-You will also need to allow the root user to connect via SSH if you are performing the rest of this installation over SSH as well. You can remove this later if you want. To do this, edit the file /etc/ssh/sshd_config and set the value for PermitRootLogin to yes
+You will be able to log in via ssh using the new user that we created in section 3.2.7 above. We already added this user to the sudo group, so you can switch to root with "sudo su" once you are logged in.
 
 
 #### 3.2.11 (Optional) Configure swap
@@ -1066,6 +1066,18 @@ The mdadm command should report that the device is started:
 
     mdadm: array /dev/md0 started.
 
+In order for the system to correctly recognise the new raid1 array as /dev/md0 on startup, we need to add an entry that decribes it to /etc/mdadm.conf . Without this entry, the system would be prone to dynamically giving the array a different /dev/md*** name, which would break references to it. We can do this by querying the details of the array using mdadm and appending the output to the mdadm.conf file:
+
+    mdadm --detail --scan >> /etc/mdadm/mdadm.conf
+
+The parts of this mdadm command are:    
+
+part                           | meaning
+-------------------------------|---------------------------------    
+--detail                       | Print detail information about each array. This system only has one array, so that is all that will be printed
+--scan                         | Scan the config file and /proc/mdstat for information about arrays. In this case we are trying to add the first and only array line into the config file, so this option won't find anything in the config file and all the information will be coming from /proc/mdstat , which describes currently configured arrays.
+
+
 Now we have our raid1 device, we need to create an encrypted device on top of it. We can do this by appending a line to the file /etc/crypttab:
 
     echo "swap /dev/md0 /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=512" >> /etc/crypttab
@@ -1096,9 +1108,9 @@ defaults                                      | Use default mount options only
 This should ensure that our mirrored swap is mounted when the system is rebooted.
 
 
-### 3.3 Reboot into the new environment finish configuration
+### 3.3 Reboot into the new environment 
 
-The new system should now be in a state that it can be booted, and in the sections below we are going to reboot into it to continue the rest of the configuration. If you have been performing the installation via SSH, make sure that you have completed step 3.2.8 above (install SSH server) before continuing!
+The new system should now be in a state that it can be booted. If you have been performing the installation via SSH, make sure that you have completed step 3.2.10 above (install SSH server) before continuing!
 
 #### 3.3.1 Snapshot the initial installation
 
@@ -1150,9 +1162,126 @@ Another thing with this 2nd password prompt is that, depending on your system, v
 
 Once the machine has finished booting, it will display a login prompt. Log in as root using the password you set earlier. If you forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
-If you want to continue the following steps via SSH rather than using the console of the machine you are installing to, then first run "ip a" in the console to confirm what IP address the new system has picked up from DHCP following the reboot.
+You should now have a working root-on-ZFS Linux environment with ZFSBootManager, congratulations! If you had any problems during installation or you are using an NVIDIA graphics card, then you should read section 4 (Troubleshooting) below, otherwise you can skip ahead to section 5 to explore some features of ZFSBootMenu if you are new to using it.
 
+## 4. Troubleshooting
 
+The default NVIDIA graphics card driver can be unstable, leading to lockups and crashes when using a graphical desktop. If this occurs, see the instructions below for replacing it with a proprietary driver. 
 
+If you are encounter problems with the system not reaching ZFSBootMenu, go back over sections 1 and 2 of this guide and also consult the guide at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
 
+If you encounter problems with ZFSBootMenu itself, check to see if there is a similar open or closed issue on github at https://github.com/zbm-dev/zfsbootmenu/issues - there is a search function that you can use to find similar issues.
+
+If you encounter problems with the Linux environment booting after ZFSBootMenu, or with the state of the environment once it has booted, review the troubleshooting section of the Root-on-ZFS guide for your distribution from the OpenZFS project - the Debian one is here: https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html#troubleshooting
+
+### 4.1 Replacing the Nouveau driver with the proprietary NVIDIA driver
+
+If you have an NVIDIA graphics card and are using a graphical desktop environment such as Gnome or KDE, you may encounter the desktop freezing or the machine crashing. If this occurs, you may be able to solve the problem by replacing the default Nouveau driver with the proprietary driver from NVIDIA. 
+
+To check if you are indeed running the potentially-problematic Nouveau driver, you can use the "lsmod" command to list all your kernel modules, and then grep for the word "nouveau":
+
+    root@test-machine:~# lsmod | grep nouveau
+
+    nouveau              2437120  12
+    mxm_wmi                16384  1 nouveau
+    i2c_algo_bit           16384  1 nouveau
+    drm_dp_helper         159744  1 nouveau
+    drm_ttm_helper         16384  1 nouveau
+    ttm                    86016  2 drm_ttm_helper,nouveau
+    drm_kms_helper        196608  2 drm_dp_helper,nouveau
+    drm                   622592  10 drm_dp_helper,drm_kms_helper,drm_ttm_helper,ttm,nouveau
+    wmi                    36864  4 intel_wmi_thunderbolt,wmi_bmof,mxm_wmi,nouveau
+    video                  57344  1 nouveau
+    button                 24576  1 nouveau
+
+Here we can see that we are running the nouveau driver on our test machine, which is experiencing occasional freezes of the desktop environment, so we want to replace the Nouveau driver with the proprietary one.
+
+Before we do anything else, we should make sure we have an up-to-date snapshot of our root system. If you have only just created the snapshot in section 3.3.1 above before rebooting the machine, then that one will be fine. If you have made other configuration changes since then however, then you should make another snapshot of rpoo/debian. For this test machine, we are going to make another snapshot:
+
+    zfs snapshot rpool/debian@before_nvidia_driver
+
+In order to install proprietary software, we need to add the non-free repository to our apt sources. We edit the file /etc/apt/sources.list, and add "non-free" to the end of each line:
+
+    deb http://deb.debian.org/debian bullseye main contrib non-free
+    deb-src http://deb.debian.org/debian bullseye main contrib non-free
+       
+    deb http://deb.debian.org/debian-security bullseye-security main contrib non-free
+    deb-src http://deb.debian.org/debian-security bullseye-security main contrib non-free
+       
+    deb http://deb.debian.org/debian bullseye-updates main contrib non-free
+    deb-src http://deb.debian.org/debian bullseye-updates main contrib non-free
+    
+    deb http://deb.debian.org/debian bullseye-backports main contrib non-free
+    deb-src http://deb.debian.org/debian bullseye-backports main contrib non-free
+
+Note that "non-free" has been added to the deb-src lines as well as the deb lines. This is important, since the driver intallation needs some information from non-free deb-src as well.
+
+We save the file, and then run apt update to update the package list with non-free packages:
+
+    apt update
+
+Next install the nvidia-detect utility:
+
+    apt install --yes nvidia-detect
+
+Then run the nvidia-detect command:
+
+    nvidia-detect
+
+This will produce a report on your graphics card. On our test machine, it looks like this:
+
+    Detected NVIDIA GPUs:
+    01:00.0 VGA compatible controller [0300]: NVIDIA Corporation GM107GL [Quadro K620] [10de:13bb] (rev a2)
+    
+    Checking card:  NVIDIA Corporation GM107GL [Quadro K620] (rev a2)
+    Your card is supported by all driver versions.
+    Your card is also supported by the Tesla 470 drivers series.
+    Your card is also supported by the Tesla 460 drivers series.
+    Your card is also supported by the Tesla 450 drivers series.
+    Your card is also supported by the Tesla 418 drivers series.
+    It is recommended to install the
+        nvidia-driver
+    package.
+
+Here we can see that it's recommended to install the "nvidia-driver" package, so we will install that using apt. If it recommends a different package to you, then install that package instead:
+
+    apt install -y nvidia-driver
+
+This will produce a lot of output. Some of that will include error messages from cryptsetup complaining that it doesn't know how to read ZFS:    
+
+    cryptsetup: ERROR: Couldn't resolve device rpool/debian
+    cryptsetup: WARNING: Couldn't determine root device
+    cryptsetup: WARNING: swap: couldn't determine device type, assuming default 
+
+...and lots of warnings about missing firmware for the currently-loaded default Nouveau driver:
+
+    W: Possible missing firmware /lib/firmware/nvidia/tu106/sec2/desc.bin for module nouveau
+    W: Possible missing firmware /lib/firmware/nvidia/tu104/sec2/sig.bin for module nouveau
+    W: Possible missing firmware /lib/firmware/nvidia/tu104/sec2/image.bin for module nouveau
+    W: Possible missing firmware /lib/firmware/nvidia/tu104/sec2/desc.bin for module nouveau
+    W: Possible missing firmware /lib/firmware/nvidia/tu102/sec2/sig.bin for module nouveau
+    W: Possible missing firmware /lib/firmware/nvidia/tu102/sec2/image.bin for module nouveau
+    W: Possible missing firmware /lib/firmware/nvidia/tu102/sec2/desc.bin for module nouveau
+    root@test-machine:/home/testuser# 
+
+But otherwise the command should complete without any error.
+
+You can then reboot the machine, log in, sudo su into root, and check the kernel modules with "lsmod | grep nouveau" again to confirm that Nouveau has been removed:
+
+    root@test-machine:/home/testuser# lsmod | grep nouveau
+    root@test-machine:/home/testuser#
+
+...and then run "lsmod | grep nvidia" to confirm that the nvidia drivers are now installed:
+
+    root@test-machine:/home/testuser# lsmod | grep nvidia
+    nvidia_drm             73728  4
+    drm_kms_helper        196608  1 nvidia_drm
+    nvidia_modeset       1204224  10 nvidia_drm
+    nvidia              35389440  482 nvidia_modeset
+    drm                   622592  8 drm_kms_helper,nvidia,nvidia_drm
+    root@test-machine:/home/testuser#
+
+At this point it's probably a good idea to make another snapshot:
+
+    zfs snapshot rpool/debian@after_nvidia
 
