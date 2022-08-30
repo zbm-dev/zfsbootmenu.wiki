@@ -1,6 +1,6 @@
-(This page is a work in progress and is currently being edited on 2022-08-30)
+(This page is a work in progress and is currently being edited on 2022-08-28)
 
-<details open><summary>This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it.</summary> It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/ 
+This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
 
 This guide is based on sections of several pre-existing guides, which you might find it helpful to consult if you encounter any difficulties following this guide with your particular distribution and hardware:
 
@@ -8,9 +8,8 @@ This guide is based on sections of several pre-existing guides, which you might 
 1. ZFSBootMenu wiki: UEFI Booting without an Intermediate Boot Manager, at https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager
 1. ZFSBootMenu wiki: Debian Bullseye installation with ESP on the zpool disk, at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
 
-</details>
+## What is ZFSBootMenu?
 
-<details open><summary><h2>What is ZFSBootMenu?</h2></summary>
 ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot manager is the first software that runs when you start your computer, and it's responsible for finding your Linux installation and starting it. 
 
 ZFSBootMenu is designed to start Linux installations that have been installed directly on to ZFS, and has a number of advantages over GRUB, for example:
@@ -18,8 +17,8 @@ ZFSBootMenu is designed to start Linux installations that have been installed di
 * It can allow you to boot a previous "snapshot" of your Linux installation if something has gone wrong during one of your regular system updates.
 * It provides a full linux system recovery shell with ZFS installed, making it easy to do recovery of a system with a damaged ZFS pool.
 * It's much simpler to install than GRUB when building a Root-on-ZFS Linux system.
-</details>
-<details open><summary><h2>Great! How can I use it on my machine?</h2></summary>
+
+## Great! How can I use it on my machine?
 
 Assuming that your machine supports EFI booting (and most machines made after 2011 do), then there are three things that you need to use ZFSBootMenu:
 
@@ -32,20 +31,17 @@ If you have those three things, then on startup your computer's EFI firmware wil
 The steps for setting up those three things on your computer will depend on where you are starting from. You might want to do a clean install, wiping your disk(s) and starting from scratch, or you might have an existing Root-on-ZFS installation using GRUB that you want to convert to ZFSBootMenu. We'll cover these two scenarios in the sections below, and hopefully if you have a different scenario you will be able to figure out what you need to do from these examples as well. 
 
 The exact commands shown in this document are for installing Debian 11, however it should be easy to figure out what the equivalent commands are for other Linux distributions by also referring to other guides on the OpenZFS wiki here: https://openzfs.github.io/openzfs-docs/Getting%20Started/index.html , or on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki .
-</details>
 
-<details open><summary><h2>How do I know if my computer supports EFI booting?</h2></summary>
+### How do I know if my computer supports EFI booting?
 
 The easiest way to check if your computer supports EFI booting is by looking in your BIOS/firmware system settings when your computer first starts and before it has booted. You do this by pressing a key as soon as your computer starts - often the screen will have a startup message telling you what key to press, but sometimes it just displays a logo and you will need to do a web search to find out which key it is - often it's the [delete] key on Dell or Asus machines, the [Enter] and then [F1] key on Lenovo, or the [F10] on HP, and so on.
 Different computers have different system setting menus, so you will have to figure out where the boot settings are and then look for "EFI boot" options, and confirm they are enabled. If there are no EFI settings at all and you have a very old machine, then your computer may not support EFI boot and you will have to consult a different guide on how to set up MBR boot with ZFSBootMenu instead. You can also do a web search for your computer's user manual if you are unsure about the BIOS setting menus or whether EFI boot is supported.
 
-</details>
-
-<details open><summary><h2>0. Installation environment</h2></summary>
+## 0. Installation environment
 
 In order to set up ZFSBootMenu you need a Linux command line with ZFS installed. If you already have a Root-on-ZFS environment and just want to replace GRUB with ZFSBootMenu, then you can just use a root shell on your existing system, and you can skip ahead to section 1.2 below. If however you want to do a clean install of a Root-on-ZFS Linux system with ZFSBootMenu, then you will need to boot your computer using a "Live USB stick" so that you don't boot off any of the disks in your machine and are therefore free to erase and configure them without interfering with the Linux command line you are using.
 
-<details open><summary><h3>0.1 Creating a live USB stick</h3></summary>
+### 0.1 Creating a live USB stick
 
 To create a live USB stick, see the instructions on your distribution's website. For this example we are using Debian 11, so we would follow the instructions at https://www.debian.org/CD/live/ , which involve downloading the live usb .iso file via bittorrent.
 
@@ -98,9 +94,7 @@ status=progress  | show progress status while the write is running
 
 Once the command completes, you can remove the USB stick and use it to boot the machine that you want to install ZFSBootMenu on. If the computer doesn't boot from the USB stick, check your BIOS system settings as described above, and make sure that USB booting is enabled and is the first boot option in your BIOS boot menu.
 
-</details>
-
-<details open><summary><h3>0.2 Configuring the live USB stick</h3></summary>
+### 0.2 Configuring the live USB stick
 
 After we have used the live USB stick to boot the machine that you want to install ZFSBootMenu on, we need to install ZFS in the live environment so that we can create our zpool and datasets. We need to do this from the command line, so we need to open a terminal window. On most distributions this can be done by pressing Ctrl + Alt + t , however if this doesn't work for you, you should be able to locate the terminal program under the applications menu, or by using the distribution's desktop search function.
 
@@ -108,7 +102,7 @@ Once the termial is open, we need to switch to the root user by running
 
     sudo su
 
-<details open><summary><h4>0.2.1 (Optional) Use SSH to connect to the newly booted live environment from another machine</h4></summary>
+#### 0.2.1 (Optional) Use SSH to connect to the newly booted live environment from another machine
 
 If you don't have a local console for the machine that you are configuring, or if you want to be able to more easily cut and paste information from another machine, it might be helpful to set up the Live USB environment so that you can SSH into it from another machine, and then perform the rest of this installation over that SSH link.
 
@@ -167,9 +161,8 @@ Here we can see that on our test machine, entry number 6 in the interface list h
 
 On the Debian Bullseye Live USB we are using for these examples, the username for the ssh connection is "user" and the password is "live". Once you have connected with this username, you then need to run "sudo su" again to switch to the root user in the ssh session.
 
-</details>
 
-<details open><summary><h4>0.2.2 Install ZFS and Debootstrap in the live environment</h4></summary>
+#### 0.2.2 Install ZFS and Debootstrap in the live environment
 
 Before we install ZFS, we can optionally edit the live environment's package sources to ensure that we get the latest stable version of ZFS.
 Since we are using Debian 11, we're going to add the "backports" repository so that we can get ZFS 2.1.5. To enable this, edit the file /etc/sources.list to contain only the followng lines
@@ -193,18 +186,11 @@ Now we are ready to install ZFS and the other utilities we are going to need. On
 
 NOTE: live USB sticks do not save any configuration changes. If at any time you reboot or shut down your computer during this installation process, you will need to re-do this section 0.2 every time once your machine has booted into the live environment. Don't worry if you forget though - you will notice immediately when the commands you need to run are missing!
 
-</details>
-</details>
-</details>
-
-<details open><summary><h2>1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware</h2></summary>
+## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
 Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. If your drives are already correctly configured and you just want to install ZFSBootMenu into your existing EFI partition(s), then you should skip ahead to section 1.2 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a ZFS-on-Root Linux installation, then you need to wipe the disks to remove any existing partitions and then re-partition them, as outlined next in section 1.1. THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
 
-<details open>
-<summary>
-<h3>1.1 Wiping and re-partitioning drives</h3>
-</summary>
+### 1.1 Wiping and re-partitioning drives
 
 The first thing to do is to identify your drives and set up some shorthand names for them that we can use to save on typing. Because we are going to be using ZFS, we want to work with drive IDs and GPT partition labels rather than drive letters like /dev/sda, because IDs and partition labels are consistent across reboots, and when used correctly can make it much easier to identify which physical drive you need to change if there is a problem. 
 
@@ -356,12 +342,8 @@ If you want, you can see the named partitions in /dev/disk/by-partlabel
     lrwxrwxrwx 1 root root 10 Jul 12 04:41 EFI-0-SATA -> ../../sda1
     lrwxrwxrwx 1 root root 15 Jul 12 04:37 EFI-1-NVMe -> ../../nvme0n1p1
 
-</details>    
 
-<details open>
-<summary>
-<h3>1.2 Install ZFSBootMenu onto the EFI partition(s)</h3>
-</summary>
+### 1.2 Install ZFSBootMenu onto the EFI partition(s)
 
 Once you have your EFI System partitions set up, you can install a pre-built ZFSBootManager EFI executable on to them. Launch a web browser from the live environment desktop, and go to [https://github.com/zbm-dev/zfsbootmenu/releases](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use - In most cases this will be the "release vmlinuz x86_64" one, which at the time of writing is "zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI". Click on the link to save the file. 
 
@@ -398,12 +380,7 @@ Then we can copy the EFI executable we downloaded onto the EFI filesystems:
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi0/
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi1/
 
-</details>    
-
-<details open>
-<summary>
-<h3>1.3 Registering the ZFSBootLoader EFI executable with the computers firmware</h3>
-</summary>
+### 1.3 Registering the ZFSBootLoader EFI executable with the computers firmware
 
 Now that we have our EFI partitions with ZFSBootLoader, we need to register them with the computer's firmware. To do this we need to install the efibootmgr utility. On Debian 11 the command to do this is:
 
@@ -528,26 +505,19 @@ This corrects the BootOrder:
     Boot0009  CD/DVD Device
     Boot0013* UEFI: SanDisk, Partition 1
 
-</details>    
-
-<details open>
-<summary>
-<h3>1.4 Next steps</h3>
-</summary>
+### 1.4 Next steps
 
 If you are installing ZFSBootMenu to replace another bootloader such as GRUB on a machine that has an existing Root-on-ZFS environment, then the process is now complete. You should be able to reboot the machine and it should display the ZFSBootMenu, allowing you to select a ZFS environment or snapshot to boot into.
 
 If however you are perforing a clean install on a new machine, continue with sections 2 and 3 below.
 
-</details>    
-</details>
-
-<details open><summary><h2>2. Creating a ZPool and Datasets for Root-on-ZFS installation.</h2></summary>
+## 2. Creating a ZPool and Datasets for Root-on-ZFS installation.
 
 When ZFSBootMenu starts, it will find any ZFS datasets with a mountpoint of / that also contain a Linux installation, and will present you with a menu to select between them. For this to work on a new machine, you of course need to create a ZFS dataset (which is described in this section 2) and then install a Linux environment onto it (which is described in section 3 below).
 
 
-<details open><summary><h3>2.1 Creating a ZPool</h3></summary>
+
+### 2.1 Creating a ZPool
 
 The ZPool for your root dataset can be as simple or as complex as you like. Presumably anyone reading this guide is doing so because they are already familiar with ZFS and would now like to "ZFS all the things" by putting their root filesystem on ZFS and using ZFSBootMenu to take full advantage of it capabilites for snapshots, rollbacks, and clones. This means that you may already have a clear vision for how you would like to partition your various storage devices and arrange them into VDEVs and allocate cache, log, and special devices. This section of the guide shows how to set up a single-mirror pool while leaving some space for swap, but don't be restricted by this - if you know what you would like your ZPool to look like on your particular hardware, then go for it - and you can probably just skip this section alltogether and go to section 2.2 below for a discussion of filesystem and dataset layout for Root-on-ZFS with ZFSBootMenu.
 
@@ -641,9 +611,7 @@ zpool list now shows our new pool:
     rpool   864G   564K   864G        -         -     0%     0%  1.00x    ONLINE  /mnt
 
 
-</details>    
-
-<details open><summary><h3>2.2 Creating datasets</h3></summary>
+### 2.2 Creating datasets
 
 The main benefit of ZFSBootMenu is the ability to boot into previous or alternative versions of your linux installation. ZFSBootMenu does this by selecting a particular dataset or snapshot to mount at / and boot from. Because of this, it's important that all the different directories that together make up a Linux installation are all stored on the same dataset or snapshot, so that it is not possible to create a situation where different parts of the Linux installation have been read from from different snapshots or datasets, and are incompatible. 
 
@@ -704,16 +672,14 @@ We also need to secure the /root directory. It's currently mounted at /mnt/root 
 
 When we install our Linux environment in section 3 below, any system directories other than the home and var ones listed above will end up on the rpool/debian dataset. This means that if we take a snapshot of rpool/debian and then later use ZFSBootMenu to boot from that snapshot, all of those system directories will come from the same snapshot and will be consistent with each other.
 
-</details>
 
-</details>    
 
-<details open><summary><h2>3. Installing a linux environment on the dataset</h2></summary>
+## 3. Installing a linux environment on the dataset
 
 Before installing a Linux environment, all datasets that the environment should go onto must be mounted under a temporary non-root mountpoint.
 For the rest of this section, it's assumed the temporary mountpoint is /mnt. If you have just created a zpool and dataset by following section, then you will already have rpool/debian mounted at /mnt as well as rpool/home mounted under /mnt/home , rpool/var/log mounted at /mnt/var/log , and so on. If instead you are working with different datasets, ensure that they are correctly mounted under /mnt before proceeding with this section.
 
-<details open><summary><h3>3.1 Installing the operating system files onto the datasets</h3></summary>
+### 3.1 Installing the operating system files onto the datasets
 
 There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the Live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the "debootstrap" command, which we have already installed on the Live USB envronment using apt in section 0.2.2 above.
 
@@ -763,9 +729,7 @@ After the base system has been copied in, we should create a zpool cache for new
     cp /etc/zfs/zpool.cache /mnt/etc/zfs/
 
 
-</details>    
-
-<details open><summary><h3>3.2 Configuring the new environment</h3></summary>
+### 3.2 Configuring the new environment
 
 Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or "chroot", in our terminal session, so that it can only see the contents of /mnt, and thinks that /mnt is it's root directory. Any commands we then run that alter files will silently prepend "/mnt" to the front of the filename, allowing us to configure the new environment under /mnt just as if we were working on a filesystem mounted at / instead.
 
@@ -794,7 +758,7 @@ Once the chroot has run, we can see from the change in our bash prompt that we a
     root@debian:/#
 
 
-<details open><summary><h4>3.2.1 Configuring the hostname</h4></summary>
+#### 3.2.1 Configuring the hostname
 
 We are going to set the hostname of the test machine to "test-machine". Use your own hostname instead when configuring your system.
 
@@ -810,9 +774,7 @@ Next, we edit the file /etc/hosts and change the line for 127.0.0.1 to have our 
     ff02::1         ip6-allnodes
     ff02::2         ip6-allrouters
 
-</details>    
-
-<details open><summary><h4>3.2.2 Configure the network interface</h4></summary>
+#### 3.2.2 Configure the network interface
 
 The first thing to do is to identify the network interface that we want to configure. We can list our network interfaces with the "ip a" command:
 
@@ -851,9 +813,7 @@ The contents of /etc/network/interfaces.d/eno1 on our test machine are:
     iface eno1 inet dhcp
 
 
-</details>    
-
-<details open><summary><h4>3.2.3 Configure package sources</h4></summary>
+#### 3.2.3 Configure package sources
 
 We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing /etc/apt/sources.list. If you also want your system to be able to install non-free packages, then you can also add " non-free " wherever you "config" in the file listing below. 
 
@@ -875,9 +835,7 @@ The contents of /etc/apt/sources.list on our test machine are:
 
 
 
-</details>    
-
-<details open><summary><h4>3.2.4 Configure system environment</h3></summary>
+#### 3.2.4 Configure system environment
 
 For historic reasons, some programs look for mount information in a file called /etc/mtab . These days this file should just be a symlink to the kernal mount information that is exposed in /proc/self/mounts , however this was not set up by debootstrap, so we need to do it manually:
 
@@ -896,9 +854,7 @@ Then we can configure various aspects of our system. When selecting the locales 
 
 This will prompt you to select various options for locale, timzone, and console. Default values are generally OK if you are unsure.
 
-</details>    
-
-<details open><summary><h4>3.2.5 Install ZFS in the new system</h4></summary>
+#### 3.2.5 Install ZFS in the new system
 
 We need the new system to support ZFS as well. On our test machine we want to use the backports repository so that we can have the latest version of ZFS, so we include the "-t bullseye-backports" flag in the apt install command. Don't bother with that flag if you choose not to use backports.
 
@@ -908,9 +864,7 @@ We need the new system to support ZFS as well. On our test machine we want to us
 
 You can ignore messages ERROR: Couldn't resolve device or WARNING: Couldn't determine root device. cryptsetup does not support ZFS.
 
-</details>    
-
-<details open><summary><h4>3.2.6 (Optional) Set a root password</h4></summary>
+#### 3.2.6 (Optional) Set a root password
 
 If you want to be able to log in to the new machine as root, you will need to set a root password. Since we are currently the root user, we can do this just with the passwd command:
 
@@ -918,9 +872,7 @@ If you want to be able to log in to the new machine as root, you will need to se
 
 This will prompt you for a password and password confirmation.
 
-</details>    
-
-<details open><summary><h4>3.2.7 Create a user account</h4></summary>
+#### 3.2.7 Create a user account
 
 We should create a user account for the system so that we aren't running everything as root. For the test machine, we are going to create a user called "testuser".
 
@@ -975,9 +927,7 @@ Lastly we need to add the user to the various groups we will need:
     usermod -a -G audio,cdrom,dip,floppy,netdev,plugdev,sudo,video testuser
 
 
-</details>    
-
-<details open><summary><h4>3.2.8 Install system and desktop software</h4></summary>
+#### 3.2.8 Install system and desktop software
 
 With the basic system configured, we can now install a full set of system software, as well as a graphical desktop environment if you want. 
 
@@ -1010,18 +960,14 @@ Here we are just using KDE:
 Press tab to move to the ok button and press enter to install your selections.
 
 
-</details>    
-
-<details open><summary><h4>3.2.9 (Optional) Use an in-memory tmpfs for /tmp</h4></summary>
+#### 3.2.9 (Optional) Use an in-memory tmpfs for /tmp
 
 It's recommended to use an in-memory tmpfs for /tmp. We can configure Debian to set this up at boot using systemd, by copying the appropriate unit file into /etc/systemd/system and then activating it:
 
     cp /usr/share/systemd/tmp.mount /etc/systemd/system/
     systemctl enable tmp.mount
 
-</details>    
-
-<details open><summary><h4>3.2.10 (Optional) Install an SSH server</h4></summary>
+#### 3.2.10 (Optional) Install an SSH server
 
 If you are performing this installation via SSH, or if you just want to have SSH enabled, then you should install an SSH server into the new environment as well:
 
@@ -1030,9 +976,7 @@ If you are performing this installation via SSH, or if you just want to have SSH
 You will be able to log in via ssh using the new user that we created in section 3.2.7 above. We already added this user to the sudo group, so you can switch to root with "sudo su" once you are logged in.
 
 
-</details>    
-
-<details open><summary><h4>3.2.11 (Optional) Configure swap</h4></summary>
+#### 3.2.11 (Optional) Configure swap
 
 If you want to configure swap, you can do so in any of the ways one would normally set up swap on a new machine. On this test machine, we are going to set up encrypted mirrored swap, since that is a good match for it's encrypted mirrored root pool.
 
@@ -1163,23 +1107,19 @@ defaults                                      | Use default mount options only
 
 This should ensure that our mirrored swap is mounted when the system is rebooted.
 
-</details>
 
-</details>    
-
-<details open><summary><h3>3.3 Reboot into the new environment</h3></summary>
+### 3.3 Reboot into the new environment 
 
 The new system should now be in a state that it can be booted. If you have been performing the installation via SSH, make sure that you have completed step 3.2.10 above (install SSH server) before continuing!
 
-<details open><summary><h4>3.3.1 Snapshot the initial installation</h4></summary>
+#### 3.3.1 Snapshot the initial installation
 
 Before we continue, we should take a ZFS snapshot of the system state, so that we have a consistent point to reboot to if anything goes wrong later in the installation process:
 
     zfs snapshot -r rpool@install
 
-</details>
 
-<details open><summary><h4>3.3.2 Exit the chroot environment, unmount bind filesystems, and export zpool</h4></summary>
+#### 3.3.2 Exit the chroot environment, unmount bind filesystems, and export zpool
 
 We need to exit the chroot environment in order to reboot:
 
@@ -1203,9 +1143,8 @@ xargs -i{} umount -lf {}           | pass each of these mount points in turn as 
 Then we can export rpool so that the new system will be able to import it at boot time:
 
     zpool export -a
-</details>    
 
-<details open><summary><h4>3.3.3 Reboot the system</h4></summary>
+#### 3.3.3 Reboot the system
 
 We can now issue the reboot command:
 
@@ -1223,14 +1162,9 @@ Another thing with this 2nd password prompt is that, depending on your system, v
 
 Once the machine has finished booting, it will display a login prompt. Log in as the user that you created in 3.2.7 above, or if you set a root password then you can log on as the root user instead. If you forgot to create a user and forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can create the user and set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
-You should now have a working root-on-ZFS Linux environment with ZFSBootManager, congratulations! If you had any problems during installation or you are using an NVIDIA graphics card, then you should read section 4 (Troubleshooting) below, otherwise you can skip ahead to section 5 to explore some features of ZFSBootMenu if you are new to using it.
+If you had any problems during installation or you are using an NVIDIA graphics card, then you should read section 4 (Troubleshooting) below, otherwise you should now have a working root-on-ZFS Linux environment with ZFSBootManager, congratulations!
 
-</details>
-</details>  
-
-</details>
-
-<details open><summary><h2>4. Troubleshooting</h2></summary>
+## 4. Troubleshooting
 
 The default NVIDIA graphics card driver can be unstable, leading to lockups and crashes when using a graphical desktop. If this occurs, see the instructions below for replacing it with a proprietary driver. 
 
@@ -1240,7 +1174,7 @@ If you encounter problems with ZFSBootMenu itself, check to see if there is a si
 
 If you encounter problems with the Linux environment booting after ZFSBootMenu, or with the state of the environment once it has booted, review the troubleshooting section of the Root-on-ZFS guide for your distribution from the OpenZFS project - the Debian one is here: https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html#troubleshooting
 
-<details open><summary><h3>4.1 Replacing the Nouveau driver with the proprietary NVIDIA driver</h3></summary>
+### 4.1 Replacing the Nouveau driver with the proprietary NVIDIA driver
 
 If you have an NVIDIA graphics card and are using a graphical desktop environment such as Gnome or KDE, you may encounter the desktop freezing or the machine crashing. If this occurs, you may be able to solve the problem by replacing the default Nouveau driver with the proprietary driver from NVIDIA. 
 
@@ -1351,5 +1285,3 @@ At this point it's probably a good idea to make another snapshot:
 
     zfs snapshot rpool/debian@after_nvidia
 
-</details>    
-</details>
