@@ -292,8 +292,10 @@ zfs set org.zfsbootmenu:commandline="ro quiet" zroot/ROOT
 ### Create an ext4 filesystem on `/dev/sda1`
 
 ```
-mkfs.ext4 /dev/sda1
+mkfs.ext4 -O '^64bit' /dev/sda1
 ```
+
+> **NOTE**: Under some circumstances, syslinux may fail to recognize files on an ext4 filesystem. The issue may be related to the `64bit` feature of the filesystem, which is explicitly disabled in the command above. If syslinux still fails to recognize files on the ext4 partition, try using ext3 or ext2 as a fallback.
 
 ### Create an fstab entry and mount
 
