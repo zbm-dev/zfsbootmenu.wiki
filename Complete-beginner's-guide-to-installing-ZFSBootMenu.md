@@ -46,11 +46,17 @@ Different computers have different system setting menus, so you will have to fig
 </details>
 </details>
 
-## 0. Installation environment
+<details open>
+<summary>
+<h2>0. Installation environment</h2>
+</summary>
 
 In order to set up ZFSBootMenu you need a Linux command line with ZFS installed. If you already have a Root-on-ZFS environment and just want to replace GRUB with ZFSBootMenu, then you can just use a root shell on your existing system, and you can skip ahead to section 1.2 below. If however you want to do a clean install of a Root-on-ZFS Linux system with ZFSBootMenu, then you will need to boot your computer using a "Live USB stick" so that you don't boot off any of the disks in your machine and are therefore free to erase and configure them without interfering with the Linux command line you are using.
 
-### 0.1 Creating a live USB stick
+<details open>
+<summary>
+<h3>0.1 Creating a live USB stick</h3>
+</summary>
 
 To create a live USB stick, see the instructions on your distribution's website. For this example we are using Debian 11, so we would follow the instructions at https://www.debian.org/CD/live/ , which involve downloading the live usb .iso file via bittorrent.
 
@@ -103,7 +109,11 @@ status=progress  | show progress status while the write is running
 
 Once the command completes, you can remove the USB stick and use it to boot the machine that you want to install ZFSBootMenu on. If the computer doesn't boot from the USB stick, check your BIOS system settings as described above, and make sure that USB booting is enabled and is the first boot option in your BIOS boot menu.
 
-### 0.2 Configuring the live USB stick
+</details>
+<details open>
+<summary>
+<h3>0.2 Configuring the live USB stick</h3>
+</summary>
 
 After we have used the live USB stick to boot the machine that you want to install ZFSBootMenu on, we need to install ZFS in the live environment so that we can create our zpool and datasets. We need to do this from the command line, so we need to open a terminal window. On most distributions this can be done by pressing Ctrl + Alt + t , however if this doesn't work for you, you should be able to locate the terminal program under the applications menu, or by using the distribution's desktop search function.
 
@@ -111,7 +121,10 @@ Once the termial is open, we need to switch to the root user by running
 
     sudo su
 
-#### 0.2.1 (Optional) Use SSH to connect to the newly booted live environment from another machine
+<details open>
+<summary>
+<h4>0.2.1 (Optional) Use SSH to connect to the newly booted live environment from another machine</h4>
+</summary>
 
 If you don't have a local console for the machine that you are configuring, or if you want to be able to more easily cut and paste information from another machine, it might be helpful to set up the Live USB environment so that you can SSH into it from another machine, and then perform the rest of this installation over that SSH link.
 
@@ -170,8 +183,11 @@ Here we can see that on our test machine, entry number 6 in the interface list h
 
 On the Debian Bullseye Live USB we are using for these examples, the username for the ssh connection is "user" and the password is "live". Once you have connected with this username, you then need to run "sudo su" again to switch to the root user in the ssh session.
 
-
-#### 0.2.2 Install ZFS and Debootstrap in the live environment
+</details>
+<details open>
+<summary>
+<h4>0.2.2 Install ZFS and Debootstrap in the live environment</h4>
+</summary>
 
 Before we install ZFS, we can optionally edit the live environment's package sources to ensure that we get the latest stable version of ZFS.
 Since we are using Debian 11, we're going to add the "backports" repository so that we can get ZFS 2.1.5. To enable this, edit the file /etc/sources.list to contain only the followng lines
@@ -194,6 +210,9 @@ Now we are ready to install ZFS and the other utilities we are going to need. On
     apt install -t bullseye-backports --yes debootstrap gdisk zfsutils-linux
 
 NOTE: live USB sticks do not save any configuration changes. If at any time you reboot or shut down your computer during this installation process, you will need to re-do this section 0.2 every time once your machine has booted into the live environment. Don't worry if you forget though - you will notice immediately when the commands you need to run are missing!
+
+</details>
+</details>
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
