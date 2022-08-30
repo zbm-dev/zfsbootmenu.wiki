@@ -7,9 +7,9 @@ This guide is based on sections of several pre-existing guides, which you might 
 1. OpenZFS: Debian root-on-ZFS guide, at https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html
 1. ZFSBootMenu wiki: UEFI Booting without an Intermediate Boot Manager, at https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager
 1. ZFSBootMenu wiki: Debian Bullseye installation with ESP on the zpool disk, at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
-<details>
+<details open>
 <summary>
-## What is ZFSBootMenu?
+<h2>What is ZFSBootMenu?</h2>
 </summary>
 ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot manager is the first software that runs when you start your computer, and it's responsible for finding your Linux installation and starting it. 
 
@@ -1286,4 +1286,3 @@ At this point it's probably a good idea to make another snapshot:
 
     zfs snapshot rpool/debian@after_nvidia
 
-## 5. Exploring ZFSBootMenu
