@@ -7,9 +7,10 @@ This guide is based on sections of several pre-existing guides, which you might 
 1. OpenZFS: Debian root-on-ZFS guide, at https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html
 1. ZFSBootMenu wiki: UEFI Booting without an Intermediate Boot Manager, at https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager
 1. ZFSBootMenu wiki: Debian Bullseye installation with ESP on the zpool disk, at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
-
+<detail open>
+<summary>
 ## What is ZFSBootMenu?
-
+</summary>
 ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot manager is the first software that runs when you start your computer, and it's responsible for finding your Linux installation and starting it. 
 
 ZFSBootMenu is designed to start Linux installations that have been installed directly on to ZFS, and has a number of advantages over GRUB, for example:
@@ -17,7 +18,7 @@ ZFSBootMenu is designed to start Linux installations that have been installed di
 * It can allow you to boot a previous "snapshot" of your Linux installation if something has gone wrong during one of your regular system updates.
 * It provides a full linux system recovery shell with ZFS installed, making it easy to do recovery of a system with a damaged ZFS pool.
 * It's much simpler to install than GRUB when building a Root-on-ZFS Linux system.
-
+</detail>
 ## Great! How can I use it on my machine?
 
 Assuming that your machine supports EFI booting (and most machines made after 2011 do), then there are three things that you need to use ZFSBootMenu:
@@ -1285,3 +1286,4 @@ At this point it's probably a good idea to make another snapshot:
 
     zfs snapshot rpool/debian@after_nvidia
 
+## 5. Exploring ZFSBootMenu
