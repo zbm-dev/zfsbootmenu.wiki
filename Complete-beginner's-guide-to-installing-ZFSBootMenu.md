@@ -1,6 +1,6 @@
 (This page is a work in progress and is currently being edited on 2022-08-30)
 
-This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
+<details open><summary>This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it.</summary> It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/ <details
 
 This guide is based on sections of several pre-existing guides, which you might find it helpful to consult if you encounter any difficulties following this guide with your particular distribution and hardware:
 
@@ -1348,8 +1348,4 @@ At this point it's probably a good idea to make another snapshot:
     zfs snapshot rpool/debian@after_nvidia
 
 </details>    
-</details>
-
-<details open><summary><h2>5. Exploring ZFSBootMenu</h2></summary>
-
 </details>
