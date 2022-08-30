@@ -32,7 +32,7 @@ The steps for setting up those three things on your computer will depend on wher
 
 The exact commands shown in this document are for installing Debian 11, however it should be easy to figure out what the equivalent commands are for other Linux distributions by also referring to other guides on the OpenZFS wiki here: https://openzfs.github.io/openzfs-docs/Getting%20Started/index.html , or on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki .
 
-### How do I know if my computer supports EFI booting?
+## How do I know if my computer supports EFI booting?
 
 The easiest way to check if your computer supports EFI booting is by looking in your BIOS/firmware system settings when your computer first starts and before it has booted. You do this by pressing a key as soon as your computer starts - often the screen will have a startup message telling you what key to press, but sometimes it just displays a logo and you will need to do a web search to find out which key it is - often it's the [delete] key on Dell or Asus machines, the [Enter] and then [F1] key on Lenovo, or the [F10] on HP, and so on.
 Different computers have different system setting menus, so you will have to figure out where the boot settings are and then look for "EFI boot" options, and confirm they are enabled. If there are no EFI settings at all and you have a very old machine, then your computer may not support EFI boot and you will have to consult a different guide on how to set up MBR boot with ZFSBootMenu instead. You can also do a web search for your computer's user manual if you are unsure about the BIOS setting menus or whether EFI boot is supported.
