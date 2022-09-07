@@ -228,6 +228,14 @@ apt install --yes linux-headers-amd64 linux-image-amd64 refind git zfs-initramfs
 echo "REMAKE_INITRD=yes" > /etc/dkms/zfs.conf
 ```
 
+When rEFInd offers to make edits to your ESP partition, check to make sure that it mounted the correct partition.
+
+```bash
+mount | grep /boot
+```
+
+On systems with multiple bootable drives, rEFInd may mount more than one ESP partition when it makes changes. You may have to manually copy the `/boot/efi/EFI/refind` directory to a temporary directory, unmount the unwanted ESP partitions so only the `$TARGET_ESP` partition is mounted, and then move the directory back.
+
 Verify that your ZFS pool passphrase is stored in `/etc/zfs/zroot.key` and that permissions are 000.
 
 ```bash
@@ -322,6 +330,18 @@ cat > /boot/efi/EFI/debian/refind_linux.conf <<EOF
 "Boot default"  "spl.spl_hostid=0x$( hostid ) zbm.prefer=zroot zbm.skip loglevel=4"
 "Boot to menu"  "spl.spl_hostid=0x$( hostid ) zbm.prefer=zroot zbm.show loglevel=4"
 EOF
+```
+
+(Optional) You may need to add rEFInd to your EFI boot order manually.
+
+```bash
+apt install efibootmgr
+
+# List existing boot items
+efibootmgr
+
+# Add refind as a boot item
+efibootmgr -c -d $TARGET_ESP -l "\\EFI\\refind\\refind_x64.efi" -L rEFInd
 ```
 
 Exit the chroot and reboot.
