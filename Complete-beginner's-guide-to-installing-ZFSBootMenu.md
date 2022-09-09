@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-08-30)
+(This page is a work in progress and is currently being edited on 2022-09-09)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
 
@@ -345,7 +345,7 @@ If you want, you can see the named partitions in /dev/disk/by-partlabel
 
 ### 1.2 Install ZFSBootMenu onto the EFI partition(s)
 
-Once you have your EFI System partitions set up, you can install a pre-built ZFSBootManager EFI executable on to them. Launch a web browser from the live environment desktop, and go to [https://github.com/zbm-dev/zfsbootmenu/releases](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use - In most cases this will be the "release vmlinuz x86_64" one, which at the time of writing is "zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI". Click on the link to save the file. 
+Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. Launch a web browser from the live environment desktop, and go to [https://github.com/zbm-dev/zfsbootmenu/releases](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use - In most cases this will be the "release vmlinuz x86_64" one, which at the time of writing is "zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI". Click on the link to save the file. 
 
 Optionally, there are instructions on how to verify the checksum of the downloaded file available at [https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables](https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables) that include instructions for validating the cryptographic signature of the checksum file. However depending on your comfort level with this sort of thing you might not want to bother verifying the download, given that a) this is supposed to be a beginner's tutorial and b) the GPG root of trust is a file on the same Github account that we downloaded the binary EFI image from, so if the EFI image has been compromised, we shouldn't be trusting the GPG key either. 
 
@@ -410,7 +410,7 @@ This test machine has been booted in EFI mode, so instead of an error message, w
     Boot0013* UEFI: SanDisk, Partition 1
     Boot0014  SanDisk
 
-here we can see that we have seven existing boot options, with hexadecimal id numbers 1,8,9,B,12,13, and 14. The "BootCurrent" value of 13 shows that we are currently booted from option Boot0013, which is "UEFI: SanDisk, Partition 1". There are a few entries in that list that we want to keep, namely "Generic Usb Device", "CD/DVD DEvice", and of course the option we are booted into. Everything else on that list is from previous installs of different operating systems, and we should remove them. We remove the first entry using the EFIBootManager "-B" option:
+here we can see that we have seven existing boot options, with hexadecimal id numbers 1,8,9,B,12,13, and 14. The "BootCurrent" value of 13 shows that we are currently booted from option Boot0013, which is "UEFI: SanDisk, Partition 1". There are a few entries in that list that we want to keep, namely "Generic Usb Device", "CD/DVD DEvice", and of course the option we are booted into. Everything else on that list is from previous installs of different operating systems, and we should remove them. We remove the first entry using the efibootmgr "-B" option:
 
     efibootmgr -b 1 -B
 
@@ -1162,7 +1162,7 @@ Another thing with this 2nd password prompt is that, depending on your system, v
 
 Once the machine has finished booting, it will display a login prompt. Log in as the user that you created in 3.2.7 above, or if you set a root password then you can log on as the root user instead. If you forgot to create a user and forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can create the user and set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
-If you had any problems during installation or you are using an NVIDIA graphics card, then you should read section 4 (Troubleshooting) below, otherwise you should now have a working root-on-ZFS Linux environment with ZFSBootManager, congratulations!
+If you had any problems during installation or you are using an NVIDIA graphics card, then you should read section 4 (Troubleshooting) below, otherwise you should now have a working root-on-ZFS Linux environment with ZFSBootMenu, congratulations!
 
 ## 4. Troubleshooting
 
