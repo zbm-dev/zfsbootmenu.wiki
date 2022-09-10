@@ -1,4 +1,4 @@
-(This page is a work in progress and is currently being edited on 2022-09-09)
+(This page is a work in progress and is currently being edited on 2022-09-10)
 
 This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
 
@@ -165,7 +165,7 @@ On the Debian Bullseye Live USB we are using for these examples, the username fo
 #### 0.2.2 Install ZFS and Debootstrap in the live environment
 
 Before we install ZFS, we can optionally edit the live environment's package sources to ensure that we get the latest stable version of ZFS.
-Since we are using Debian 11, we're going to add the "backports" repository so that we can get ZFS 2.1.5. To enable this, edit the file /etc/sources.list to contain only the followng lines
+Since we are using Debian 11, we're going to add the "backports" repository so that we can get ZFS 2.1.5. To enable this, edit the file /etc/apt/sources.list to contain only the followng lines
 
     deb http://deb.debian.org/debian/ bullseye main contrib
     deb http://deb.debian.org/debian/ bullseye-backports main contrib
