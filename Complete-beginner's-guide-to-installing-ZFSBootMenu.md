@@ -1,57 +1,118 @@
-(This page is a work in progress and is currently being edited on 2022-09-10)
+## Notice
 
-This is a beginner's guide to installing ZfsBootMenu onto an EFI-boot capable computer, and setting up a basic Linux install to go with it. It assumes basic knowledge of the Linux command line including editing text files with vim, nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a primer or refresher on ZFS before following this guide, this article should suffice: https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/
+**This guide is still a work in progress and has not received thorough
+review from the official ZFSBootMenu team.**
 
-This guide is based on sections of several pre-existing guides, which you might find it helpful to consult if you encounter any difficulties following this guide with your particular distribution and hardware:
+This is a beginner's guide to installing ZFSBootMenu onto an EFI-boot capable
+computer, and setting up a basic Linux install to go with it. It assumes basic
+knowledge of the Linux command line including editing text files with vim,
+nano, or emacs, as well as a working knowledge of ZFS concepts. If you need a
+primer or refresher on ZFS before following this guide,
+[this article](https://arstechnica.com/information-technology/2020/05/zfs-101-understanding-zfs-storage-and-performance/)
+should suffice.
 
-1. OpenZFS: Debian root-on-ZFS guide, at https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html
-1. ZFSBootMenu wiki: UEFI Booting without an Intermediate Boot Manager, at https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager
-1. ZFSBootMenu wiki: Debian Bullseye installation with ESP on the zpool disk, at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
+This guide is based on sections of several pre-existing guides, which you might
+find it helpful to consult if you encounter any difficulties following this
+guide with your particular distribution and hardware:
+
+1. [OpenZFS: Debian root-on-ZFS guide](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html)
+2. [ZFSBootMenu Wiki: UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
+3. [ZFSBootMenu Wiki: Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
 
 ## What is ZFSBootMenu?
 
-ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot manager is the first software that runs when you start your computer, and it's responsible for finding your Linux installation and starting it. 
+ZFSBootMenu is a _boot manager_ for Linux - just like GRUB, only better. A boot
+manager is the first software that runs when you start your computer, and it's
+responsible for finding your Linux installation and starting it. 
 
-ZFSBootMenu is designed to start Linux installations that have been installed directly on to ZFS, and has a number of advantages over GRUB, for example:
+ZFSBootMenu is designed to start Linux installations that have been installed
+directly on to ZFS, and has a number of advantages over GRUB, for example:
 
-* It can allow you to boot a previous "snapshot" of your Linux installation if something has gone wrong during one of your regular system updates.
-* It provides a full linux system recovery shell with ZFS installed, making it easy to do recovery of a system with a damaged ZFS pool.
-* It's much simpler to install than GRUB when building a Root-on-ZFS Linux system.
+* It can allow you to boot a previous "snapshot" of your Linux installation if
+  something has gone wrong during one of your regular system updates.
+* It provides a full linux system recovery shell with ZFS installed, making it
+  easy to do recovery of a system with a damaged ZFS pool.
+* It's much simpler to install than GRUB when building a Root-on-ZFS Linux
+  system.
 
 ## Great! How can I use it on my machine?
 
-Assuming that your machine supports EFI booting (and most machines made after 2011 do), then there are three things that you need to use ZFSBootMenu:
+Assuming that your machine supports EFI booting (and most machines made after
+2011 do), then there are three things that you need to use ZFSBootMenu:
 
-1. An EFI system partition with ZFSBootMenu on it, and that has been registered with your EFI firmware.
-1. A zpool with a dataset on it to hold your Linux installation.
-1. A Linux installation, located on the dataset in your zpool.
+1. An EFI system partition with ZFSBootMenu on it, and that has been registered
+   with your EFI firmware.
+2. A pool with a filesystem on it to hold your Linux installation.
+3. A Linux installation, located on the filesystem.
 
-If you have those three things, then on startup your computer's EFI firmware will launch ZFSBootMenu. ZFSBootMenu will then scan your disks looking for zpools and for datasets that have Linux installations on them, and will present you with a menu so you can choose which one to start. ZFSBootMenu also gives you a menu of options for inspecting the various zpools and Linux installations on your computer, and you can even enter a full Linux shell with ZFS installed to make any changes or repairs that you need to before booting.
+If you have those three things, then on startup your computer's EFI firmware
+will launch ZFSBootMenu. ZFSBootMenu will then scan your disks looking for
+pools and for datasets that have Linux installations on them, and will present
+you with a menu so you can choose which one to start. ZFSBootMenu also gives
+you a menu of options for inspecting the various pools and Linux installations
+on your computer, and you can even enter a full Linux shell with ZFS installed
+to make any changes or repairs that you need to before booting.
 
-The steps for setting up those three things on your computer will depend on where you are starting from. You might want to do a clean install, wiping your disk(s) and starting from scratch, or you might have an existing Root-on-ZFS installation using GRUB that you want to convert to ZFSBootMenu. We'll cover these two scenarios in the sections below, and hopefully if you have a different scenario you will be able to figure out what you need to do from these examples as well. 
+The steps for setting up those three things on your computer will depend on
+where you are starting from. You might want to do a clean install, wiping your
+disk(s) and starting from scratch, or you might have an existing Root-on-ZFS
+installation using GRUB that you want to convert to ZFSBootMenu. We'll cover
+these two scenarios in the sections below, and hopefully if you have a
+different scenario you will be able to figure out what you need to do from
+these examples as well. 
 
-The exact commands shown in this document are for installing Debian 11, however it should be easy to figure out what the equivalent commands are for other Linux distributions by also referring to other guides on the OpenZFS wiki here: https://openzfs.github.io/openzfs-docs/Getting%20Started/index.html , or on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki .
+The exact commands shown in this document are for installing Debian 11, however
+it should be easy to figure out what the equivalent commands are for other
+Linux distributions by also referring to other guides on the
+[OpenZFS wiki](https://openzfs.github.io/openzfs-docs/Getting%20Started/index.html)
+or the [ZFSBootMenu Wiki](https://github.com/zbm-dev/zfsbootmenu/wiki).
 
 ## How do I know if my computer supports EFI booting?
 
-The easiest way to check if your computer supports EFI booting is by looking in your BIOS/firmware system settings when your computer first starts and before it has booted. You do this by pressing a key as soon as your computer starts - often the screen will have a startup message telling you what key to press, but sometimes it just displays a logo and you will need to do a web search to find out which key it is - often it's the [delete] key on Dell or Asus machines, the [Enter] and then [F1] key on Lenovo, or the [F10] on HP, and so on.
-Different computers have different system setting menus, so you will have to figure out where the boot settings are and then look for "EFI boot" options, and confirm they are enabled. If there are no EFI settings at all and you have a very old machine, then your computer may not support EFI boot and you will have to consult a different guide on how to set up MBR boot with ZFSBootMenu instead. You can also do a web search for your computer's user manual if you are unsure about the BIOS setting menus or whether EFI boot is supported.
+The easiest way to check if your computer supports EFI booting is by looking in
+your BIOS/firmware system settings when your computer first starts and before
+it has booted. You do this by pressing a key as soon as your computer starts -
+often the screen will have a startup message telling you what key to press, but
+sometimes it just displays a logo and you will need to do a web search to find
+out which key it is - often it's the [delete] key on Dell or Asus machines, the
+[Enter] and then [F1] key on Lenovo, or the [F10] on HP, and so on.
+
+Different computers have different system setting menus, so you will have to
+figure out where the boot settings are and then look for "EFI boot" options,
+and confirm they are enabled. If there are no EFI settings at all and you have
+a very old machine, then your computer may not support EFI boot and you will
+have to consult a different guide on how to set up MBR boot with ZFSBootMenu
+instead. You can also do a web search for your computer's user manual if you
+are unsure about the BIOS setting menus or whether EFI boot is supported.
 
 ## 0. Installation environment
 
-In order to set up ZFSBootMenu you need a Linux command line with ZFS installed. If you already have a Root-on-ZFS environment and just want to replace GRUB with ZFSBootMenu, then you can just use a root shell on your existing system, and you can skip ahead to section 1.2 below. If however you want to do a clean install of a Root-on-ZFS Linux system with ZFSBootMenu, then you will need to boot your computer using a "Live USB stick" so that you don't boot off any of the disks in your machine and are therefore free to erase and configure them without interfering with the Linux command line you are using.
+In order to set up ZFSBootMenu you need a Linux command line with ZFS
+installed. If you already have a Root-on-ZFS environment and just want to
+replace GRUB with ZFSBootMenu, then you can just use a root shell on your
+existing system, and you can skip ahead to section 1.2 below. If however you
+want to do a clean install of a Root-on-ZFS Linux system with ZFSBootMenu, then
+you will need to boot your computer using a *live USB drive* so that you don't
+boot off any of the disks in your machine and are therefore free to erase and
+configure them without interfering with the Linux command line you are using.
 
-### 0.1 Creating a live USB stick
+### 0.1 Creating a live USB image
 
-To create a live USB stick, see the instructions on your distribution's website. For this example we are using Debian 11, so we would follow the instructions at https://www.debian.org/CD/live/ , which involve downloading the live usb .iso file via bittorrent.
+To create a live USB image, see the instructions on your distribution's
+website. For this example we are using Debian 11, so we would follow
+[the instructions for fetching a Debian image](https://www.debian.org/CD/live/),
+which involve downloading the live USB image via bittorrent.
 
-Once you have a live USB .iso image for your distribution of choice, you can use another Linux machine to copy it to a USB stick using the dd command. PLEASE NOTE - THIS PROCESS WILL OVERWRITE EVERYTHING ON THE USB STICK THAT YOU USE. MAKE SURE IT DOES NOT CONTAIN DATA THAT YOU WANT TO KEEP.
-
-First, you need to identify the device node for your USB stick. Connect it to your machine, and then look in the /dev/disk/by-id directory:
+Once you have a live USB image for your distribution of choice, you can write
+it to a USB drive. First, you need to identify the device node for your USB
+drive. Connect it to your machine, and then look in the `/dev/disk/by-id`
+directory:
 
     ls -l /dev/disk/by-id
 
-This will display various id-based aliases for the disks on your system. Find the one that looks like it's your USB stick, and note the "sd*" name that it points to.
+This will display various id-based aliases for the disks on your system. Find
+the one that looks like it's your USB drive, and note the `sd*` name that it
+points to.
 
     lrwxrwxrwx 1 root root  9 Jul  5 17:03 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0R12***** -> ../../sda
     lrwxrwxrwx 1 root root 10 Jul  5 17:03 ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0R12*****-part1 -> ../../sda1
@@ -73,40 +134,64 @@ This will display various id-based aliases for the disks on your system. Find th
     lrwxrwxrwx 1 root root 10 Jul  5 17:03 wwn-0x5002538f411*****-part5 -> ../../sda5
     lrwxrwxrwx 1 root root 10 Jul  5 17:03 wwn-0x5002538f411*****-part6 -> ../../sda6
 
-For example, here I can see that the links to my my USB drive are labeled "usb-SanDisk_Cruzer_Blade...", and point to ../../sdc, or in other words, /dev/sdc.
+For example, here I can see that the links to my my USB drive are labeled
+`usb-SanDisk_Cruzer_Blade*`, and point to `../../sdc`, or in other words,
+`/dev/sdc`.
 
-To install the .iso onto your USB stick, we will be using the dd command. BE EXTREMELY CAREFUL WITH THIS COMMAND!! If you enter the wrong parameters, you can easily direct it to overwrite any of the other drives on your system. Make absolutely sure that you have correctly identified the name or your USB stick, and that the of= parameter is pointing to name of your USB stick and not anywhere else.
+To install the image onto your USB drive, we will be using the dd command. 
 
-In this case, assuming that the .iso file has been downloaded to ~/Downloads/debian-live-11.3.0-amd64-kde.iso , the command to copy the .iso onto the USB stick would be:
+In this case, assuming that the image has been downloaded to
+`~/Downloads/debian-live-11.3.0-amd64-kde.iso`, the command to copy the image
+onto the USB drive would be:
 
     sudo dd bs=4M if=~/Downloads/debian-live-11.3.0-amd64-kde.iso of=/dev/sdc conv=fdatasync status=progress
 
 The various parts of the dd command are:
-part             | meaning
------------------|---------------------------------
-sudo             | run the command as the root user
-dd               | the copy command itself
-bs=4M            | copy 4 megabytes at a time
-if=...           | name of .iso file to copy from
-of=...:          | name of USB device to write to
-conf=fdatasync   | make sure data is fully written to the USB stick before finishing
-status=progress  | show progress status while the write is running
 
-Once the command completes, you can remove the USB stick and use it to boot the machine that you want to install ZFSBootMenu on. If the computer doesn't boot from the USB stick, check your BIOS system settings as described above, and make sure that USB booting is enabled and is the first boot option in your BIOS boot menu.
+part              | meaning
+------------------|-------------------------------------------------
+`sudo`            | run the command as the root user
+`dd  `            | the copy command itself
+`bs=4M`           | copy 4 megabytes at a time
+`if=...`          | name of .iso file to copy from
+`of=...`          | name of USB device to write to
+`conf=fdatasync`  | make sure data is fully written before finishing
+`status=progress` | show progress status while the write is running
 
-### 0.2 Configuring the live USB stick
+> NOTE: BE EXTREMELY CAREFUL WITH THIS COMMAND!! If you enter the wrong
+> parameters, you can easily direct it to overwrite any of the other drives on
+> your system. Make sure that you have correctly identified your USB drive and
+> nowhere else.
 
-After we have used the live USB stick to boot the machine that you want to install ZFSBootMenu on, we need to install ZFS in the live environment so that we can create our zpool and datasets. We need to do this from the command line, so we need to open a terminal window. On most distributions this can be done by pressing Ctrl + Alt + t , however if this doesn't work for you, you should be able to locate the terminal program under the applications menu, or by using the distribution's desktop search function.
+Once the command completes, you can remove the USB drive and use it to boot the
+machine that you want to install ZFSBootMenu on. If the computer doesn't boot
+from the USB drive, check your BIOS system settings as described above, and
+make sure that USB booting is enabled and is the first boot option in your BIOS
+boot menu.
 
-Once the termial is open, we need to switch to the root user by running
+### 0.2 Configuring the live USB drive
 
-    sudo su
+After we have used the live USB drive to boot the machine that you want to
+install ZFSBootMenu on, we need to install ZFS in the live environment so that
+we can create our pool and datasets. We need to do this from the command line,
+so open a terminal emulator. You should be able to locate the terminal program
+under the applications menu, or by using the distribution's desktop search
+function.
+
+Once the termial is open, acquire a root shell by typing
+
+    sudo -s
 
 #### 0.2.1 (Optional) Use SSH to connect to the newly booted live environment from another machine
 
-If you don't have a local console for the machine that you are configuring, or if you want to be able to more easily cut and paste information from another machine, it might be helpful to set up the Live USB environment so that you can SSH into it from another machine, and then perform the rest of this installation over that SSH link.
+If you don't have a local console for the machine that you are configuring, or
+if you want to be able to more easily cut and paste information from another
+machine, it might be helpful to set up the live USB environment so that you can
+SSH into it from another machine, and then perform the rest of this
+installation over that SSH link.
 
-To intall an SSH server, we first we need to update the package lists for the Live USB environment:
+To intall an SSH server, we first we need to update the package lists for the
+live USB environment:
 
     apt update
 
@@ -119,7 +204,7 @@ We then need to start it:
 
    systemctl start sshd
 
-and we can check it's listening for connections with lsof -i
+and we can check it's listening for connections with `lsof`:
 
     root@debian:/home/user# lsof -i
     COMMAND    PID        USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
@@ -128,7 +213,8 @@ and we can check it's listening for connections with lsof -i
     sshd      2756        root    3u  IPv4  22629      0t0  TCP *:ssh (LISTEN)
     sshd      2756        root    4u  IPv6  22631      0t0  TCP *:ssh (LISTEN)
 
-Then we can check what dynamic ip address the Live USB environment has been assigned using the "ip a" command:
+Then we can check what dynamic ip address the live USB environment has been
+assigned using the `ip` command:
 
     root@debian:/home/user# ip a
     1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
@@ -157,15 +243,22 @@ Then we can check what dynamic ip address the Live USB environment has been assi
         inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
            valid_lft forever preferred_lft forever
 
-Here we can see that on our test machine, entry number 6 in the interface list has been assigned an inet address of 10.0.0.192 which we can use to connect from another machine via ssh.
+Here we can see that on our test machine, entry number 6 in the interface list
+has been assigned an inet address of `10.0.0.192` which we can use to connect
+from another machine via ssh.
 
-On the Debian Bullseye Live USB we are using for these examples, the username for the ssh connection is "user" and the password is "live". Once you have connected with this username, you then need to run "sudo su" again to switch to the root user in the ssh session.
-
+On the Debian Bullseye live USB we are using for these examples, the username
+for the ssh connection is `user` and the password is `live`. Once you have
+connected with this username, you then need to run `sudo -s` again to switch to
+the root user in the ssh session.
 
 #### 0.2.2 Install ZFS and Debootstrap in the live environment
 
-Before we install ZFS, we can optionally edit the live environment's package sources to ensure that we get the latest stable version of ZFS.
-Since we are using Debian 11, we're going to add the "backports" repository so that we can get ZFS 2.1.5. To enable this, edit the file /etc/apt/sources.list to contain only the followng lines
+Before we install ZFS, we can optionally edit the live environment's package
+sources to ensure that we get the latest stable version of ZFS.
+Since we are using Debian 11, we're going to add the `backports` repository so
+that we can get ZFS 2.1.5. To enable this, edit the file
+`/etc/apt/sources.list` to contain only the followng lines
 
     deb http://deb.debian.org/debian/ bullseye main contrib
     deb http://deb.debian.org/debian/ bullseye-backports main contrib
@@ -174,31 +267,57 @@ Then we need to update package lists:
 
     apt update
 
-If you are using a Live USB that has a Gnome desktop, then you need to prevent automounting of the filesystems we are going to be working on. This command needs to be run from that desktop, and can't be run over ssh (unless you have also set up X11 forwarding, which we won't cover in this guide):
+If you are using a live USB that has a GNOME desktop, then you need to prevent
+automounting of the filesystems we are going to be working on. This command
+needs to be run from that desktop, and can't be run over ssh (unless you have
+also set up X11 forwarding, which we won't cover in this guide):
 
     gsettings set org.gnome.desktop.media-handling automount false
 
-The command should return silently without any error message if run from the Live USB terminal application.    
+The command should return silently without any error message if run from the
+live USB terminal application.    
 
-Now we are ready to install ZFS and the other utilities we are going to need. On Debian, we do this with apt, and use the -t flag to specify the backports repository.
+Now we are ready to install ZFS and the other utilities we are going to need.
+On Debian, we do this with apt, and use the -t flag to specify the backports
+repository.
 
     apt install -t bullseye-backports --yes debootstrap gdisk zfsutils-linux
 
-NOTE: live USB sticks do not save any configuration changes. If at any time you reboot or shut down your computer during this installation process, you will need to re-do this section 0.2 every time once your machine has booted into the live environment. Don't worry if you forget though - you will notice immediately when the commands you need to run are missing!
+> NOTE: live USB drives do not save any configuration changes. If at any time
+> you reboot or shut down your computer during this installation process, you
+> will need to re-do this section 0.2 every time once your machine has booted
+> into the live environment. Don't worry if you forget though - you will notice
+> immediately when the commands you need to run are missing!
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
-Now that we are in a live environment with ZFS and the other tools we need installed, we can start configuring the drives in your machine. If your drives are already correctly configured and you just want to install ZFSBootMenu into your existing EFI partition(s), then you should skip ahead to section 1.2 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a ZFS-on-Root Linux installation, then you need to wipe the disks to remove any existing partitions and then re-partition them, as outlined next in section 1.1. THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO DATA ON THEM THAT YOU WANT TO KEEP!!
+Now that we are in a live environment with ZFS and the other tools we need
+installed, we can start configuring the drives in your machine. If your drives
+are already correctly configured and you just want to install ZFSBootMenu into
+your existing EFI partition(s), then you should skip ahead to section 1.2
+below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a
+ZFS-on-Root Linux installation, then you need to wipe the disks to remove any
+existing partitions and then re-partition them, as outlined next in section
+1.1.
+
+> NOTE: THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO
+> DATA ON THEM THAT YOU WANT TO KEEP!!
 
 ### 1.1 Wiping and re-partitioning drives
 
-The first thing to do is to identify your drives and set up some shorthand names for them that we can use to save on typing. Because we are going to be using ZFS, we want to work with drive IDs and GPT partition labels rather than drive letters like /dev/sda, because IDs and partition labels are consistent across reboots, and when used correctly can make it much easier to identify which physical drive you need to change if there is a problem. 
+The first thing to do is to identify your drives and set up some shorthand
+names for them that we can use to save on typing. Because we are going to be
+using ZFS, we want to work with drive IDs and GPT partition labels rather than
+drive letters like `/dev/sda`, because IDs and partition labels are consistent
+across reboots, and when used correctly can make it much easier to identify
+which physical drive you need to change if there is a problem. 
 
 List the IDs of the drives on your machine:
 
     ls -l /dev/disk/by-id
 
-This will show a list of ID aliases for your drives. Here is some example output from a test machine:
+This will show a list of ID aliases for your drives. Here is some example
+output from a test machine:
 
     root@debian:~$ ls -l /dev/disk/by-id
     total 0
@@ -238,24 +357,32 @@ This will show a list of ID aliases for your drives. Here is some example output
     lrwxrwxrwx 1 root root 10 Jul 11 01:14 wwn-0x5002538f4112d30f-part6 -> ../../sda6
 
 Here we can see:
-1. our install USB stick /dev/sdb,  which is also shown as "usb-SanDisk_Cruzer_Blade...", and that has two partitions on it ("-part1" and "-part2")
-1. a built-in card reader device /dev/sdc, which is also shown as "usb-Generic-_Multi-Card..."
-1. an mdraid array /dev/md127, which is also shown as "md-name-workstation:0" and also shown as "md-uuid-d0211b..."
-1. a SATA SSD /dev/sda which is also shown as "ata-Samsung_SSD_870_EVO_1TB" and also shown as "wwn-0x5002538f4112d30f", and that has six partitions on it already ("-part1" through "-part6")
-1. an NVMe SSD /dev/nvme0n1 which is also shown as "nvme-KINGSTON_SNVS1000GB..." and also shown as "nvme-eui.00000000000000000026b768...", and that also has six partitions on it ("-part1" through "-part6")
+1. our install USB stick `/dev/sdb`,  which is also shown as `usb-SanDisk_Cruzer_Blade...`, and that has two partitions on it (`-part1` and `-part2`)
+2. a built-in card reader device `/dev/sdc`, which is also shown as `usb-Generic-_Multi-Card...`
+3. an mdraid array `/dev/md127`, which is also shown as `md-name-workstation:0` and also shown as `md-uuid-d0211b...`
+4. a SATA SSD `/dev/sda` which is also shown as `ata-Samsung_SSD_870_EVO_1TB` and also shown as `wwn-0x5002538f4112d30f`, and that has six partitions on it already (`-part1` through `-part6`)
+5. an NVMe SSD `/dev/nvme0n1` which is also shown as `nvme-KINGSTON_SNVS1000GB...` and also shown as `nvme-eui.00000000000000000026b768...`, and that also has six partitions on it (`-part1` through `-part6`)
 
-Since most ZFS users want to set up some sort of redundancy for their drives, we're going to set this machine up with the two SSDs in a mirror, and put ZFSBootLoader on both of them, so that the machine will still boot even if one of the drives fails. Before doing this though, we want to create shorthand variables so we can refer to the SSDs with less typing:
+Since most ZFS users want to set up some sort of redundancy for their drives,
+we're going to set this machine up with the two SSDs in a mirror, and put
+ZFSBootLoader on both of them, so that the machine will still boot even if one
+of the drives fails. Before doing this though, we want to create shorthand
+variables so we can refer to the SSDs with less typing:
 
     disk1=/dev/disk/by-id/ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A
     disk2=/dev/disk/by-id/nvme-KINGSTON_SNVS1000GB_50026B76****5366
 
-Here we are using the ID of the whole disk, rather than one of the partition IDs that have "-partN" at the end. We are also using the serial-number based IDs rather than the GUID based "wwn" or "nvme-eui" IDs, since these IDs are easier to map to the physical drive labels when trying to find a particular physical drive inside your computer case.
+Here we are using the ID of the whole disk, rather than one of the partition
+IDs that have `-part*` at the end. We are also using the serial-number based
+IDs rather than the GUID based `wwn` or `nvme-eui` IDs, since these IDs are
+easier to map to the physical drive labels when trying to find a particular
+physical drive inside your computer case.
 
-Now that we have identified the disks we want to use and created shorthand variables for them, we need to remove any existing configuration, ZFS labels, and partitions from them. First, we need to tell the live environment to release any swap partitions on the disk that it might have activated when we booted from our USB stick. On this test mache, the mdraid array was configured for swap, and so the live environment started using it for swap when it booted. We need to stop that:
+Now that we have identified the disks we want to use and created shorthand variables for them, we need to remove any existing configuration, ZFS labels, and partitions from them. First, we need to tell the live environment to release any swap partitions on the disk that it might have activated when we booted from our USB drive. On this test mache, the mdraid array was configured for swap, and so the live environment started using it for swap when it booted. We need to stop that:
 
     swapoff --all
  
-Then we need to get rid of the mdraid array itself - and you will need to do this for any partitions on your disks (or any whole disks) that were previously part of any mdraid arrays. You can check if any mdraid arrays are present by looking in the /proc/mdstat file. On this test machine, it's contents are:
+Then we need to get rid of the mdraid array itself - and you will need to do this for any partitions on your disks (or any whole disks) that were previously part of any mdraid arrays. You can check if any mdraid arrays are present by looking in the `/proc/mdstat` file. On this test machine, it's contents are:
 
     root@debian:/home/user# cat /proc/mdstat
     Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10] 
@@ -264,28 +391,28 @@ Then we need to get rid of the mdraid array itself - and you will need to do thi
           
     unused devices: <none>
 
-Here we can see that /dev/md127 is a raid1 device made out of the partitions /dev/sda2 and /dev/nvme0n1p2. 
+Here we can see that `/dev/md127` is a RAID-1 device made out of the partitions `/dev/sda2` and `/dev/nvme0n1p2`. 
 
-Before trying to remove the mdraid array, we first need to make sure the mdadm tool is installed:
-    
+Before trying to remove the mdraid array, we first need to make sure the `mdadm` tool is installed:
+
     apt install --yes mdadm
 
 Then we can stop the mdraid array:
 
     mdadm --stop /dev/md127
 
-...and is should report the array has stopped:
+and it should report the array has stopped:
 
     mdadm: stopped /dev/md127
 
-You can confirm this with "ls -l /dev/disk/by-id" again if you want to. Now that the array is stopped, we can destroy it on each of the partitions. For convenience we can just use the /dev/sdaX style names from /proc/mdstat:
+You can confirm this with `ls -l /dev/disk/by-id` again if you want to. Now that the array is stopped, we can destroy it on each of the partitions. For convenience we can just use the `/dev/sd*` style names from `/proc/mdstat`:
 
     mdadm --zero-superblock --force /dev/sda2
     mdadm --zero-superblock --force /dev/nvme0n1p2
 
-You can check the result of this in /proc/mdstat again if you want to.
+You can check the result of this in `/proc/mdstat` again if you want to.
 
-Now we have dealt with swap and mdraid, we can use the sgdisk command to wipe the partition tables on the disks:
+Now we have dealt with swap and mdraid, we can use the `sgdisk` command to wipe the partition tables on the disks:
 
     sgdisk --zap-all $disk1
     sgdisk --zap-all $disk2
@@ -297,22 +424,22 @@ This should report that the partitions have been destroyed:
     GPT data structures destroyed! You may now partition the disk using fdisk or other utilities.
     GPT data structures destroyed! You may now partition the disk using fdisk or other utilities.
 
-Now we can create a new EFI partition on each of the disks. We do this with the following sgdisk commands:
+Now we can create a new EFI partition on each of the disks. We do this with the following commands:
 
-    sgdisk -n1:1M:+512M -t1:EF00 -c 1:"EFI-0-SATA" $disk1
-    sgdisk -n1:1M:+512M -t1:EF00 -c 1:"EFI-1-NVMe" $disk2
+    sgdisk -n1:1M:+512M -t1:EF00 -c1:"EFI-0-SATA" $disk1
+    sgdisk -n1:1M:+512M -t1:EF00 -c1:"EFI-1-NVMe" $disk2
 
-The various parts of the sgdisk commands are:
-part             | meaning
------------------|---------------------------------
--n1:1M:+512M     | Create a new partition, with partition number 1, starting at an offset of 1 mebibyte from the start of the drive, and that ends 512 mebibytes after the start of the partition (i.e. size of the partition is 512 mebibytes)
--t1:EF00         | Set the GPT partition type of partition 1 to "EFI System Partition" (EF00 is the sgdisk code for this type)
--c1:"name"       | Change the Partition Name of partition 1
-$diskX           | The disk to perform the operations on. 
+The various parts of the commands are:
+part               | meaning
+-------------------|---------------------------------
+`-n1:1M:+512M`     | Create a new partition, with partition number 1, starting at an offset of 1 mebibyte from the start of the drive, and that ends 512 mebibytes after the start of the partition (i.e. size of the partition is 512 mebibytes)
+`-t1:EF00`         | Set the GPT partition type of partition 1 to "EFI System Partition" (EF00 is the sgdisk code for this type)
+`-c1:"<name>"`       | Change the Partition Name of partition 1
+`$diskX`           | The disk to perform the operations on. 
 
-The names used here are chosen to make it easy to understand the purpose of the partition, and also to identify the physical drive the partition is on. These are EFI System Partitions, so the names start with EFI-0 and EFI-1 respectively. The last part of the name, SATA or NVMe, is intended to make it easy to find the physical drive that the partition is on. When looking inside the computer case, the most obvious difference between the two drives is that one is a 2.5" SATA drive and the other is an M.2 NVMe drive on a PCIe adapter card. If both drives were of the same type, it would make more sense to use another obvious feature like the brand name on the label (here Kingston or Samsung), or if the drives were the same make and model, you could use the last 4 digits of the serial number instead (124A or 5366 for these two drives).
+The names used here are chosen to make it easy to understand the purpose of the partition, and also to identify the physical drive the partition is on. These are EFI System Partitions, so the names start with `EFI-0` and `EFI-1`, respectively. The last part of the name, `SATA` or `NVMe`, is intended to make it easy to find the physical drive that the partition is on. When looking inside the computer case, the most obvious difference between the two drives is that one is a 2.5-inch SATA drive and the other is an M.2 NVMe drive on a PCIe adapter card. If both drives were of the same type, it would make more sense to use another obvious feature like the brand name on the label (here Kingston or Samsung), or if the drives were the same make and model, you could use the last 4 digits of the serial number instead (124A or 5366 for these two drives).
 
-The sgdisk commands give some warnings about the empty partition table that we were left with after the "sgdisk --zap-all command, but these can be ignored:
+The sgdisk commands give some warnings about the empty partition table that we were left with after the `sgdisk --zap-all` command, but these can be ignored:
 
     Warning: Partition table header claims that the size of partition table
     entries is 0 bytes, but this program  supports only 128-byte entries.
@@ -334,35 +461,34 @@ The sgdisk commands give some warnings about the empty partition table that we w
     Setting name!
     partNum is 0
     The operation has completed successfully.
-    
-If you want, you can see the named partitions in /dev/disk/by-partlabel
-    
+
+If you want, you can see the named partitions in `/dev/disk/by-partlabel`:
+
     root@debian:/home/user# ls -l /dev/disk/by-partlabel
     total 0
     lrwxrwxrwx 1 root root 10 Jul 12 04:41 EFI-0-SATA -> ../../sda1
     lrwxrwxrwx 1 root root 15 Jul 12 04:37 EFI-1-NVMe -> ../../nvme0n1p1
 
-
 ### 1.2 Install ZFSBootMenu onto the EFI partition(s)
 
-Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. Launch a web browser from the live environment desktop, and go to [https://github.com/zbm-dev/zfsbootmenu/releases](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use - In most cases this will be the "release vmlinuz x86_64" one, which at the time of writing is "zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI". Click on the link to save the file. 
+Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. Launch a web browser from the live environment desktop, and go to the [ZFSBootMenu release page](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use. In most cases, this will be the "release vmlinuz x86_64" one, which at the time of writing is `zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI`. Click on the link to save the file. 
 
-Optionally, there are instructions on how to verify the checksum of the downloaded file available at [https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables](https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables) that include instructions for validating the cryptographic signature of the checksum file. However depending on your comfort level with this sort of thing you might not want to bother verifying the download, given that a) this is supposed to be a beginner's tutorial and b) the GPG root of trust is a file on the same Github account that we downloaded the binary EFI image from, so if the EFI image has been compromised, we shouldn't be trusting the GPG key either. 
+Optionally, there are instructions on [how to verify the checksum of the downloaded file](https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables). 
 
-Now we need to create FAT32 filesystems on the EFI partitions that we created above. To do this we need the mkdosfs command which in the case of Debian 11 is already on the live USB, but if you are using a different live environment you may need to install it - the package you will need is probably called something like "dosfstools". The commands for our test machine are:
+Now we need to create FAT32 filesystems on the EFI partitions that we created above. To do this we need the `mkdosfs` command which, in the case of Debian 11, is already on the live USB; if you are using a different live environment, you may need to install it. The package you will need is probably called something like `dosfstools`. The commands for our test machine are:
 
-    mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-0-SATA        
-    mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-1-NVMe       
-    
-The various parts of the mkdosfs commands are:
-part                            | meaning
---------------------------------|---------------------------------
--F 32                           | Create a 32-bit File Allocation Table filesystem
--s 1                            | Use 1 sector per cluster
--n EFI                          | Set the volume name of the filesystem to "EFI"
-/dev/disk/by-partlabel/EFI-...  | The partition to create the new filesystem on
+    mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-0-SATA
+    mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-1-NVMe
 
-The mkdosfs commands should report that the filesystem creation was successful:
+The various parts of the commands are:
+part                             | meaning
+---------------------------------|---------------------------------
+`-F 32`                          | Use a 32-bit FAT
+`-s 1`                           | Use 1 sector per cluster
+`-n EFI`                         | Set the volume name of the filesystem to "EFI"
+`/dev/disk/by-partlabel/EFI-...` | The partition that will receive the filesystem
+
+The `mkdosfs` commands should report that the filesystem creation was successful:
 
     mkfs.fat 4.2 (2021-01-31)
     mkfs.fat 4.2 (2021-01-31)    
@@ -382,11 +508,11 @@ Then we can copy the EFI executable we downloaded onto the EFI filesystems:
 
 ### 1.3 Registering the ZFSBootLoader EFI executable with the computers firmware
 
-Now that we have our EFI partitions with ZFSBootLoader, we need to register them with the computer's firmware. To do this we need to install the efibootmgr utility. On Debian 11 the command to do this is:
+Now that we have our EFI partitions with ZFSBootLoader, we need to register them with the computer's firmware. To do this we need to install the `efibootmgr` utility. On Debian 11 the command to do this is:
 
     apt install efibootmgr
 
-Before we register any new EFI boot options with the computer's firmware, we should check to see what old options are already registered and remove any that we don't need. Running efibootmgr with no arguments will show a list of already configured EFI boot options and the order in which the computer will try them at startup:
+Before we register any new EFI boot options with the computer's firmware, we should check to see what old options are already registered and remove any that we don't need. Running `efibootmgr` with no arguments will show a list of already configured EFI boot options and the order in which the computer will try them at startup:
 
     efibootmgr
 
@@ -394,7 +520,7 @@ At this point, you might see an error if the computer has been booted in Legacy 
 
     EFI variables are not supported on this system.
 
-If this is the case, you will need to restart your computer and change the boot settings in BIOS. You do this by pressing a key as soon as your computer starts - often the screen will have a startup message telling you what key to press, but sometimes it just displays a logo and you will need to do a web search to find out which key it is - often it's the [delete] key on Dell or Asus machines, the [Enter] and then [F1] key on Lenovo, or the [F10] on HP, and so on. Different computers have different BIOS system setting menus, so you will have to figure out where the boot settings are and then look for "EFI boot" options, and confirm they are enabled. If there are no EFI settings at all and you have a very old machine, then your computer may not support EFI boot and you will have to consult a different guide on how to set up MBR boot with ZFSBootMenu instead. You can also do a web search for your computer's user manual if you are unsure about the BIOS setting menus or whether EFI boot is supported.
+If this is the case, you will need to restart your computer and change the boot settings in BIOS. You do this by pressing a key as soon as your computer starts - often the screen will have a startup message telling you what key to press, but sometimes it just displays a logo and you will need to do a web search to find out which key it is - often it's the `[delete]` key on Dell or Asus machines, the `[Enter]` and then `[F1]` key on Lenovo, or the `[F10]` on HP, and so on. Different computers have different BIOS system setting menus, so you will have to figure out where the boot settings are and then look for EFI boot options, and confirm they are enabled. If there are no EFI settings at all and you have a very old machine, then your computer may not support EFI boot and you will have to consult a different guide on how to set up MBR boot with ZFSBootMenu instead. You can also do a web search for your computer's user manual if you are unsure about the BIOS setting menus or whether EFI boot is supported.
 
 This test machine has been booted in EFI mode, so instead of an error message, we see the list of existing boot options:
 
@@ -410,15 +536,15 @@ This test machine has been booted in EFI mode, so instead of an error message, w
     Boot0013* UEFI: SanDisk, Partition 1
     Boot0014  SanDisk
 
-here we can see that we have seven existing boot options, with hexadecimal id numbers 1,8,9,B,12,13, and 14. The "BootCurrent" value of 13 shows that we are currently booted from option Boot0013, which is "UEFI: SanDisk, Partition 1". There are a few entries in that list that we want to keep, namely "Generic Usb Device", "CD/DVD DEvice", and of course the option we are booted into. Everything else on that list is from previous installs of different operating systems, and we should remove them. We remove the first entry using the efibootmgr "-B" option:
+here we can see that we have seven existing boot options. The `BootCurrent value of 13 shows that we are currently booted from option `Boot0013`, which is `UEFI: SanDisk, Partition 1`. There are a few entries in that list that we want to keep, namely `Generic Usb Device`, `CD/DVD Device`, and of course the option we are booted into. Everything else on that list is from previous installs of different operating systems, and we should remove them. We remove the first entry using the `-B` option:
 
     efibootmgr -b 1 -B
 
 The  parts of the efibootmgr command are:
-part                            | meaning
---------------------------------|---------------------------------
--b 1                            | apply the change to boot option #1
--B                              | the change to apply is to remove the boot option (I don't know why this isn't -R, but anyway...)
+part   | meaning
+-------|---------------------------------
+`-b 1` | apply the change to boot option #1
+`-B`   | the change to apply is to remove the boot option
 
 This will remove the first boot option and re-display the list:
 
@@ -449,11 +575,11 @@ And we will then be left with just the 3 existing options we want to preserve:
     Boot0009  CD/DVD Device
     Boot0013* UEFI: SanDisk, Partition 1
 
-Now we can add our new EFI partitions. We are going to identify them to the efibootmgr command using their current /dev/sd* and /dev/nvme* names, so let's look at the partlabel list to refresh our memory:
+Now we can add our new EFI partitions. We are going to identify them to the efibootmgr command using their current `/dev/sd*` and `/dev/nvme*` names, so let's look at the `partlabel` list to refresh our memory:
 
     ls -l /dev/disk/by-partlabel
 
-We can see that the two drives we need are /dev/sda and /dev/nvme0n1, and the the EFI partition is p1 on both of them:
+We can see that the two drives we need are `/dev/sda` and `/dev/nvme0n1`, and the the EFI partition is p1 on both of them:
 
     lrwxrwxrwx 1 root root 10 Jul 17 21:24 EFI-0-SATA -> ../../sda1
     lrwxrwxrwx 1 root root 15 Jul 17 21:24 EFI-1-NVMe -> ../../nvme0n1p1
@@ -465,15 +591,15 @@ Therefore the commands to register our partitons with the computer's firmware ar
 
 
 The  parts of these efibootmgr commands are:
-part                            | meaning
---------------------------------|---------------------------------
--c                              | create a new boot option
--d [device]                     | the new boot option should refer to a partition on the named device
--p 1                            | the new boot option should refer to the first partition on the device
--L "option name"                | the boot option should be displayed with this name in the BIOS boot menu and the efibootmgr list
--l [dos path to EFI executable] | the firmware should look for the EFI bootloader exectuable under this dos path on the named device and partition ("\\\\" because we are running this command in bash and backslash characters need to be escaped)
+part                              | meaning
+----------------------------------|---------------------------------
+`-c`                              | create a new boot option
+`-d [device]`                     | the new boot option should refer to a partition on the named device
+`-p 1`                            | the new boot option should refer to the first partition on the device
+`-L option name`                  | the boot option should be displayed with this name in the BIOS boot menu and the efibootmgr list
+`-l [dos path to EFI executable]` | the firmware should look for the EFI bootloader exectuable under this dos path on the named device and partition (`\\` because we are running this command in bash and backslash characters need to be escaped)
 
-On our test machine, we can see that the new boot options have been created with ids 0 and 1, and that the BootOrder lists them as the first two options that the firmware will try to boot from on startup:
+On our test machine, we can see that the new boot options have been created with ids 0 and 1, and that the `BootOrder` lists them as the first two options that the firmware will try to boot from on startup:
 
     BootCurrent: 0013
     Timeout: 1 seconds
@@ -484,16 +610,7 @@ On our test machine, we can see that the new boot options have been created with
     Boot0009  CD/DVD Device
     Boot0013* UEFI: SanDisk, Partition 1
 
-This is not a good idea. If at some future point we want to boot from a live USB (option Boot0008) again or from a DVD (option Boot0009), then just inserting the USB of DVD would not be enough, since these options are at the end of the BootOrder list and the computer would boot to one of our new options before getting to them. To fix this, we can change the BootOrder so that the computer will try the ZFSBootMenu EFI partitions only after trying removable media. The efibootmgr command for this is:
-
-    efibootmgr -o 8,13,9,0,1
-
-The  parts of the efibootmgr command are:
-part                            | meaning
---------------------------------|---------------------------------
--o id,id,id,id...               | Change the BootOrder to be the provided string of comma separated ids, in the order provided.
-
-This corrects the BootOrder:
+This is not a good idea. If at some future point we want to boot from a live USB (`Boot0008`) again or from a DVD (`Boot0009`), then just inserting the USB of DVD would not be enough, since these options are at the end of the BootOrder list and the computer would boot to one of our new options before getting to them. To fix this, we can change the BootOrder so that the computer will try the ZFSBootMenu EFI partitions only after trying removable media. To reorder boot options, use the `-o` flag for `efibootmgr`:
 
     root@debian:/home/user# efibootmgr -o 8,13,9,0,1
     BootCurrent: 0013
@@ -507,36 +624,61 @@ This corrects the BootOrder:
 
 ### 1.4 Next steps
 
-If you are installing ZFSBootMenu to replace another bootloader such as GRUB on a machine that has an existing Root-on-ZFS environment, then the process is now complete. You should be able to reboot the machine and it should display the ZFSBootMenu, allowing you to select a ZFS environment or snapshot to boot into.
+If you are installing ZFSBootMenu to replace another bootloader such as GRUB on
+a machine that has an existing Root-on-ZFS environment, then the process is now
+complete. You should be able to reboot the machine and it should display the
+ZFSBootMenu, allowing you to select a ZFS environment or snapshot to boot into.
 
-If however you are perforing a clean install on a new machine, continue with sections 2 and 3 below.
+If however you are perforing a clean install on a new machine, continue with
+sections 2 and 3 below.
 
-## 2. Creating a ZPool and Datasets for Root-on-ZFS installation.
+## 2. Creating a Pool and Datasets for Root-on-ZFS installation.
 
-When ZFSBootMenu starts, it will find any ZFS datasets with a mountpoint of / that also contain a Linux installation, and will present you with a menu to select between them. For this to work on a new machine, you of course need to create a ZFS dataset (which is described in this section 2) and then install a Linux environment onto it (which is described in section 3 below).
+When ZFSBootMenu starts, it will find any ZFS datasets with a mountpoint of `/`
+that also contain a Linux installation, and will present you with a menu to
+select between them. For this to work on a new machine, you of course need to
+create a ZFS dataset (which is described in this section 2) and then install a
+Linux environment onto it (which is described in section 3 below).
 
+### 2.1 Creating a Pool
 
+The pool for your root dataset can be as simple or as complex as you like.
+Presumably anyone reading this guide is doing so because they are already
+familiar with ZFS and would now like to "ZFS all the things" by putting their
+root filesystem on ZFS and using ZFSBootMenu to take full advantage of it
+capabilites for snapshots, rollbacks, and clones. This means that you may
+already have a clear vision for how you would like to partition your various
+storage devices and arrange them into VDEVs and allocate cache, log, and
+special devices. This section of the guide shows how to set up a single-mirror
+pool while leaving some space for swap, but don't be restricted by this - if
+you know what you would like your pool to look like on your particular
+hardware, then go for it - and you can probably just skip this section
+alltogether and go to section 2.2 below for a discussion of filesystem and
+dataset layout for Root-on-ZFS with ZFSBootMenu.
 
-### 2.1 Creating a ZPool
+This test machine has 32 GiB of RAM, and we would therefore like to reserve 64
+GiB (i.e. 65536 MiB) of each disk for use as mirrored swap. We would also like
+to follow the ZFS convention of leaving another 8 MiB free at the end of each
+disk to allow for any size difference when replacing a failed drive with an
+obstentiably "same sized" one that turns out not to be quite exactly the same
+size after all. Apart from these 65544 MiB and the 512 MiB we used for the EFI
+partitions, we would like to use the entire rest of each disk for our pool.
 
-The ZPool for your root dataset can be as simple or as complex as you like. Presumably anyone reading this guide is doing so because they are already familiar with ZFS and would now like to "ZFS all the things" by putting their root filesystem on ZFS and using ZFSBootMenu to take full advantage of it capabilites for snapshots, rollbacks, and clones. This means that you may already have a clear vision for how you would like to partition your various storage devices and arrange them into VDEVs and allocate cache, log, and special devices. This section of the guide shows how to set up a single-mirror pool while leaving some space for swap, but don't be restricted by this - if you know what you would like your ZPool to look like on your particular hardware, then go for it - and you can probably just skip this section alltogether and go to section 2.2 below for a discussion of filesystem and dataset layout for Root-on-ZFS with ZFSBootMenu.
-
-This test machine has 32 GiB of RAM, and we would therefore like to reserve 64 GiB (i.e. 65536 MiB) of each disk for use as mirrored swap. We would also like to follow the ZFS convention of leaving another 8 MiB free at the end of each disk to allow for any size difference when replacing a failed drive with an obstentiably "same sized" one that turns out not to be quite exactly the same size after all. Apart from these 65544 MiB and the 512 MiB we used for the EFI partitions, we would like to use the entire rest of each disk for our ZPool.
-
-The sgdisk commands to create the partitions for the ZPool are:
+The `sgdisk` commands to create the partitions for the pool are:
 
     sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-0-SATA" $disk1
     sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
 
-The various parts of the sgdisk commands are:
-part             | meaning
------------------|---------------------------------
--n2:0:-65544M    | Create a new partition, with partition number 2, starting immediately after the end of the last partition that is already on the drive, and that ends 65544 mebibytes before the end of the drive (i.e. use all the remaining free space except for 65544 MiB)
--t2:BF00         | Set the GPT partition type of partition 2 to "Solaris Root" (ZFS was originally for Solaris, and there is no linux specific code for ZFS partitions. BF00 is the sgdisk code for this type)
--c2:"name"       | Change the Partition Name of partition 2
-$diskX           | The disk to perform the operations on. 
+The various parts of the `sgdisk` commands are:
+part               | meaning
+-------------------|---------------------------------
+`-n2:0:-65544M`    | Create a new partition, with partition number 2, starting immediately after the end of the last partition that is already on the drive, and that ends 65544 mebibytes before the end of the drive (i.e. use all the remaining free space except for 65544 MiB)
+`-t2:BF00`         | Set the GPT partition type of partition 2 to "Solaris Root" (ZFS was originally for Solaris, and there is no linux specific code for ZFS partitions. BF00 is the sgdisk code for this type)
+`-c2:"<name>"`     | Change the Partition Name of partition 2
+`$diskX`           | The disk to perform the operations on. 
 
-This time we are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
+This time we are not operating on an empty partition table, so `sgdisk` should
+complete the operations without any warnings:
 
     Setting name!
     partNum is 1
@@ -545,7 +687,7 @@ This time we are not operating on an empty partition table, so sgdisk should com
     partNum is 1
     The operation has completed successfully.
 
-Once again you can check the result in /dev/disk/by-partlabel if you want:
+Once again you can check the result in `/dev/disk/by-partlabel` if you want:
 
     root@debian:/home/user# ls -l /dev/disk/by-partlabel/
     total 0
@@ -554,125 +696,157 @@ Once again you can check the result in /dev/disk/by-partlabel if you want:
     lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
     lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
 
-Now we can create the zpool on the new partitions:
+Now we can create the pool on the new partitions:
 
-    zpool create \
-        -o ashift=12 \
-        -o autotrim=on \
-        -O encryption=on -O keylocation=prompt -O keyformat=passphrase \
-        -O acltype=posixacl -O xattr=sa -O dnodesize=auto \
-        -O compression=zstd \
-        -O normalization=formD \
-        -O atime=off \
-        -O canmount=off -O mountpoint=/ -R /mnt \
+    zpool create -o ashift=12 -o autotrim=on -O encryption=on \
+        -O keylocation=prompt -O keyformat=passphrase \
+        -O acltype=posixacl -O xattr=sa \
+        -O compression=lz4 -m none -R /mnt \
         rpool \
             mirror \
                 /dev/disk/by-partlabel/Root-0-SATA \
                 /dev/disk/by-partlabel/Root-1-NVMe
 
-The various parts of this zpool command are:
-part                               | meaning
------------------------------------|---------------------------------
-create                             | Create a new zpool
--o ashift=12                       | Set the block size the pool will use to be 4KiB. This is the best value for almost all modern drives. Older SSDs may perform better with ashift=13, but that is not the case with newer ones that are better optimized for 4K operations. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
--o autotrim=on                     | The pool should regularly issue automatic "Trim" commands to it's SSDs. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
--O encryption=on                   | By default, datasets on this pool should have ZFS native encryption enabled. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.               
--O keylocation=prompt              | By default, datasets in this pool that have ZFS native encryption enabled should obtain their encryption/decryption key by prompting the user to type in the encryption key. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O keyformat=passphrase            | By default, datasets in this pool that have ZFS native encryption enabled will treat their encryption key as a passphrase. This means that it must be between 8 and 512 bytes long and will be processed through PBKDF2 before being used to encrypt or decrypt data. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O acltype=posixacl                | By default, datasets in this pool should use Linux POSIX ACLs. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O xattr=sa                        | By default, datasets in this pool should use System attribute based extended attributes. This is the most performant way to handle extended attributes on files in a ZFS filessytem. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O dnodesize=auto                  | By default, datasets in this pool should allow ZFS to automatically determine the best size for dnodes in the dataset. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O compression=zstd                | By default, datasets in this pool should use zstd compression. Consider changing this to compression=lz4 if you think most of your datasets will mostly have uncompressable data such as video or audio files, since lz4 is much quicker to give up trying to compress uncompressible files. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O normalization=formD             | By default, datasets in this pool should only accept UTF-8 characters in file names, and should normalise filenames using the UTF formD method when comparing filenames. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O atime=off                       | By default, datasets in this pool should not record the last access time of each file every time it is read. This prevents the drives from having to make a write operation to update the file's atime whenever a read operation is performed, thus reducing the amount of I/O. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O canmount=off                    | By default, datasets in this pool should not be able to be mounted, and should not be mounted by "zfs mount -a". Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--O mountpoint=/                    | By default, datasets in this pool should be created with a mountpoint of /. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
--R /mnt                            | The new zpool should be created with a temporary altroot of /mnt, and without a zfs cachefile (so the altroot is no remembered by zfs next time the pool is imported).
-rpool                              | The name of the new zpool should be "rpool", and the parts that follow are the definition of the VDEVs in the pool.
-mirror                             | The first (and in this case only) VDEV in the pool is a mirror VDEV, and the parts that follow this keyword are the names of the block devices that should make up this mirror VDEV.
-/dev/disk/by-partlabel/Root-0-SATA | The first block device in this Mirror VDEV should be this partition that we created earlier.
-/dev/disk/by-partlabel/Root-1-NVMe | The second block device in this Mirror VDEV should be this other partition that we created earlier.
+The various parts of this pool command are:
+part                                 | meaning
+-------------------------------------|---------------------------------
+`create`                             | Create a new pool
+`-o ashift=12`                       | Set the block size the pool will use to be 4KiB. This is the best value for almost all modern drives. Older SSDs may perform better with ashift=13, but that is not the case with newer ones that are better optimized for 4K operations. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
+`-o autotrim=on`                     | The pool should regularly issue automatic "Trim" commands to it's SSDs. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
+`-O encryption=on`                   | By default, datasets on this pool should have ZFS native encryption enabled. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.               
+`-O keylocation=prompt`              | By default, datasets in this pool that have ZFS native encryption enabled should obtain their encryption/decryption key by prompting the user to type in the encryption key. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O keyformat=passphrase`            | By default, datasets in this pool that have ZFS native encryption enabled will treat their encryption key as a passphrase. This means that it must be between 8 and 512 bytes long and will be processed through PBKDF2 before being used to encrypt or decrypt data. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O acltype=posixacl`                | By default, datasets in this pool should use Linux POSIX ACLs. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O xattr=sa`                        | By default, datasets in this pool should use System attribute based extended attributes. This is the most performant way to handle extended attributes on files in a ZFS filessytem. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O compression=lz4`                 | By default, datasets in this pool should use lz4 compression. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O relatime=on`                     | By default, datasets in this pool should only record access time if it is newer than the most recent modification time or more than 24 hours after the last access. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-m none`                            | Assign no default mountpoint for the root filesystem. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-R /mnt`                            | The new zpool should be created with a temporary altroot of /mnt, and without a zfs cachefile.
+`rpool`                              | The name of the new zpool should be `rpool`, and the parts that follow are the definition of the VDEVs in the pool.
+`mirror`                             | The first (and in this case only) VDEV in the pool is a mirror VDEV, and the parts that follow this keyword are the names of the block devices that should make up this mirror VDEV.
+`/dev/disk/by-partlabel/Root-0-SATA` | The first block device in this Mirror VDEV should be this partition that we created earlier.
+`/dev/disk/by-partlabel/Root-1-NVMe` | The second block device in this Mirror VDEV should be this other partition that we created earlier.
 
 
-We give the pool a mountpoint of / , but use -R option to set a temporary altroot so that it does not overlay our current root filesystem with a new empty filesystem when the pool is created. If you run this zpool create command and suddenly find that none of your shell commands work any more, it's probably because you left out the -R option, and you will therefore need to reboot and reinstall ZFS in the live USB environment and create your diskname variables again, and then "zpool import" your new pool, remembering to use the -R option this time! You can then continue from this point, as all of the partitioning you did above will have been persisted to your drives.
+If you run the `zpool create` command and suddenly find that none of your shell
+commands work any more, it's probably because you left out the `-R` option, and
+you will therefore need to reboot and reinstall ZFS in the live USB environment
+and create your diskname variables again, and then `zpool import` your new
+pool, remembering to use the `-R` option this time! You can then continue from
+this point, as all of the partitioning you did above will have been persisted
+to your drives.
 
-Note: Since the live USB environment does not preserve any changes across reboots, if you do reboot you will then have to re-import your zpool with "zpool import -f -R /mnt rpool" before continuing with this guide.
+> Because the live USB environment does not preserve any changes across
+> reboots, if you do reboot you will then have to re-import your zpool with
+> `zpool import -f -R /mnt -N rpool` before continuing with this guide. The
+> `-N` option prevents filesystems from automatically mounting, while the `-f`
+> option will override any "in use" checks and import the pool even if it was
+> not cleanly exported.
 
-Running the zpool create with the options above, we receive prompts for a password to encrypt the pool's root dataset, and for a password confirmation:
+Pool creation will prompt for a password to encrypt the pool's root dataset:
 
     Enter new passphrase:
     Re-enter new passphrase:
-    root@debian:/home/user# 
 
-zpool list now shows our new pool:
+`zpool list` now shows our new pool:
 
     root@debian:/home/user# zpool list
     NAME    SIZE  ALLOC   FREE  CKPOINT  EXPANDSZ   FRAG    CAP  DEDUP    HEALTH  ALTROOT
     rpool   864G   564K   864G        -         -     0%     0%  1.00x    ONLINE  /mnt
 
-
 ### 2.2 Creating datasets
 
-The main benefit of ZFSBootMenu is the ability to boot into previous or alternative versions of your linux installation. ZFSBootMenu does this by selecting a particular dataset or snapshot to mount at / and boot from. Because of this, it's important that all the different directories that together make up a Linux installation are all stored on the same dataset or snapshot, so that it is not possible to create a situation where different parts of the Linux installation have been read from from different snapshots or datasets, and are incompatible. 
+The main benefit of ZFSBootMenu is the ability to boot into previous or
+alternative versions of your linux installation. ZFSBootMenu does this by
+selecting a particular dataset or snapshot to mount at `/` and boot from.
+Because of this, it's important that all the different directories that
+together make up a Linux installation are all stored on the same dataset or
+snapshot, so that it is not possible to create a situation where different
+parts of the Linux installation have been read from from different snapshots or
+datasets, and are incompatible. 
 
-For similar reasons, there are some things that should not change regardless of which snapshot or dataset you boot from, such as the system logs and your home directory. These should be on separate datasets, so that even if you have to "roll back" to an earlier version of your Linux installation, you do not lose any data.
+For similar reasons, there are some things that should not change regardless of
+which snapshot or dataset you boot from, such as the system logs and your home
+directory. These should be on separate datasets, so that even if you have to
+"roll back" to an earlier version of your Linux installation, you do not lose
+any data.
 
 For this test machine, the datasets we are going to create are:
 
-dataset           | mountpoint    | canmount         |  purpose
-------------------|---------------|------------------|-----------------------------------
-rpool             | /             | off              | This dataset was implicitly created when we created the pool. It cannot be mounted and we don't store anything directly in it, however it serves as an encryption root, allowing us to unlock all our datasets at boot time. It's also useful as a recursive replication target.
-rpool/debian      | /             | noauto           | This is our "Linux installation". It's set to canmount=noauto in case we want to have other linux installations on the same pool, and allow ZFSBootMenu to select between them.
-rpool/home        | /home         | on               | User home directories. Having these in a separate dataset means that we can switch between different Linux environments or roll back to a previous version of an environment without losing any of our user data.
-rpool/home/root   | /root         | on               | Home directory for root user. Mounted at /root but exists as a dataset under rpool/home so that it can be managed / backed up / replicated along with other home directories.
-rpool/var         | /var          | off              | Dataset that holds directories with variable data, such as logs, mail, print jobs etc. It cannot be mounted directly and we don't store anything directly in it, however it allows us to manage all of it's subdirectories together in terms of setting ZFS properties, replication, etc. 
-rpool/var/lib     | /var/lib      | off              | Dataset that holds directories with application state information. It cannot be mounted directly and we don't store anything directly in it, however it allows us to manage all of it's subdirectories together in terms of setting ZFS properties, replication, etc. 
-rpool/var/cache   | /var/cache    | on               | Dataset that holds directories with cache data, allowing them to be managed separately from other parts of /var
-rpool/var/log     | /var/log      | on               | Dataset that holds directories with log data, allowing them to be managed separately from other parts of /var
-rpool/var/mail    | /var/mail     | on               | Dataset that holds directories with mail data, allowing them to be managed separately from other parts of /var
-rpool/var/spool   | /var/spool    | on               | Dataset that holds directories with printer and other spool data, allowing them to be managed separately from other parts of /var
-rpool/var/tmp     | /var/tmp      | on               | Dataset that holds directories with temporary application data, allowing them to be managed separately from other parts of /var
+dataset           | mountpoint   | canmount |  purpose
+------------------|--------------|----------|-----------------------------------
+`rpool/debian`    | `/`          | `noauto` | This is our "Linux installation". It's set to canmount=noauto in case we want to have other linux installations on the same pool, and allow ZFSBootMenu to select between them. The distribution initramfs will directly mount the right root filesystem without relying on ZFS auto-mount mechanisms.
+`rpool/home`      | `/home`      | `on`     | User home directories. Having these in a separate dataset means that we can switch between different Linux environments or roll back to a previous version of an environment without losing any of our user data.
+`rpool/home/root` | `/root`      | `on`     | Home directory for root user. Mounted at `/root` but exists as a dataset under `rpool/home` so that it can be managed, backed up, or replicated along with other home directories.
+`rpool/var`       | `/var`       | `off`    | Dataset that holds directories with variable data, such as logs, mail, print jobs etc. It will not be mounted directly and we don't store anything directly in it, however it allows us to manage all of it's subdirectories together in terms of setting ZFS properties, replication, etc. 
+`rpool/var/cache` | `/var/cache` | `on`     | Dataset that holds directories with cache data, allowing them to be managed separately from other parts of `/var`
+`rpool/var/log`   | `/var/log`   | `on`     | Dataset that holds directories with log data, allowing them to be managed separately from other parts of `/var`
+`rpool/var/mail`  | `/var/mail`  | `on`     | Dataset that holds directories with mail data, allowing them to be managed separately from other parts of `/var`
+`rpool/var/spool` | `/var/spool` | `on`     | Dataset that holds directories with printer and other spool data, allowing them to be managed separately from other parts of `/var`
+`rpool/var/tmp`   | `/var/tmp`   | `on`     | Dataset that holds directories with temporary application data, allowing them to be managed separately from other parts of `/var`
 
 The commands to create these datasets are:
 
-    zfs create -o mountpoint=/ -o canmount=off  rpool/debian
-    zfs create                                  rpool/home
-    zfs create -o mountpoint=/root              rpool/home/root
-    zfs create -o canmount=off                  rpool/var
-    zfs create -o canmount=off                  rpool/var/lib
-    zfs create                                  rpool/var/log
-    zfs create                                  rpool/var/spool
-    zfs create                                  rpool/var/mail
-    zfs create                                  rpool/var/cache
-    zfs create                                  rpool/var/tmp
+    zfs create -o mountpoint=/ -o canmount=noauto rpool/debian
+    zfs create -o mountpoint=/home rpool/home
+    zfs create -o mountpoint=/root rpool/home/root
+    zfs create -o canmount=off -o mountpoint=/var rpool/var
+    zfs create rpool/var/log
+    zfs create rpool/var/spool
+    zfs create rpool/var/mail
+    zfs create rpool/var/cache
+    zfs create rpool/var/tmp
 
-These commands should return silently without error. We can then list our new datasets:
+The children of `rpool/var` will inherit the `/var` mountpoint and add their
+own name at the end, so it is not necessary to specify a mountpoint for these
+filesystems. 
+
+These commands should return silently without error. We can then list our new
+datasets:
 
     root@debian:/home/user# zfs list
     NAME              USED  AVAIL     REFER  MOUNTPOINT
-    rpool            3.32M   837G      192K  /mnt
+    rpool            3.32M   837G      192K  none
     rpool/debian      192K   837G      192K  /mnt
     rpool/home        384K   837G      192K  /mnt/home
     rpool/home/root   192K   837G      192K  /mnt/root
     rpool/var        1.31M   837G      192K  /mnt/var
     rpool/var/cache   192K   837G      192K  /mnt/var/cache
-    rpool/var/lib     192K   837G      192K  /mnt/var/lib
     rpool/var/log     192K   837G      192K  /mnt/var/log
     rpool/var/mail    192K   837G      192K  /mnt/var/mail
     rpool/var/spool   192K   837G      192K  /mnt/var/spool
     rpool/var/tmp     192K   837G      192K  /mnt/var/tmp
 
-The mountpoints shown are all under /mnt, due to the -R /mnt flag that we used when creating the pool. This will go away when we reboot or re-import the pool, and the mountpoints will be directly under /
+The mountpoints shown are all under `/mnt`, due to the `-R /mnt` flag that we
+used when creating the pool. This will go away when we reboot or re-import the
+pool, and the mountpoints will be directly under `/`.
 
-Note: If you need to reboot after creating these datasets, then you will need to mount them once the live USB environment has started and you have installed the ZFS packages and imported rpool. If you have used ZFS native encryption as shown above, then you will need to run "zfs load-key rpool" before mounting, and then mount the datasets in order with "zfs mount rpool" and "zfs mount -a".
+After creating filesystems, they must be mounted:
 
-We also need to secure the /root directory. It's currently mounted at /mnt/root due to the -R /mnt option we used when running zpool create:
+    zfs mount rpool/debian
+    zfs mount -a
+
+The first command is necessary because `rpool/debian` has the property
+`canmount=noauto`. The second command mounts all filesystems configured for
+automatic mounting.
+
+> If you need to reboot after creating these datasets, then you will need to
+> mount them once the live USB environment has started and you have installed
+> the ZFS packages and imported the pool. If you have used ZFS native
+> encryption as shown above, then you will need to run `zfs load-key rpool`
+> before mounting, and then repeat the two mount commands.
+
+We also need to secure the `/root` directory. It's currently mounted at
+`/mnt/root`, so run
 
     chmod 700 /mnt/root
 
-When we install our Linux environment in section 3 below, any system directories other than the home and var ones listed above will end up on the rpool/debian dataset. This means that if we take a snapshot of rpool/debian and then later use ZFSBootMenu to boot from that snapshot, all of those system directories will come from the same snapshot and will be consistent with each other.
-
-
+When we install our Linux environment in section 3 below, any system
+directories other than the `home` and `var` children listed above will end up
+on the `rpool/debian` dataset. This means that if we take a snapshot of
+`rpool/debian` and then later use ZFSBootMenu to boot from that snapshot, all
+of those system directories will come from the same snapshot and will be
+consistent with each other.
 
 ## 3. Installing a linux environment on the dataset
 
@@ -681,7 +855,7 @@ For the rest of this section, it's assumed the temporary mountpoint is /mnt. If 
 
 ### 3.1 Installing the operating system files onto the datasets
 
-There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the Live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the "debootstrap" command, which we have already installed on the Live USB envronment using apt in section 0.2.2 above.
+There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the "debootstrap" command, which we have already installed on the live USB envronment using apt in section 0.2.2 above.
 
 Before we do this however, we need to create an in-memory temporary file system for the new environment under /mnt/run . The commands to do this are:
 
@@ -722,7 +896,7 @@ This produces a long list of output:
 
 The last line of which should inform us that the system has been installed.
 
-After the base system has been copied in, we should create a zpool cache for new environment so that it knows it is supposed to mount rpool when it starts up. We do this by defining a zpool cache for the Live USB environment in order to create the cachefile, and then copying it across to the new environment:
+After the base system has been copied in, we should create a zpool cache for new environment so that it knows it is supposed to mount rpool when it starts up. We do this by defining a zpool cache for the live USB environment in order to create the cachefile, and then copying it across to the new environment:
 
     zpool set cachefile=/etc/zfs/zpool.cache rpool
     mkdir /mnt/etc/zfs
@@ -733,7 +907,7 @@ After the base system has been copied in, we should create a zpool cache for new
 
 Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or "chroot", in our terminal session, so that it can only see the contents of /mnt, and thinks that /mnt is it's root directory. Any commands we then run that alter files will silently prepend "/mnt" to the front of the filename, allowing us to configure the new environment under /mnt just as if we were working on a filesystem mounted at / instead.
 
-Before we do this though, we need to make sure that we will still have access to the Live USB's virtual filesystems /dev, /proc, and /sys once we have performed the chroot, so that our terminal will continue to work and so we can run all the configuation commands that we need to. We can do this by doing a "remount bind" of these directories so that they become accessible from under /mnt as well as in their original location:
+Before we do this though, we need to make sure that we will still have access to the live USB's virtual filesystems /dev, /proc, and /sys once we have performed the chroot, so that our terminal will continue to work and so we can run all the configuation commands that we need to. We can do this by doing a "remount bind" of these directories so that they become accessible from under /mnt as well as in their original location:
 
     mount --rbind /dev  /mnt/dev
     mount --rbind /proc /mnt/proc
@@ -752,7 +926,7 @@ part                               | meaning
 /mnt                               | switch the root of this session to /mnt instead of /, so that /mnt becomes our new / 
 /usr/bin/env bash --login          | once the root has been changes, apply the environment from /mnt/usr/bin/env (which is now addressed as just /usr/bin/env) to our session, and start a new bash shell with full login
 
-Once the chroot has run, we can see from the change in our bash prompt that we are in the / directory of the new environment (which is our new filesystem that we mounted at /mnt in the Live USB environment):
+Once the chroot has run, we can see from the change in our bash prompt that we are in the / directory of the new environment (which is our new filesystem that we mounted at /mnt in the live USB environment):
 
     root@debian:/home/user# chroot /mnt /usr/bin/env bash --login
     root@debian:/#
@@ -805,7 +979,7 @@ The first thing to do is to identify the network interface that we want to confi
         inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
            valid_lft forever preferred_lft forever
 
-Here we can see that our test machine has five physical interfaces, only one of which (number 6, or eno1), is connected to a cable, and this is the one that the Live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Since Debian is a Systemd based distribution, to configure this interface we need to create a file for it in the /etc/network/interfaces.d directory, which in this case would be /etc/network/interfaces.d/eno1 . We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
+Here we can see that our test machine has five physical interfaces, only one of which (number 6, or eno1), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Since Debian is a Systemd based distribution, to configure this interface we need to create a file for it in the /etc/network/interfaces.d directory, which in this case would be /etc/network/interfaces.d/eno1 . We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
 
 The contents of /etc/network/interfaces.d/eno1 on our test machine are:
 
@@ -1150,7 +1324,7 @@ We can now issue the reboot command:
 
     reboot
 
-Make sure to remove the Live USB stick once the machine shuts down and before it starts to boot again, so that it reboots into the new system, rather than back into the Live USB environment. If you do encounter any problems with booting the system, then you can re-insert the Live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the Live USB environment, as well as import rpool, load the encryption key, mount the datasets, create bind mounts, and chroot as shown above.
+Make sure to remove the live USB stick once the machine shuts down and before it starts to boot again, so that it reboots into the new system, rather than back into the live USB environment. If you do encounter any problems with booting the system, then you can re-insert the live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the live USB environment, as well as import rpool, load the encryption key, mount the datasets, create bind mounts, and chroot as shown above.
 
 If everything is OK, the system should boot into ZFSBootMenu. If you have used ZFS native encryption as suggested above, you will first be prompted for the decryption password you used so that the ZFSBootMenu bootloader on the EFI partition can inspect the datasets under rpool to identify any bootable Linux environments. 
 
@@ -1160,7 +1334,7 @@ If you are using ZFS native encryption, then ZFSBootMenu will need your encrypti
 
 Another thing with this 2nd password prompt is that, depending on your system, various boot messages may be shown on your console after the prompt, filling the screen and obscuring the prompts. If at any point it looks like the boot has stopped without asking for your password again, just press enter and it will re-prompt you. If that gets too annoying, you might want to investigate the keyfile option instead!
 
-Once the machine has finished booting, it will display a login prompt. Log in as the user that you created in 3.2.7 above, or if you set a root password then you can log on as the root user instead. If you forgot to create a user and forgot to set a root password, then you are going to need to reboot back into the Live USB environment, re-install ZFS in the Live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can create the user and set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
+Once the machine has finished booting, it will display a login prompt. Log in as the user that you created in 3.2.7 above, or if you set a root password then you can log on as the root user instead. If you forgot to create a user and forgot to set a root password, then you are going to need to reboot back into the live USB environment, re-install ZFS in the live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can create the user and set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
 If you had any problems during installation or you are using an NVIDIA graphics card, then you should read section 4 (Troubleshooting) below, otherwise you should now have a working root-on-ZFS Linux environment with ZFSBootMenu, congratulations!
 
@@ -1176,7 +1350,7 @@ If you encounter problems with the Linux environment booting after ZFSBootMenu, 
 
 ### 4.1 Replacing the Nouveau driver with the proprietary NVIDIA driver
 
-If you have an NVIDIA graphics card and are using a graphical desktop environment such as Gnome or KDE, you may encounter the desktop freezing or the machine crashing. If this occurs, you may be able to solve the problem by replacing the default Nouveau driver with the proprietary driver from NVIDIA. 
+If you have an NVIDIA graphics card and are using a graphical desktop environment such as GNOME or KDE, you may encounter the desktop freezing or the machine crashing. If this occurs, you may be able to solve the problem by replacing the default Nouveau driver with the proprietary driver from NVIDIA. 
 
 To check if you are indeed running the potentially-problematic Nouveau driver, you can use the "lsmod" command to list all your kernel modules, and then grep for the word "nouveau":
 
