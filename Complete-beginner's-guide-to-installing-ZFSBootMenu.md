@@ -536,7 +536,7 @@ This test machine has been booted in EFI mode, so instead of an error message, w
     Boot0013* UEFI: SanDisk, Partition 1
     Boot0014  SanDisk
 
-here we can see that we have seven existing boot options. The `BootCurrent value of 13 shows that we are currently booted from option `Boot0013`, which is `UEFI: SanDisk, Partition 1`. There are a few entries in that list that we want to keep, namely `Generic Usb Device`, `CD/DVD Device`, and of course the option we are booted into. Everything else on that list is from previous installs of different operating systems, and we should remove them. We remove the first entry using the `-B` option:
+here we can see that we have seven existing boot options. The `BootCurrent` value of 13 shows that we are currently booted from option `Boot0013`, which is `UEFI: SanDisk, Partition 1`. There are a few entries in that list that we want to keep, namely `Generic Usb Device`, `CD/DVD Device`, and of course the option we are booted into. Everything else on that list is from previous installs of different operating systems, and we should remove them. We remove the first entry using the `-B` option:
 
     efibootmgr -b 1 -B
 
