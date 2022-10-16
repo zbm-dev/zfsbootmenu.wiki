@@ -209,6 +209,7 @@ cp /etc/resolv.conf /mnt/etc/
 ```
 mount -t proc proc /mnt/proc
 mount -t sysfs sys /mnt/sys
+mount -t efivarfs efivarfs /sys/firmware/efi/efivars
 mount -B /dev /mnt/dev
 mount -t devpts pts /mnt/dev/pts
 chroot /mnt /bin/bash
