@@ -433,6 +433,8 @@ Now we can create a new EFI partition on each of the disks. We do this with the 
     sgdisk -n1:1M:+512M -t1:EF00 -c1:"EFI-0-SATA" $disk1
     sgdisk -n1:1M:+512M -t1:EF00 -c1:"EFI-1-NVMe" $disk2
 
+<details>
+<summary>(click here for a description of these commands)</summary
 The various parts of the commands are:
 part               | meaning
 -------------------|---------------------------------
@@ -440,6 +442,7 @@ part               | meaning
 `-t1:EF00`         | Set the GPT partition type of partition 1 to "EFI System Partition" (EF00 is the sgdisk code for this type)
 `-c1:"<name>"`       | Change the Partition Name of partition 1
 `$diskX`           | The disk to perform the operations on. 
+</details>
 
 The names used here are chosen to make it easy to understand the purpose of the partition, and also to identify the physical drive the partition is on. These are EFI System Partitions, so the names start with `EFI-0` and `EFI-1`, respectively. The last part of the name, `SATA` or `NVMe`, is intended to make it easy to find the physical drive that the partition is on. When looking inside the computer case, the most obvious difference between the two drives is that one is a 2.5-inch SATA drive and the other is an M.2 NVMe drive on a PCIe adapter card. If both drives were of the same type, it would make more sense to use another obvious feature like the brand name on the label (here Kingston or Samsung), or if the drives were the same make and model, you could use the last 4 digits of the serial number instead (124A or 5366 for these two drives).
 
