@@ -146,7 +146,13 @@ onto the USB drive would be:
 
     sudo dd bs=4M if=~/Downloads/debian-live-11.3.0-amd64-kde.iso of=/dev/sdc conv=fdatasync status=progress
 
-The various parts of the dd command are:
+> NOTE: BE EXTREMELY CAREFUL WITH THIS COMMAND!! If you enter the wrong
+> parameters, you can easily direct it to overwrite any of the other drives on
+> your system. Make sure that you have correctly identified your USB drive and
+> nowhere else.
+
+<details>
+<summary>(expand for explanation of the dd command above)</summary>
 
 part              | meaning
 ------------------|-------------------------------------------------
@@ -157,11 +163,7 @@ part              | meaning
 `of=...`          | name of USB device to write to
 `conf=fdatasync`  | make sure data is fully written before finishing
 `status=progress` | show progress status while the write is running
-
-> NOTE: BE EXTREMELY CAREFUL WITH THIS COMMAND!! If you enter the wrong
-> parameters, you can easily direct it to overwrite any of the other drives on
-> your system. Make sure that you have correctly identified your USB drive and
-> nowhere else.
+</details>
 
 Once the command completes, you can remove the USB drive and use it to boot the
 machine that you want to install ZFSBootMenu on. If the computer doesn't boot
