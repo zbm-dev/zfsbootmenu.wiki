@@ -134,7 +134,7 @@ points to.
     lrwxrwxrwx 1 root root 10 Jul  5 17:03 wwn-0x5002538f411*****-part5 -> ../../sda5
     lrwxrwxrwx 1 root root 10 Jul  5 17:03 wwn-0x5002538f411*****-part6 -> ../../sda6
 
-For example, here I can see that the links to my my USB drive are labeled
+For example, here I can see that the links to my USB drive are labeled
 `usb-SanDisk_Cruzer_Blade*`, and point to `../../sdc`, or in other words,
 `/dev/sdc`.
 
