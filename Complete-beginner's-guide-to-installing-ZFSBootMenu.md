@@ -150,9 +150,8 @@ onto the USB drive would be:
 > parameters, you can easily direct it to overwrite any of the other drives on
 > your system. Make sure that you have correctly identified your USB drive and
 > nowhere else.
-
 <details>
-<summary>_(click here for an explanation of the dd command above)_</summary>
+<summary><i>(click here for an explanation of the dd command above)</i></summary>
 
 The parts of the dd command above are:
 
