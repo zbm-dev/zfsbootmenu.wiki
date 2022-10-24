@@ -556,11 +556,16 @@ here we can see that we have seven existing boot options. The `BootCurrent` valu
 
     efibootmgr -b 1 -B
 
+<details>
+<summary>(click here for an explanation of the command above)</summary>
+
 The  parts of the efibootmgr command are:
 part   | meaning
 -------|---------------------------------
 `-b 1` | apply the change to boot option #1
 `-B`   | the change to apply is to remove the boot option
+
+</details>
 
 This will remove the first boot option and re-display the list:
 
