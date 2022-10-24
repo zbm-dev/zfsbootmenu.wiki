@@ -878,7 +878,7 @@ consistent with each other.
 ## 3. Installing a linux environment on the dataset
 
 Before installing a Linux environment, all datasets that the environment should go onto must be mounted under a temporary non-root mountpoint.
-For the rest of this section, it's assumed the temporary mountpoint is /mnt. If you have just created a zpool and dataset by following section, then you will already have rpool/debian mounted at /mnt as well as rpool/home mounted under /mnt/home , rpool/var/log mounted at /mnt/var/log , and so on. If instead you are working with different datasets, ensure that they are correctly mounted under /mnt before proceeding with this section.
+For the rest of this section, it's assumed the temporary mountpoint is /mnt. If you have just created a zpool and dataset by following section 2 above, then you will already have rpool/debian mounted at /mnt as well as rpool/home mounted under /mnt/home , rpool/var/log mounted at /mnt/var/log , and so on. If instead you are working with different datasets, ensure that they are correctly mounted under /mnt before proceeding with this section.
 
 ### 3.1 Installing the operating system files onto the datasets
 
@@ -892,6 +892,8 @@ Before we do this however, we need to create an in-memory temporary file system 
 
 These commands should return silently without error.
 
+<details>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
 The mkdir commands should be self explanatory. The parts of the mount command are:
 
 part                               | meaning
@@ -899,6 +901,7 @@ part                               | meaning
 -t tmpfs                           | The type of filesystem being mounted is an in-memory temp filesystem
 tmpfs                              | Make a new in-memory tmpfs filesystem for this mount
 /mnt/run                           | Mount the new tmpfs filesystem at /mnt/run
+</details>
 
 Now we can use the debootstrap command to copy the debian operating system files onto the filesystems we have mounted below /mnt :
 
