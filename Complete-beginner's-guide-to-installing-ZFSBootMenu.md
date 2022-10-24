@@ -152,7 +152,7 @@ onto the USB drive would be:
 > nowhere else.
 
 <details>
-<summary>(click here for explanation of the dd command above)</summary>
+<summary>(click here for an explanation of the dd command above)</summary>
 
 The parts of the dd command above are:
 
@@ -434,7 +434,7 @@ Now we can create a new EFI partition on each of the disks. We do this with the 
     sgdisk -n1:1M:+512M -t1:EF00 -c1:"EFI-1-NVMe" $disk2
 
 <details>
-<summary>(click here for a description of the commands above)</summary>
+<summary>(click here for an explanation of the commands above)</summary>
 
 The various parts of the commands above are:
 
@@ -491,7 +491,7 @@ Now we need to create FAT32 filesystems on the EFI partitions that we created ab
     mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-1-NVMe
 
 <details>
-<summary>(click here for a description of the commands above)</summary>
+<summary>(click here for an explanation of the commands above)</summary>
 
 The various parts of the commands above are:
 
