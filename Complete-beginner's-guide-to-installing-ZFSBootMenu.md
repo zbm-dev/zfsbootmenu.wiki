@@ -734,7 +734,7 @@ Now we can create the pool on the new partitions:
 <details>
 <summary><i>(click here for an explanation of the commands above)</i></summary>
 
-The various parts of this pool command are:
+The various parts of this zpool command are:
 part                                 | meaning
 -------------------------------------|---------------------------------
 `create`                             | Create a new pool
