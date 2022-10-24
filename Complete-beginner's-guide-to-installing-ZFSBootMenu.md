@@ -731,6 +731,8 @@ Now we can create the pool on the new partitions:
             mirror \
                 /dev/disk/by-partlabel/Root-0-SATA \
                 /dev/disk/by-partlabel/Root-1-NVMe
+<details>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
 
 The various parts of this pool command are:
 part                                 | meaning
@@ -751,7 +753,7 @@ part                                 | meaning
 `mirror`                             | The first (and in this case only) VDEV in the pool is a mirror VDEV, and the parts that follow this keyword are the names of the block devices that should make up this mirror VDEV.
 `/dev/disk/by-partlabel/Root-0-SATA` | The first block device in this Mirror VDEV should be this partition that we created earlier.
 `/dev/disk/by-partlabel/Root-1-NVMe` | The second block device in this Mirror VDEV should be this other partition that we created earlier.
-
+</details>
 
 If you run the `zpool create` command and suddenly find that none of your shell
 commands work any more, it's probably because you left out the `-R` option, and
