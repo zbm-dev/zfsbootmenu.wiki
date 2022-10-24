@@ -432,7 +432,6 @@ Now we can create a new EFI partition on each of the disks. We do this with the 
 
     sgdisk -n1:1M:+512M -t1:EF00 -c1:"EFI-0-SATA" $disk1
     sgdisk -n1:1M:+512M -t1:EF00 -c1:"EFI-1-NVMe" $disk2
-
 <details>
 <summary>(click here for a description of these commands)</summary
 The various parts of the commands are:
