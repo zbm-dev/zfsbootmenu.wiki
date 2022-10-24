@@ -152,7 +152,9 @@ onto the USB drive would be:
 > nowhere else.
 
 <details>
-<summary>(expand for explanation of the dd command above)</summary>
+<summary>(click here for explanation of the dd command above)</summary>
+
+The parts of the dd command above are:
 
 part              | meaning
 ------------------|-------------------------------------------------
