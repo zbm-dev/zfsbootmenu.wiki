@@ -107,9 +107,9 @@ Once you have a live USB image for your distribution of choice, you can write
 it to a USB drive. First, you need to identify the device node for your USB
 drive. Connect it to your machine, and then look in the `/dev/disk/by-id`
 directory:
-```bash
-ls -l /dev/disk/by-id
-```
+
+    ls -l /dev/disk/by-id
+
 This will display various id-based aliases for the disks on your system. Find
 the one that looks like it's your USB drive, and note the `sd*` name that it
 points to.
@@ -152,7 +152,7 @@ onto the USB drive would be:
 > nowhere else.
 
 <details>
-<summary><span  style="font-size:smaller; color:gainsboro">(click here for an explanation of the dd command above)</span></summary>
+<summary>_(click here for an explanation of the dd command above)_</summary>
 
 The parts of the dd command above are:
 
