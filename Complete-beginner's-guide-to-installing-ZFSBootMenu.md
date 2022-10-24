@@ -1021,7 +1021,7 @@ The contents of `/etc/network/interfaces.d/eno1` on our test machine are:
 
 #### 3.2.3 Configure package sources
 
-We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing `/etc/apt/sources.list`. If you also want your system to be able to install non-free packages, then you can also add `non-free`. We will be doing this for this test machine as well. 
+We need to give the new environment a full list of package sources that includes `contrib` packages, so that it will be able to access ZFS updates. We do this by editing `/etc/apt/sources.list`. If you also want your system to be able to install non-free packages, then you can also add `non-free`. We will be doing this for this test machine as well. 
 
 We also want to include the backports repository so that we can have the latest available version of ZFS.
 
