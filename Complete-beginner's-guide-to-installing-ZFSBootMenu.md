@@ -610,6 +610,8 @@ Therefore the commands to register our partitons with the computer's firmware ar
     efibootmgr -c -d /dev/sda -p 1 -L "ZFSBootMenu (SATA)" -l \\zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI
     efibootmgr -c -d /dev/nvme0n1 -p 1 -L "ZFSBootMenu (NVMe)" -l \\zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI
 
+<details>
+<summary>(click here for an explanation of the commands above)</summary>
 
 The  parts of these efibootmgr commands are:
 part                              | meaning
@@ -619,6 +621,8 @@ part                              | meaning
 `-p 1`                            | the new boot option should refer to the first partition on the device
 `-L option name`                  | the boot option should be displayed with this name in the BIOS boot menu and the efibootmgr list
 `-l [dos path to EFI executable]` | the firmware should look for the EFI bootloader exectuable under this dos path on the named device and partition (`\\` because we are running this command in bash and backslash characters need to be escaped)
+
+</details>
 
 On our test machine, we can see that the new boot options have been created with ids 0 and 1, and that the `BootOrder` lists them as the first two options that the firmware will try to boot from on startup:
 
