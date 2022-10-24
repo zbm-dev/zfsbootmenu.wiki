@@ -433,7 +433,7 @@ Now we can create a new EFI partition on each of the disks. We do this with the 
     sgdisk -n1:1M:+512M -t1:EF00 -c1:"EFI-1-NVMe" $disk2
 
 <details>
-<summary>(click here for an explanation of the commands above)</summary>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
 
 The various parts of the commands above are:
 
@@ -490,7 +490,7 @@ Now we need to create FAT32 filesystems on the EFI partitions that we created ab
     mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-1-NVMe
 
 <details>
-<summary>(click here for an explanation of the commands above)</summary>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
 
 The various parts of the commands above are:
 
@@ -556,7 +556,7 @@ here we can see that we have seven existing boot options. The `BootCurrent` valu
     efibootmgr -b 1 -B
 
 <details>
-<summary>(click here for an explanation of the command above)</summary>
+<summary><i>(click here for an explanation of the command above)</i></summary>
 
 The  parts of the efibootmgr command are:
 part   | meaning
@@ -609,7 +609,7 @@ Therefore the commands to register our partitons with the computer's firmware ar
     efibootmgr -c -d /dev/sda -p 1 -L "ZFSBootMenu (SATA)" -l \\zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI
     efibootmgr -c -d /dev/nvme0n1 -p 1 -L "ZFSBootMenu (NVMe)" -l \\zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI
 <details>
-<summary>(click here for an explanation of the commands above)</summary>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
 
 The  parts of these efibootmgr commands are:
 part                              | meaning
