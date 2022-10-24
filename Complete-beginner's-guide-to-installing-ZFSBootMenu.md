@@ -690,6 +690,8 @@ The `sgdisk` commands to create the partitions for the pool are:
 
     sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-0-SATA" $disk1
     sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
+<details>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
 
 The various parts of the `sgdisk` commands are:
 part               | meaning
@@ -698,6 +700,7 @@ part               | meaning
 `-t2:BF00`         | Set the GPT partition type of partition 2 to "Solaris Root" (ZFS was originally for Solaris, and there is no linux specific code for ZFS partitions. BF00 is the sgdisk code for this type)
 `-c2:"<name>"`     | Change the Partition Name of partition 2
 `$diskX`           | The disk to perform the operations on. 
+</details>
 
 This time we are not operating on an empty partition table, so `sgdisk` should
 complete the operations without any warnings:
