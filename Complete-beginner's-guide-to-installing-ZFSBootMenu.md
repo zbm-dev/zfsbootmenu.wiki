@@ -490,13 +490,19 @@ Now we need to create FAT32 filesystems on the EFI partitions that we created ab
     mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-0-SATA
     mkdosfs -F 32 -s 1 -n EFI /dev/disk/by-partlabel/EFI-1-NVMe
 
-The various parts of the commands are:
+<details>
+<summary>(click here for a description of the commands above)</summary>
+
+The various parts of the commands above are:
+
 part                             | meaning
 ---------------------------------|---------------------------------
 `-F 32`                          | Use a 32-bit FAT
 `-s 1`                           | Use 1 sector per cluster
 `-n EFI`                         | Set the volume name of the filesystem to "EFI"
 `/dev/disk/by-partlabel/EFI-...` | The partition that will receive the filesystem
+
+</details>
 
 The `mkdosfs` commands should report that the filesystem creation was successful:
 
