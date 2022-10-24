@@ -107,9 +107,9 @@ Once you have a live USB image for your distribution of choice, you can write
 it to a USB drive. First, you need to identify the device node for your USB
 drive. Connect it to your machine, and then look in the `/dev/disk/by-id`
 directory:
-
-    ls -l /dev/disk/by-id
-
+```bash
+ls -l /dev/disk/by-id
+```
 This will display various id-based aliases for the disks on your system. Find
 the one that looks like it's your USB drive, and note the `sd*` name that it
 points to.
