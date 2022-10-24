@@ -878,13 +878,13 @@ consistent with each other.
 ## 3. Installing a linux environment on the dataset
 
 Before installing a Linux environment, all datasets that the environment should go onto must be mounted under a temporary non-root mountpoint.
-For the rest of this section, it's assumed the temporary mountpoint is /mnt. If you have just created a zpool and dataset by following section 2 above, then you will already have rpool/debian mounted at /mnt as well as rpool/home mounted under /mnt/home , rpool/var/log mounted at /mnt/var/log , and so on. If instead you are working with different datasets, ensure that they are correctly mounted under /mnt before proceeding with this section.
+For the rest of this section, it's assumed the temporary mountpoint is `/mnt`. If you have just created a zpool and dataset by following section 2 above, then you will already have `rpool/debian` mounted at `/mnt` as well as `rpool/home` mounted under `/mnt/home` , `rpool/var/log` mounted at `/mnt/var/log` , and so on. If instead you are working with different datasets, ensure that they are correctly mounted under `/mnt` before proceeding with this section.
 
 ### 3.1 Installing the operating system files onto the datasets
 
-There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the "debootstrap" command, which we have already installed on the live USB envronment using apt in section 0.2.2 above.
+There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the `debootstrap` command, which we have already installed on the live USB envronment using apt in section 0.2.2 above.
 
-Before we do this however, we need to create an in-memory temporary file system for the new environment under /mnt/run . The commands to do this are:
+Before we do this however, we need to create an in-memory temporary file system for the new environment under `/mnt/run` . The commands to do this are:
 
     mkdir /mnt/run
     mount -t tmpfs tmpfs /mnt/run
@@ -896,14 +896,14 @@ These commands should return silently without error.
 <summary><i>(click here for an explanation of the commands above)</i></summary>
 The mkdir commands should be self explanatory. The parts of the mount command are:
 
-part                               | meaning
------------------------------------|---------------------------------
--t tmpfs                           | The type of filesystem being mounted is an in-memory temp filesystem
-tmpfs                              | Make a new in-memory tmpfs filesystem for this mount
-/mnt/run                           | Mount the new tmpfs filesystem at /mnt/run
+part                                 | meaning
+-------------------------------------|---------------------------------
+`-t tmpfs`                           | The type of filesystem being mounted is an in-memory temp filesystem
+`tmpfs`                              | Make a new in-memory tmpfs filesystem for this mount
+`/mnt/run`                           | Mount the new tmpfs filesystem at /mnt/run
 </details>
 
-Now we can use the debootstrap command to copy the debian operating system files onto the filesystems we have mounted below /mnt :
+Now we can use the `debootstrap` command to copy the debian operating system files onto the filesystems we have mounted below `/mnt` :
 
     debootstrap bullseye /mnt
 
@@ -935,28 +935,30 @@ After the base system has been copied in, we should create a zpool cache for new
 
 ### 3.2 Configuring the new environment
 
-Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or "chroot", in our terminal session, so that it can only see the contents of /mnt, and thinks that /mnt is it's root directory. Any commands we then run that alter files will silently prepend "/mnt" to the front of the filename, allowing us to configure the new environment under /mnt just as if we were working on a filesystem mounted at / instead.
+Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or `chroot`, in our terminal session, so that it can only see the contents of `/mnt`, and thinks that `/mnt` is it's root directory. Any commands we then run that alter files will silently prepend `/mnt` to the front of the filename, allowing us to configure the new environment under `/mnt` just as if we were working on a filesystem mounted at `/` instead.
 
-Before we do this though, we need to make sure that we will still have access to the live USB's virtual filesystems /dev, /proc, and /sys once we have performed the chroot, so that our terminal will continue to work and so we can run all the configuation commands that we need to. We can do this by doing a "remount bind" of these directories so that they become accessible from under /mnt as well as in their original location:
+Before we do this though, we need to make sure that we will still have access to the live USB's virtual filesystems `/dev`, `/proc`, and `/sys` once we have performed the `chroot`, so that our terminal will continue to work and so we can run all the configuation commands that we need to. We can do this by doing a "remount bind" of these directories so that they become accessible from under `/mnt` as well as in their original location:
 
     mount --rbind /dev  /mnt/dev
     mount --rbind /proc /mnt/proc
     mount --rbind /sys  /mnt/sys
 
-The --rbind flag tells mount that it should mirror the first directory given (/dev, /proc, or /sys) to also be accessible under the second path (/mnt/dev, /mnt/proc, or /mnt/sys respectively).
+The `--rbind` flag tells mount that it should mirror the first directory given (`/dev`, `/proc`, or `/sys`) to also be accessible under the second path (`/mnt/dev`, `/mnt/proc`, or `/mnt/sys` respectively).
 
-Now we can chroot into /mnt and continue with our configuration:
+Now we can `chroot` into `/mnt` and continue with our configuration:
 
     chroot /mnt /usr/bin/env bash --login
-
+<details>
+<summary><i>(click here for an explanation of the command above)</i></summary>
 The parts of the chroot command are:    
 
-part                               | meaning
------------------------------------|---------------------------------
-/mnt                               | switch the root of this session to /mnt instead of /, so that /mnt becomes our new / 
-/usr/bin/env bash --login          | once the root has been changes, apply the environment from /mnt/usr/bin/env (which is now addressed as just /usr/bin/env) to our session, and start a new bash shell with full login
+part                                 | meaning
+-------------------------------------|---------------------------------
+`/mnt`                               | switch the root of this session to /mnt instead of /, so that /mnt becomes our new / 
+`/usr/bin/env bash --login`          | once the root has been changes, apply the environment from /mnt/usr/bin/env (which is now addressed as `just /usr/bin/env) to our session, and start a new bash shell with full login
+</details>
 
-Once the chroot has run, we can see from the change in our bash prompt that we are in the / directory of the new environment (which is our new filesystem that we mounted at /mnt in the live USB environment):
+Once the `chroot` has run, we can see from the change in our bash prompt that we are in the `/` directory of the new environment (which is our new filesystem that we mounted at `/mnt` in the live USB environment):
 
     root@debian:/home/user# chroot /mnt /usr/bin/env bash --login
     root@debian:/#
@@ -971,7 +973,7 @@ We are going to set the hostname of the test machine to "test-machine". Use your
 
 These commands should return silently without error.
 
-Next, we edit the file /etc/hosts and change the line for 127.0.0.1 to have our hostname as well:
+Next, we edit the file `/etc/hosts` and change the line for `127.0.0.1` to have our hostname as well:
 
     127.0.0.1       localhost test-machine
     ::1             localhost ip6-localhost ip6-loopback
@@ -980,7 +982,7 @@ Next, we edit the file /etc/hosts and change the line for 127.0.0.1 to have our 
 
 #### 3.2.2 Configure the network interface
 
-The first thing to do is to identify the network interface that we want to configure. We can list our network interfaces with the "ip a" command:
+The first thing to do is to identify the network interface that we want to configure. We can list our network interfaces with the `ip` command:
 
     root@debian:/# ip a
     1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
@@ -1009,9 +1011,9 @@ The first thing to do is to identify the network interface that we want to confi
         inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
            valid_lft forever preferred_lft forever
 
-Here we can see that our test machine has five physical interfaces, only one of which (number 6, or eno1), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Since Debian is a Systemd based distribution, to configure this interface we need to create a file for it in the /etc/network/interfaces.d directory, which in this case would be /etc/network/interfaces.d/eno1 . We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
+Here we can see that our test machine has five physical interfaces, only one of which (number 6, or `eno1`), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Since Debian is a Systemd based distribution, to configure this interface we need to create a file for it in the `/etc/network/interfaces.d` directory, which in this case would be `/etc/network/interfaces.d/eno1` . We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
 
-The contents of /etc/network/interfaces.d/eno1 on our test machine are:
+The contents of `/etc/network/interfaces.d/eno1` on our test machine are:
 
     auto eno1
     iface eno1 inet dhcp
@@ -1019,29 +1021,29 @@ The contents of /etc/network/interfaces.d/eno1 on our test machine are:
 
 #### 3.2.3 Configure package sources
 
-We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing /etc/apt/sources.list. If you also want your system to be able to install non-free packages, then you can also add " non-free " wherever you "config" in the file listing below. 
+We need to give the new environment a full list of package sources that includes "contrib" packages, so that it will be able to access ZFS updates. We do this by editing `/etc/apt/sources.list`. If you also want your system to be able to install non-free packages, then you can also add `non-free` wherever you see `contrib` in the file listing below. 
 
 We also want to include the backports repository so that we can have the latest available version of ZFS.
 
-The contents of /etc/apt/sources.list on our test machine are:
+The contents of `/etc/apt/sources.list` on our test machine are:
 
-    deb http://deb.debian.org/debian bullseye main contrib
-    deb-src http://deb.debian.org/debian bullseye main contrib
+    deb http://deb.debian.org/debian bullseye main contrib non-free
+    deb-src http://deb.debian.org/debian bullseye main contrib non-free
     
-    deb http://deb.debian.org/debian-security bullseye-security main contrib
-    deb-src http://deb.debian.org/debian-security bullseye-security main contrib
+    deb http://deb.debian.org/debian-security bullseye-security main contrib non-free
+    deb-src http://deb.debian.org/debian-security bullseye-security main contrib non-free
     
-    deb http://deb.debian.org/debian bullseye-updates main contrib
-    deb-src http://deb.debian.org/debian bullseye-updates main contrib
+    deb http://deb.debian.org/debian bullseye-updates main contrib non-free
+    deb-src http://deb.debian.org/debian bullseye-updates main contrib non-free
 
-    deb http://deb.debian.org/debian bullseye-backports main contrib
-    deb-src http://deb.debian.org/debian bullseye-backports main contrib
+    deb http://deb.debian.org/debian bullseye-backports main contrib non-free
+    deb-src http://deb.debian.org/debian bullseye-backports main contrib non-free
 
 
 
 #### 3.2.4 Configure system environment
 
-For historic reasons, some programs look for mount information in a file called /etc/mtab . These days this file should just be a symlink to the kernal mount information that is exposed in /proc/self/mounts , however this was not set up by debootstrap, so we need to do it manually:
+For historic reasons, some programs look for mount information in a file called `/etc/mtab` . These days this file should just be a symlink to the kernel mount information that is exposed in `/proc/self/mounts` , however this was not set up by debootstrap, so we need to do it manually:
 
     ln -s /proc/self/mounts /etc/mtab
 
@@ -1052,7 +1054,7 @@ We should also set up our console and locales. First we install the packages nee
 
 This will prompt you to select an encoding for the console. If you don't have a particular encoding that you want to use, then the default of UTF-8 should be fine.
 
-Then we can configure various aspects of our system. When selecting the locales for the system, you should always make sure that you include "en_US.UTF-8" along with any other locales you select:
+Then we can configure various aspects of our system. When selecting the locales for the system, you should always make sure that you include `en_US.UTF-8` along with any other locales you select:
 
     dpkg-reconfigure locales tzdata keyboard-configuration console-setup
 
@@ -1060,17 +1062,17 @@ This will prompt you to select various options for locale, timzone, and console.
 
 #### 3.2.5 Install ZFS in the new system
 
-We need the new system to support ZFS as well. On our test machine we want to use the backports repository so that we can have the latest version of ZFS, so we include the "-t bullseye-backports" flag in the apt install command. Don't bother with that flag if you choose not to use backports.
+We need the new system to support ZFS as well. On our test machine we want to use the backports repository so that we can have the latest version of ZFS, so we include the `-t bullseye-backports` flag in the apt install command. Don't bother with that flag if you choose not to use backports.
 
     apt install -t bullseye-backports --yes dpkg-dev linux-headers-generic linux-image-generic
     apt install -t bullseye-backports --yes zfs-initramfs
     echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
 
-You can ignore messages ERROR: Couldn't resolve device or WARNING: Couldn't determine root device. cryptsetup does not support ZFS.
+You can ignore any messages like `ERROR: Couldn't resolve device` or `WARNING: Couldn't determine root device. cryptsetup does not support ZFS.`
 
 #### 3.2.6 (Optional) Set a root password
 
-If you want to be able to log in to the new machine as root, you will need to set a root password. Since we are currently the root user, we can do this just with the passwd command:
+If you want to be able to log in to the new machine as root, you will need to set a root password. Since we are currently the root user, we can do this just with the `passwd` command:
 
     passwd
 
@@ -1084,13 +1086,13 @@ First we need to create a separate dataset for the user's home directory, so tha
 
     zfs create rpool/home/testuser
 
-Because rpool/home has a mountpoint of /home, the new dataset will be mounted at /home/testuser once we have created it.    
+Because `rpool/home` has a mountpoint of `/home`, the new dataset will be mounted at `/home/testuser` once we have created it.    
 
 Then we can add the user:
 
     adduser testuser
 
-Because the new dataset is already mounted at /home/testuser, this command gives an error message that the new user's home directory already exists, and does not set it up:
+Because the new dataset is already mounted at `/home/testuser`, this command gives an error message that the new user's home directory already exists, and does not set it up:
 
     root@test-machine:~# adduser testuser
     Adding user `testuser' ...
@@ -1164,9 +1166,9 @@ Here we are just using KDE:
 Press tab to move to the ok button and press enter to install your selections.
 
 
-#### 3.2.9 (Optional) Use an in-memory tmpfs for /tmp
+#### 3.2.9 (Optional) Use an in-memory tmpfs for `/tmp`
 
-It's recommended to use an in-memory tmpfs for /tmp. We can configure Debian to set this up at boot using systemd, by copying the appropriate unit file into /etc/systemd/system and then activating it:
+It's recommended to use an in-memory `tmpfs` for `/tmp`. We can configure Debian to set this up at boot using systemd, by copying the appropriate unit file into `/etc/systemd/system` and then activating it:
 
     cp /usr/share/systemd/tmp.mount /etc/systemd/system/
     systemctl enable tmp.mount
@@ -1177,19 +1179,14 @@ If you are performing this installation via SSH, or if you just want to have SSH
 
     apt install --yes openssh-server
 
-You will be able to log in via ssh using the new user that we created in section 3.2.7 above. We already added this user to the sudo group, so you can switch to root with "sudo su" once you are logged in.
+You will be able to log in via ssh using the new user that we created in section 3.2.7 above. We already added this user to the sudo group, so you can switch to root with `sudo su` once you are logged in.
 
 
 #### 3.2.11 (Optional) Configure swap
 
 If you want to configure swap, you can do so in any of the ways one would normally set up swap on a new machine. On this test machine, we are going to set up encrypted mirrored swap, since that is a good match for it's encrypted mirrored root pool.
 
-When creating the partitions for rpool we left 64GiB free on each disk to use as mirrored swap. Before we can use that space though, we need to create partitions in it. We start by recreating the $diskN convenience variables we were using earlier:
-
-    disk1=/dev/disk/by-id/ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A
-    disk2=/dev/disk/by-id/nvme-KINGSTON_SNVS1000GB_50026B76****5366
-
-Next we need to install sgdisk in the new environment:
+When creating the partitions for `rpool` we left 64GiB free on each disk to use as mirrored swap. Before we can use that space though, we need to create partitions in it. First we need to install `sgdisk` in the new environment:
 
     apt install -y gdisk 
 
@@ -1197,14 +1194,17 @@ Now we can create the swap partitions:
 
     sgdisk -n3:0:+64G -t3:8200 -c 3:"Swap-0-SATA" $disk1
     sgdisk -n3:0:+64G -t3:8200 -c 3:"Swap-1-NVMe" $disk2
+<details>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
 
 The various parts of the sgdisk commands are:
-part             | meaning
------------------|---------------------------------
--n3:0:64G        | Create a new partition, with partition number 3, starting immediately after the end of the last partition that is already on the drive, and that ends 64GiB after the start location.
--t3:8200         | Set the GPT partition type of partition 3 to "Linux Swap" (8200 is the sgdisk code for this type)
--c3:"name"       | Change the Partition Name of partition 3
-$diskX           | The disk to perform the operations on. 
+part               | meaning
+-------------------|---------------------------------
+`-n3:0:64G`        | Create a new partition, with partition number 3, starting immediately after the end of the last partition that is already on the drive, and that ends 64GiB after the start location.
+`-t3:8200`         | Set the GPT partition type of partition 3 to "Linux Swap" (8200 is the sgdisk code for this type)
+`-c3:"name"`       | Change the Partition Name of partition 3
+`$diskX`           | The disk to perform the operations on. 
+</details>
 
 We are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
 
@@ -1221,16 +1221,16 @@ We are not operating on an empty partition table, so sgdisk should complete the 
     run partprobe(8) or kpartx(8)
     The operation has completed successfully.
 
-As per the warnings, we need to run partprobe to see the new partitions. To use the partprobe command, we first have to install the parted package:
+As per the warnings, we need to run `partprobe` to see the new partitions. To use the `partprobe` command, we first have to install the `parted` package:
 
     apt install -y parted
 
-Then we can run partprobe
+Then we can run `partprobe`
 
     partprobe
 
 
-Then we can check the result in /dev/disk/by-partlabel:
+Then we can check the result in `/dev/disk/by-partlabel`:
 
     root@test-machine:~# ls -l /dev/disk/by-partlabel/
     total 0
@@ -1241,13 +1241,13 @@ Then we can check the result in /dev/disk/by-partlabel:
     lrwxrwxrwx 1 root root 10 Aug 26 13:29 Swap-0-SATA -> ../../sda3
     lrwxrwxrwx 1 root root 15 Aug 26 13:29 Swap-1-NVMe -> ../../nvme0n1p3
 
-We want to put our swap on an mdraid1 device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS - you can read more about it at https://github.com/openzfs/zfs/issues/7734 if you want to. We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
+We want to put our swap on an `mdraid1` device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS - [you can read more about that here if you want to](https://github.com/openzfs/zfs/issues/7734). We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
 
-First we install mdraid and cryptsetup:
+First we install `mdraid` and `cryptsetup`:
 
     apt install --yes cryptsetup mdadm
 
-Cryptsetup gets a bit confused by having ZFS as our root device, and generates a couple of error messages we can ignore:
+`cryptsetup` gets a bit confused by having ZFS as our root device, and generates a couple of error messages we can ignore:
 
     cryptsetup: ERROR: Couldn't resolve device rpool/debian
     cryptsetup: WARNING: Couldn't determine root device
@@ -1255,16 +1255,19 @@ Cryptsetup gets a bit confused by having ZFS as our root device, and generates a
 We can then create our mirrored raid device:
 
     mdadm --create /dev/md0 --metadata=1.2 --level=mirror --raid-devices=2 /dev/disk/by-partlabel/Swap-0-SATA /dev/disk/by-partlabel/Swap-1-NVMe
+<details>
+<summary><i>(click here for an explanation of the command above)</i></summary>
 
 The parts of the mdadm command are:    
 
-part                           | meaning
--------------------------------|---------------------------------    
--create /dev/md0               | Create a new mdraid device called /dev/md0
---metadata=1.2                 | Use the default type of superblock for the array
---level=mirror                 | Create a "mirrored" device, where each disk holds the same information and the array can continue operating even if a disk fails
---raid-devices=2               | Use two block devices in this array
-part1 part2                    | use these two partitions as the block devices for the array
+part                             | meaning
+---------------------------------|---------------------------------    
+`-create /dev/md0`               | Create a new mdraid device called /dev/md0
+`--metadata=1.2`                 | Use the default type of superblock for the array
+`--level=mirror`                 | Create a "mirrored" device, where each disk holds the same information and the array can continue operating even if a disk fails
+`--raid-devices=2`               | Use two block devices in this array
+`part1 part2`                    | use these two partitions as the block devices for the array
+</details>
 
 The mdadm command should report that the device is started:
 
