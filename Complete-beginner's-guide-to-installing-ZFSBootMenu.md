@@ -369,7 +369,7 @@ Here we can see:
 
 Since most ZFS users want to set up some sort of redundancy for their drives,
 we're going to set this machine up with the two SSDs in a mirror, and put
-ZFSBootManager on both of them, so that the machine will still boot even if one
+ZFSBootMenu on both of them, so that the machine will still boot even if one
 of the drives fails. Before doing this though, we want to create shorthand
 variables so we can refer to the SSDs with less typing:
 
@@ -510,9 +510,9 @@ Then we can copy the EFI executable we downloaded onto the EFI filesystems:
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi0/
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi1/
 
-### 1.3 Registering the ZFSBootManager EFI executable with the computers firmware
+### 1.3 Registering the ZFSBootMenu EFI executable with the computers firmware
 
-Now that we have our EFI partitions with ZFSBootManager, we need to register them with the computer's firmware. To do this we need to install the `efibootmgr` utility. On Debian 11 the command to do this is:
+Now that we have our EFI partitions with ZFSBootMenu, we need to register them with the computer's firmware. To do this we need to install the `efibootmgr` utility. On Debian 11 the command to do this is:
 
     apt install efibootmgr
 
