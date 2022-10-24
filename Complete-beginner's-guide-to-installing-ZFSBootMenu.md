@@ -1011,7 +1011,7 @@ The first thing to do is to identify the network interface that we want to confi
         inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
            valid_lft forever preferred_lft forever
 
-Here we can see that our test machine has five physical interfaces, only one of which (number 6, or `eno1`), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Since Debian is a Systemd based distribution, to configure this interface we need to create a file for it in the `/etc/network/interfaces.d` directory, which in this case would be `/etc/network/interfaces.d/eno1` . We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
+Here we can see that our test machine has five physical interfaces, only one of which (number 6, or `eno1`), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Debian systems created using `debootstrap` use `networking.service`. This means to configure this interface we need to create a file for it in the `/etc/network/interfaces.d` directory, which in this case would be `/etc/network/interfaces.d/eno1`. We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
 
 The contents of `/etc/network/interfaces.d/eno1` on our test machine are:
 
