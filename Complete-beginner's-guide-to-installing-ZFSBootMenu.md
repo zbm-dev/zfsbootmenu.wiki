@@ -1052,7 +1052,7 @@ We should also set up our console and locales. First we install the packages nee
     apt update
     apt install --yes console-setup locales
 
-This will prompt you to select an encoding for the console. If you don't have a particular encoding that you want to use, then the default of UTF-8 should be fine.
+This will prompt you to select an encoding for the console. If you don't have a particular encoding that you want to use, then the default of `UTF-8` should be fine.
 
 Then we can configure various aspects of our system. When selecting the locales for the system, you should always make sure that you include `en_US.UTF-8` along with any other locales you select:
 
@@ -1269,48 +1269,57 @@ part                             | meaning
 `part1 part2`                    | use these two partitions as the block devices for the array
 </details>
 
-The mdadm command should report that the device is started:
+The `mdadm` command should report that the device is started:
 
     mdadm: array /dev/md0 started.
 
-In order for the system to correctly recognise the new raid1 array as /dev/md0 on startup, we need to add an entry that decribes it to /etc/mdadm.conf . Without this entry, the system would be prone to dynamically giving the array a different /dev/md*** name, which would break references to it. We can do this by querying the details of the array using mdadm and appending the output to the mdadm.conf file:
+In order for the system to correctly recognise the new raid1 array as `/dev/md0` on startup, we need to add an entry that decribes it to `/etc/mdadm.conf` . Without this entry, the system would be prone to dynamically giving the array a different `/dev/md***` name, which would break references to it. We can do this by querying the details of the array using mdadm and appending the output to the mdadm.conf file:
 
     mdadm --detail --scan >> /etc/mdadm/mdadm.conf
+<details>
+<summary><i>(click here for an explanation of the command above)</i></summary>
 
 The parts of this mdadm command are:    
 
-part                           | meaning
--------------------------------|---------------------------------    
---detail                       | Print detail information about each array. This system only has one array, so that is all that will be printed
---scan                         | Scan the config file and /proc/mdstat for information about arrays. In this case we are trying to add the first and only array line into the config file, so this option won't find anything in the config file and all the information will be coming from /proc/mdstat , which describes currently configured arrays.
+part                             | meaning
+---------------------------------|---------------------------------    
+`--detail`                       | Print detail information about each array. This system only has one array, so that is all that will be `printed`
+`--scan`                         | Scan the config file and /proc/mdstat for information about arrays. In this case we are trying to add the first and only array line into the config file, so this option won't find anything in the config file and all the information will be coming from /proc/mdstat , which describes currently configured arrays.
 
+</details>
 
-Now we have our raid1 device, we need to create an encrypted device on top of it. We can do this by appending a line to the file /etc/crypttab:
+Now we have our raid1 device, we need to create an encrypted device on top of it. We can do this by appending a line to the file `/etc/crypttab`:
 
     echo "swap /dev/md0 /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=512" >> /etc/crypttab
+<details>
+<summary><i>(click here for an explanation of the command above)</i></summary>
 
-The /etc/crypttab file defines encrypted block devices that are set up when the system boots. The fields in this crypttab line are:
+The `/etc/crypttab` file defines encrypted block devices that are set up when the system boots. The fields in this `crypttab` line are:
 
-field                                         | meaning
-----------------------------------------------|---------------------------------  
-swap                                          | The new encrypted device should be called "swap", and will be available as /dev/mapper/swap
-/dev/md0                                      | The /dev/md0 array that we created should be the underlying storage for the new encrypted block device
-/dev/urandom                                  | The encryption key for the new encrypted block device should be read from /dev/urandom , which means it will be a random string of bytes that can't be created - once the machine is shut down and this key is lost from memory, the encrypted swap contents that are left on the drive cannot be decrypted (which is what we want)
+field                                           | meaning
+------------------------------------------------|---------------------------------  
+`swap`                                          | The new encrypted device should be called "swap", and will be available as /dev/mapper/swap
+`/dev/md0`                                      | The /dev/md0 array that we created should be the underlying storage for the new encrypted block device
+`/dev/urandom`                                  | The encryption key for the new encrypted block device should be read from /dev/urandom , which means it will be a random string of bytes that can't be created - once the machine is shut down and this key is lost from memory, the encrypted swap contents that are left on the drive cannot be decrypted (which is what we want)
 swap,cipher=aes-xts-plain64:sha256,size=512   | Format the new encrypted block device as swap storage. Use the aes-xts-plain64:sha256 cipher. The encryption key should be 512 bytes (so this is how many bytes will be read from /dev/urandom to create the key)
+</details>
 
-Now that we have defined an encrypted block device, we can specify it as our swap device by appending a line to /etc/fstab:
+Now that we have defined an encrypted block device, we can specify it as our swap device by appending a line to `/etc/fstab`:
 
     echo "/dev/mapper/swap none swap defaults 0 0" >> /etc/fstab
+<details>
+<summary><i>(click here for an explanation of the fstab line above)</i></summary>
 
-The /etc/fstab file is the main configuration file for filesystems on a linux machine. We don't need to declare our ZFS filesystem mounts in /etc/fstab since ZFS takes care of mounting them for us, and we don't need it for our tmpfs filesystem mounted at /tmp because that is taken care of by systemd at startup, however we do still need to use if for swap. The fields in this fstab line are:
+The `/etc/fstab` file is the main configuration file for filesystems on a linux machine. We don't need to declare our ZFS filesystem mounts in `/etc/fstab` since ZFS takes care of mounting them for us, and we don't need it for our tmpfs filesystem mounted at `/tmp` because that is taken care of by systemd at startup, however we do still need to use if for swap. The fields in this fstab line are:
 
-field                                         | meaning
-----------------------------------------------|---------------------------------  
-/dev/mapper/swap                              | The block device to be mounted is the encrypted device /dev/mapper/swap that we created above.
-none                                          | The block device should have no mountpoint (because swap is not accessible via the filesystem)
-swap                                          | The filesystem to be mounted is of type "swap"
-defaults                                      | Use default mount options only
-0 0                                           | The dump command should not dump this filesystem, and fsck should not be run on this filesystem at boot time.
+field                                           | meaning
+------------------------------------------------|---------------------------------  
+`/dev/mapper/swap`                              | The block device to be mounted is the encrypted device /dev/mapper/swap that we created above.
+`none`                                          | The block device should have no mountpoint (because swap is not accessible via the filesystem)
+`swap`                                          | The filesystem to be mounted is of type "swap"
+`defaults`                                      | Use default mount options only
+`0 0`                                           | The dump command should not dump this filesystem, and fsck should not be run on this filesystem at boot time.
+</details>
 
 This should ensure that our mirrored swap is mounted when the system is rebooted.
 
@@ -1326,26 +1335,28 @@ Before we continue, we should take a ZFS snapshot of the system state, so that w
     zfs snapshot -r rpool@install
 
 
-#### 3.3.2 Exit the chroot environment, unmount bind filesystems, and export zpool
+#### 3.3.2 Exit the `chroot` environment, unmount bind filesystems, and export zpool
 
-We need to exit the chroot environment in order to reboot:
+We need to exit the `chroot` environment in order to reboot:
 
     exit
 
-We then need to release the bind mounts we made earlier under /mnt, so that we will be able to export rpool without conflicts:    
+We then need to release the bind mounts we made earlier under `/mnt`, so that we will be able to export rpool without conflicts:    
 
     mount | grep -v zfs | tac | awk '/\/mnt/ {print $3}' | xargs -i{} umount -lf {}
+<details>
+<summary><i>(click here for an explanation of the command above)</i></summary>
 
 The parts of this command are:    
 
-part                               | meaning
------------------------------------|---------------------------------
-mount                              | List info about all mounted filesystems, one filesystem per line
-grep -v zfs                        | filter the list of filesystems to exclude any line with 'zfs' in it
-tac                                | reverse the order of the list
-awk '/\/mnt/ {print $3}'           | filter the list down to be only the 3rd field of each line that matches the pattern /mnt - this will be the mount points of the bind mounts we made under /mnt
-xargs -i{} umount -lf {}           | pass each of these mount points in turn as the argument to the command 'umount -lf', which will lazily (-l) force (-f) un-mount the filesystem
-
+part                                 | meaning
+-------------------------------------|---------------------------------
+`mount`                              | List info about all mounted filesystems, one filesystem per line
+`grep -v zfs`                        | filter the list of filesystems to exclude any line with 'zfs' in it
+`tac`                                | reverse the order of the list
+`awk '/\/mnt/ {print $3}'`           | filter the list down to be only the 3rd field of each line that matches the pattern /mnt - this will be the mount points of the bind mounts we made under /mnt
+`xargs -i{} umount -lf {}`           | pass each of these mount points in turn as the argument to the command 'umount -lf', which will lazily (-l) force (-f) un-mount the filesystem
+</details>
 
 Then we can export rpool so that the new system will be able to import it at boot time:
 
@@ -1361,9 +1372,9 @@ Make sure to remove the live USB stick once the machine shuts down and before it
 
 If everything is OK, the system should boot into ZFSBootMenu. If you have used ZFS native encryption as suggested above, you will first be prompted for the decryption password you used so that the ZFSBootMenu bootloader on the EFI partition can inspect the datasets under rpool to identify any bootable Linux environments. 
 
-ZFS Boot menu should find and present you with a single bootable option, rpool/debian . There are various other options shown at the bottom of the screen, but you can disregard them for now. Press enter to boot into the rpool/debian environment we have been configuring.
+ZFS Boot menu should find and present you with a single bootable option, `rpool/debian` . There are various other options shown at the bottom of the screen, but you can disregard them for now. Press enter to boot into the `rpool/debian` environment we have been configuring.
 
-If you are using ZFS native encryption, then ZFSBootMenu will need your encryption key one more time so it can mount the rpool/debian dataset at / and mount the various other datasets - and it will prompt you to enter it again. This is an unfortunate feature of using an encrypted root with ZFSBootMenu, however there are various workarounds available to save you from entering your password, such as the instructions on the ZFSBootMenu wiki here: https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk#create-a-zfs-pool , which describe how to use a keyfile with your password in it, which is something you can do if you want.
+If you are using ZFS native encryption, then ZFSBootMenu will need your encryption key one more time so it can mount the `rpool/debian` dataset at `/` and mount the various other datasets - and it will prompt you to enter it again. This is an unfortunate feature of using an encrypted root with ZFSBootMenu, however there are various workarounds available to save you from entering your password, [such as the instructions on the ZFSBootMenu wiki here](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk#create-a-zfs-pool), which describe how to use a keyfile with your password in it, which is something you can do if you want.
 
 Another thing with this 2nd password prompt is that, depending on your system, various boot messages may be shown on your console after the prompt, filling the screen and obscuring the prompts. If at any point it looks like the boot has stopped without asking for your password again, just press enter and it will re-prompt you. If that gets too annoying, you might want to investigate the keyfile option instead!
 
@@ -1375,11 +1386,11 @@ If you had any problems during installation or you are using an NVIDIA graphics 
 
 The default NVIDIA graphics card driver can be unstable, leading to lockups and crashes when using a graphical desktop. If this occurs, see the instructions below for replacing it with a proprietary driver. 
 
-If you are encounter problems with the system not reaching ZFSBootMenu, go back over sections 1 and 2 of this guide and also consult the guide at https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk
+If you are encounter problems with the system not reaching ZFSBootMenu, go back over sections 1 and 2 of this guide and also consult the guide [ZFSBootMenu Wiki: Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
 
-If you encounter problems with ZFSBootMenu itself, check to see if there is a similar open or closed issue on github at https://github.com/zbm-dev/zfsbootmenu/issues - there is a search function that you can use to find similar issues.
+If you encounter problems with ZFSBootMenu itself, check to see if there is a similar [open or closed issue on github here](https://github.com/zbm-dev/zfsbootmenu/issues) - there is a search function that you can use to find similar issues.
 
-If you encounter problems with the Linux environment booting after ZFSBootMenu, or with the state of the environment once it has booted, review the troubleshooting section of the Root-on-ZFS guide for your distribution from the OpenZFS project - the Debian one is here: https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html#troubleshooting
+If you encounter problems with the Linux environment booting after ZFSBootMenu, or with the state of the environment once it has booted, review the troubleshooting section of the Root-on-ZFS guide for your distribution from the OpenZFS project - [the Debian one is here](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html#troubleshooting).
 
 ### 4.1 Replacing the Nouveau driver with the proprietary NVIDIA driver
 
