@@ -943,7 +943,7 @@ Before we do this though, we need to make sure that we will still have access to
     mount --rbind /proc /mnt/proc
     mount --rbind /sys  /mnt/sys
 
-The `--rbind` flag tells mount that it should mirror the first directory given (`/dev`, `/proc`, or `/sys`) to also be accessible under the second path (`/mnt/dev`, `/mnt/proc`, or `/mnt/sys` respectively).
+The `--rbind` flag tells `mount` that it should mirror the first directory given (`/dev`, `/proc`, or `/sys`) to also be accessible under the second path (`/mnt/dev`, `/mnt/proc`, or `/mnt/sys` respectively).
 
 Now we can `chroot` into `/mnt` and continue with our configuration:
 
