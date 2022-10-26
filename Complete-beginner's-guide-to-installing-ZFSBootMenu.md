@@ -952,10 +952,10 @@ Now we can `chroot` into `/mnt` and continue with our configuration:
 <summary><i>(click here for an explanation of the command above)</i></summary>
 The parts of the chroot command are:    
 
-part                                 | meaning
--------------------------------------|---------------------------------
-`/mnt`                               | switch the root of this session to `/mnt` instead of `/`, so that `/mnt` becomes our new `/` 
-`/usr/bin/env bash --login`          | once the root has been changed from `/mnt` to `/`, apply the environment from `/mnt/usr/bin/env` (which is now addressed as just `/usr/bin/env`) to our session, and start a new bash shell and perform a full login by applying profile files.
+part                            | meaning
+--------------------------------|---------------------------------
+`/mnt`                          | switch the root of this session to `/mnt` instead of `/`, so that `/mnt` becomes our new `/` 
+`/usr/bin/env` `bash` `--login` | once the root has been changed from `/mnt` to `/`, apply the environment from `/mnt/usr/bin/env` (which is now addressed as just `/usr/bin/env`) to our session, and start a new bash shell and perform a full login by applying profile files.
 </details>
 
 Once the `chroot` has run, we can see from the change in our bash prompt that we are in the `/` directory of the new environment (which is our new filesystem that we mounted at `/mnt` in the live USB environment):
