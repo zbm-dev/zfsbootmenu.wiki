@@ -1243,7 +1243,7 @@ Then we can check the result in `/dev/disk/by-partlabel`:
 
 We want to put our swap on an `mdraid1` device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS. [You can read more about that here if you want to](https://github.com/openzfs/zfs/issues/7734). We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
 
-First we install `mdraid` and `cryptsetup`:
+First we install `mdadm` and `cryptsetup`:
 
     apt install --yes cryptsetup mdadm
 
