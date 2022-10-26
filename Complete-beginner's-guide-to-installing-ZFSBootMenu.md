@@ -1043,7 +1043,7 @@ The contents of `/etc/apt/sources.list` on our test machine are:
 
 #### 3.2.4 Configure system environment
 
-For historic reasons, some programs look for mount information in a file called `/etc/mtab` . These days this file should just be a symlink to the kernel mount information that is exposed in `/proc/self/mounts` , however this was not set up by debootstrap, so we need to do it manually:
+For historic reasons, some programs look for mount information in a file called `/etc/mtab` . These days this file should just be a symlink to the kernel mount information that is exposed in `/proc/self/mounts`, however this was not set up by debootstrap, so we need to do it manually:
 
     ln -s /proc/self/mounts /etc/mtab
 
@@ -1241,7 +1241,7 @@ Then we can check the result in `/dev/disk/by-partlabel`:
     lrwxrwxrwx 1 root root 10 Aug 26 13:29 Swap-0-SATA -> ../../sda3
     lrwxrwxrwx 1 root root 15 Aug 26 13:29 Swap-1-NVMe -> ../../nvme0n1p3
 
-We want to put our swap on an `mdraid1` device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS - [you can read more about that here if you want to](https://github.com/openzfs/zfs/issues/7734). We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
+We want to put our swap on an `mdraid1` device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS. [You can read more about that here if you want to](https://github.com/openzfs/zfs/issues/7734). We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
 
 First we install `mdraid` and `cryptsetup`:
 
