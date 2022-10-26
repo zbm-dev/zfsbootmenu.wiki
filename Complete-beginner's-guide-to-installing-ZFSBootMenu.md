@@ -1262,7 +1262,7 @@ The parts of the mdadm command are:
 
 part                             | meaning
 ---------------------------------|---------------------------------    
-`-create /dev/md0`               | Create a new mdraid device called /dev/md0
+`-create /dev/md0`               | Create a new mdraid device called `/dev/md0`
 `--metadata=1.2`                 | Use the default type of superblock for the array
 `--level=mirror`                 | Create a "mirrored" device, where each disk holds the same information and the array can continue operating even if a disk fails
 `--raid-devices=2`               | Use two block devices in this array
@@ -1292,16 +1292,16 @@ Now we have our raid1 device, we need to create an encrypted device on top of it
 
     echo "swap /dev/md0 /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=512" >> /etc/crypttab
 <details>
-<summary><i>(click here for an explanation of the command above)</i></summary>
+<summary><i>(click here for an explanation of the crypttab line above)</i></summary>
 
 The `/etc/crypttab` file defines encrypted block devices that are set up when the system boots. The fields in this `crypttab` line are:
 
 field                                           | meaning
 ------------------------------------------------|---------------------------------  
-`swap`                                          | The new encrypted device should be called "swap", and will be available as /dev/mapper/swap
-`/dev/md0`                                      | The /dev/md0 array that we created should be the underlying storage for the new encrypted block device
-`/dev/urandom`                                  | The encryption key for the new encrypted block device should be read from /dev/urandom , which means it will be a random string of bytes that can't be created - once the machine is shut down and this key is lost from memory, the encrypted swap contents that are left on the drive cannot be decrypted (which is what we want)
-swap,cipher=aes-xts-plain64:sha256,size=512   | Format the new encrypted block device as swap storage. Use the aes-xts-plain64:sha256 cipher. The encryption key should be 512 bytes (so this is how many bytes will be read from /dev/urandom to create the key)
+`swap`                                          | The new encrypted device should be called "swap", and will be available as `/dev/mapper/swap`
+`/dev/md0`                                      | The `/dev/md0` array that we created should be the underlying storage for the new encrypted block device
+`/dev/urandom`                                  | The encryption key for the new encrypted block device should be read from `/dev/urandom`, which means it will be a random string of bytes that can't be recreated - once the machine is shut down and this key is lost from memory, the encrypted swap contents that are left on the drive cannot be decrypted (which is exactly what we want)
+`swap,cipher=aes-xts-plain64:sha256,size=512`   | Format the new encrypted block device as swap storage. Use the `aes-xts-plain64:sha256` cipher. The encryption key should be 512 bytes (so this is how many bytes will be read from `/dev/urandom` to create the key)
 </details>
 
 Now that we have defined an encrypted block device, we can specify it as our swap device by appending a line to `/etc/fstab`:
@@ -1314,7 +1314,7 @@ The `/etc/fstab` file is the main configuration file for filesystems on a linux 
 
 field                                           | meaning
 ------------------------------------------------|---------------------------------  
-`/dev/mapper/swap`                              | The block device to be mounted is the encrypted device /dev/mapper/swap that we created above.
+`/dev/mapper/swap`                              | The block device to be mounted is the encrypted device `/dev/mapper/swap` that we created above.
 `none`                                          | The block device should have no mountpoint (because swap is not accessible via the filesystem)
 `swap`                                          | The filesystem to be mounted is of type "swap"
 `defaults`                                      | Use default mount options only
@@ -1354,8 +1354,8 @@ part                                 | meaning
 `mount`                              | List info about all mounted filesystems, one filesystem per line
 `grep -v zfs`                        | filter the list of filesystems to exclude any line with 'zfs' in it
 `tac`                                | reverse the order of the list
-`awk '/\/mnt/ {print $3}'`           | filter the list down to be only the 3rd field of each line that matches the pattern /mnt - this will be the mount points of the bind mounts we made under /mnt
-`xargs -i{} umount -lf {}`           | pass each of these mount points in turn as the argument to the command 'umount -lf', which will lazily (-l) force (-f) un-mount the filesystem
+`awk '/\/mnt/ {print $3}'`           | filter the list down to be only the 3rd field of each line that matches the pattern `/mnt` - this will be the mount points of the bind mounts we made under `/mnt`
+`xargs -i{} umount -lf {}`           | pass each of these mount points in turn as the argument to the command `umount -lf`, which will lazily (`-l`) force (`-f`) un-mount the filesystem
 </details>
 
 Then we can export rpool so that the new system will be able to import it at boot time:
@@ -1388,7 +1388,7 @@ The default NVIDIA graphics card driver can be unstable, leading to lockups and 
 
 If you are encounter problems with the system not reaching ZFSBootMenu, go back over sections 1 and 2 of this guide and also consult the guide [ZFSBootMenu Wiki: Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
 
-If you encounter problems with ZFSBootMenu itself, check to see if there is a similar [open or closed issue on github here](https://github.com/zbm-dev/zfsbootmenu/issues) - there is a search function that you can use to find similar issues.
+If you encounter problems with ZFSBootMenu itself, check to see if there is a similar [open or closed issue on github here](https://github.com/zbm-dev/zfsbootmenu/issues). There is a search function that you can use to find similar issues.
 
 If you encounter problems with the Linux environment booting after ZFSBootMenu, or with the state of the environment once it has booted, review the troubleshooting section of the Root-on-ZFS guide for your distribution from the OpenZFS project - [the Debian one is here](https://openzfs.github.io/openzfs-docs/Getting%20Started/Debian/Debian%20Bullseye%20Root%20on%20ZFS.html#troubleshooting).
 
@@ -1396,7 +1396,7 @@ If you encounter problems with the Linux environment booting after ZFSBootMenu, 
 
 If you have an NVIDIA graphics card and are using a graphical desktop environment such as GNOME or KDE, you may encounter the desktop freezing or the machine crashing. If this occurs, you may be able to solve the problem by replacing the default Nouveau driver with the proprietary driver from NVIDIA. 
 
-To check if you are indeed running the potentially-problematic Nouveau driver, you can use the "lsmod" command to list all your kernel modules, and then grep for the word "nouveau":
+To check if you are indeed running the potentially-problematic Nouveau driver, you can use the `lsmod` command to list all your kernel modules, and then grep for the word `nouveau`:
 
     root@test-machine:~# lsmod | grep nouveau
 
@@ -1414,11 +1414,11 @@ To check if you are indeed running the potentially-problematic Nouveau driver, y
 
 Here we can see that we are running the nouveau driver on our test machine, which is experiencing occasional freezes of the desktop environment, so we want to replace the Nouveau driver with the proprietary one.
 
-Before we do anything else, we should make sure we have an up-to-date snapshot of our root system. If you have only just created the snapshot in section 3.3.1 above before rebooting the machine, then that one will be fine. If you have made other configuration changes since then however, then you should make another snapshot of rpoo/debian. For this test machine, we are going to make another snapshot:
+Before we do anything else, we should make sure we have an up-to-date snapshot of our root system. If you have only just created the snapshot in section 3.3.1 above before rebooting the machine, then that one will be fine. If you have made other configuration changes since then however, then you should make another snapshot of `rpool/debian`. For this test machine, we are going to make another snapshot:
 
     zfs snapshot rpool/debian@before_nvidia_driver
 
-In order to install proprietary software, we need to add the non-free repository to our apt sources. We edit the file /etc/apt/sources.list, and add "non-free" to the end of each line:
+In order to install proprietary software, we need to have the non-free repository for all of our apt sources. When we inspect the file `/etc/apt/sources.list`, we can see that on our test machine "non-free" had already been correctly added end of each line in section 3.2.3 above:
 
     deb http://deb.debian.org/debian bullseye main contrib non-free
     deb-src http://deb.debian.org/debian bullseye main contrib non-free
@@ -1432,7 +1432,7 @@ In order to install proprietary software, we need to add the non-free repository
     deb http://deb.debian.org/debian bullseye-backports main contrib non-free
     deb-src http://deb.debian.org/debian bullseye-backports main contrib non-free
 
-Note that "non-free" has been added to the deb-src lines as well as the deb lines. This is important, since the driver intallation needs some information from non-free deb-src as well.
+Note that "non-free" has been added to the deb-src lines as well as the deb lines. This is important, since the driver intallation needs some information from non-free `deb-src` as well.
 
 We save the file, and then run apt update to update the package list with non-free packages:
 
@@ -1461,7 +1461,7 @@ This will produce a report on your graphics card. On our test machine, it looks 
         nvidia-driver
     package.
 
-Here we can see that it's recommended to install the "nvidia-driver" package, so we will install that using apt. If it recommends a different package to you, then install that package instead:
+Here we can see that it's recommended to install the `nvidia-driver` package, so we will install that using apt. If it recommends a different package to you, then install that package instead:
 
     apt install -y nvidia-driver
 
@@ -1484,12 +1484,12 @@ This will produce a lot of output. Some of that will include error messages from
 
 But otherwise the command should complete without any error.
 
-You can then reboot the machine, log in, sudo su into root, and check the kernel modules with "lsmod | grep nouveau" again to confirm that Nouveau has been removed:
+You can then reboot the machine, log in, `sudo su` into root, and check the kernel modules with `lsmod | grep nouveau` again to confirm that Nouveau has been removed:
 
     root@test-machine:/home/testuser# lsmod | grep nouveau
     root@test-machine:/home/testuser#
 
-...and then run "lsmod | grep nvidia" to confirm that the nvidia drivers are now installed:
+...and then run `lsmod | grep nvidia` to confirm that the nvidia drivers are now installed:
 
     root@test-machine:/home/testuser# lsmod | grep nvidia
     nvidia_drm             73728  4
