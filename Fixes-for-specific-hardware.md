@@ -8,6 +8,7 @@ describe how to resolve the issue
 -->
 ### HP Omen 16 2022
 #### Symptoms
+Non-functional touchpad, this log entry:
 ```
 kernel: i2c_designware AMDI0010:03: Unknown Synopsys component type: 0xffffffff
 ```
