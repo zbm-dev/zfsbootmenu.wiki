@@ -13,6 +13,7 @@
 * [Arch Linux ZFSBootMenu EFI binaries AUR package](https://aur.archlinux.org/packages/zfsbootmenu-efi-bin)
 
 # General
+* [Fixes for specific hardware](https://github.com/zbm-dev/zfsbootmenu/wiki/Fixes-for-specific-hardware)
 * [Portable ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Portable-ZFSBootMenu)
 * [UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
 * [Remote Access to ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Remote-Access-to-ZBM)
