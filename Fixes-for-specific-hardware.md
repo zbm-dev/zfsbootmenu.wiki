@@ -13,4 +13,7 @@ Non-functional touchpad, this log entry:
 kernel: i2c_designware AMDI0010:03: Unknown Synopsys component type: 0xffffffff
 ```
 #### Solution
-Append `initcall_blacklist=dw_i2c_init_driver,dw_i2c_driver_init` to the ZFSBootMenu kernel command line. Alternately, blacklist the module in ZFSBootMenu via `i2c_designware_pci.blacklist=yes`
+For compiled-in driver:
+Append `initcall_blacklist=dw_i2c_init_driver,dw_i2c_driver_init` to the ZFSBootMenu kernel command line. 
+For the driver as module:
+Blacklist the module in ZFSBootMenu via `i2c_designware_pci.blacklist=yes`
