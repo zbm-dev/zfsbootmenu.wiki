@@ -331,7 +331,7 @@ EFI:
   Versions: 2
   Enabled: false
 Kernel:
-  CommandLine: ro quiet loglevel=0
+  CommandLine: quiet loglevel=0
 ```
 </p>
 </details>
@@ -361,8 +361,8 @@ Create `/boot/efi/EFI/void/refind_linux.conf`:
 
 ```
 cat << EOF > /boot/efi/EFI/void/refind_linux.conf
-"Boot default"  "zbm.prefer=zroot zbm.import_policy=hostid zbm.set_hostid ro quiet loglevel=0 zbm.skip"
-"Boot to menu"  "zbm.prefer=zroot zbm.import_policy=hostid zbm.set_hostid ro quiet loglevel=0 zbm.show"
+"Boot default"  "quiet loglevel=0 zbm.skip"
+"Boot to menu"  "quiet loglevel=0 zbm.show"
 EOF
 ```
 
