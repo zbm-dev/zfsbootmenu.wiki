@@ -364,7 +364,7 @@ EFI:
   Versions: 2
   Enabled: false
 Kernel:
-  CommandLine: zbm.prefer=zroot zbm.import_policy=hostid zbm.set_hostid ro quiet loglevel=0
+  CommandLine: quiet loglevel=0
 ```
 </p>
 </details>
