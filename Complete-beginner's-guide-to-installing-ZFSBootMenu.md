@@ -1094,16 +1094,16 @@ We need the new system to support ZFS as well. On our test machine we want to us
 You can ignore any messages like `ERROR: Couldn't resolve device` or `WARNING: Couldn't determine root device. cryptsetup does not support ZFS.`
 
 Installing the `zfs-initramfs` package builds ZFS as a loadable kernel module, and also builds the inital RAM filesystem image as a file under `/boot`, which in the case of this test machine is 
-`/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/rpool.key', it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package:
+`/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/zroot.key', it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package:
 
     apt install dracut-core
-    lsinitramfs /boot/initrd.img-5.19.0-0.deb11.2-amd64 | grep rpool.key
+    lsinitramfs /boot/initrd.img-5.19.0-0.deb11.2-amd64 | grep zroot.key
 
 This should show that our keyfile was found in the initramfs file:
 
-    etc/zfs/rpool.key
+    etc/zfs/zroot.key
 
-Because the `initramfs` is mounted at `/` when the Linux kernel first boots, `rpool` will be able to find this key file at `file:///etc/zfs/rpool.key`, which is the `keylocation` for our encrypted dataset, and so ZFS will be able to load the key and mount the dataset without prompting us for a password.
+Because the `initramfs` is mounted at `/` when the Linux kernel first boots, `rpool` will be able to find this key file at `file:///etc/zfs/zroot.key`, which is the `keylocation` for our encrypted dataset, and so ZFS will be able to load the key and mount the dataset without prompting us for a password.
         
 >Remember that you should never move or copy the initramfs image off the dataset for which it contains the encryption key! 
 >It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
