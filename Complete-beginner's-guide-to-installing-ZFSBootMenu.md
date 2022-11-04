@@ -721,10 +721,21 @@ Once again you can check the result in `/dev/disk/by-partlabel` if you want:
     lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
     lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
 
-Now we can create the pool on the new partitions:
+Now we can create the pool on the new partitions. For this test machine, We are are going to use ZFS native encryption to protect the root dataset. When booting from an encrypted root dataset, ZFSBootMenu will prompt you to enter the decryption key so it can access the Linux kernel and Initial RAM Filesystem (initramfs). These both get loaded into memory and ZFSBootMenu then hands control over to the Linux kernel, but there is no way that ZFSBootMenu can securely provide the decryption key to the Linux Kernel. This means that the kernel will need to prompt you again so it can have the decryption key too. But having to enter your password twice is not a good user experience, and we are going to solve this issue by securely storing the decryption key in a file on the initramfs, where the kernel can access it, and setting the `keylocation` property of the ZFS top-level dataset top point to this file. ZFSBootMenu will of course not be able to access this file when it starts up, since the initramfs is stored on the encrypted dataset, but ZFSBootMenu is smart enough to resolve this paradox by simply prompting you for the passphrase anyway.
 
-    zpool create -o ashift=12 -o autotrim=on -O encryption=on \
-        -O keylocation=prompt -O keyformat=passphrase \
+To do this, we first create a key file with a passphrase:
+
+    echo '<your-passphrase-here>' > /etc/zfs/zroot.key
+    chmod 000 /etc/zfs/zroot.key
+
+This creates the file in the live environment, so it will be discarded when we reboot. Further below we will copy this file into the new encrypted ZFS filesystem that we are going to create. It will then be included in the initramfs when we build it, and we will set file permissions within the initramfs so that the keyfile is only readable by root. 
+
+As long as the key file and the initramfs remain on the encrypted ZFS filesystem and you do not copy them anywhere else, then this will be a secure set-up. The only attacker that would be able to access the passphrase would be one that already had root access to the ZFS filesystem when it had already been decrypted and mounted - and that attacker would therefore _already_ have access to your data, and so the key file would be of no use to them. That is of course unless you also use the smae passphrase on other machines, so don't do that!
+
+Now we have created the key file, we can create our ZPool:
+
+    zpool create -o ashift=12 -o autotrim=on -O encryption=aes-256-gcm \
+        -O keylocation=file:///etc/zfs/zroot.key -O keyformat=passphrase \
         -O acltype=posixacl -O xattr=sa \
         -O compression=lz4 -m none -R /mnt \
         rpool \
@@ -732,28 +743,30 @@ Now we can create the pool on the new partitions:
                 /dev/disk/by-partlabel/Root-0-SATA \
                 /dev/disk/by-partlabel/Root-1-NVMe
 <details>
-<summary><i>(click here for an explanation of the commands above)</i></summary>
+<summary><i>(click here for an explanation of the command above)</i></summary>
 
 The various parts of this zpool command are:
-part                                 | meaning
--------------------------------------|---------------------------------
-`create`                             | Create a new pool
-`-o ashift=12`                       | Set the block size the pool will use to be 4KiB. This is the best value for almost all modern drives. Older SSDs may perform better with ashift=13, but that is not the case with newer ones that are better optimized for 4K operations. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
-`-o autotrim=on`                     | The pool should regularly issue automatic "Trim" commands to it's SSDs. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
-`-O encryption=on`                   | By default, datasets on this pool should have ZFS native encryption enabled. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.               
-`-O keylocation=prompt`              | By default, datasets in this pool that have ZFS native encryption enabled should obtain their encryption/decryption key by prompting the user to type in the encryption key. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
-`-O keyformat=passphrase`            | By default, datasets in this pool that have ZFS native encryption enabled will treat their encryption key as a passphrase. This means that it must be between 8 and 512 bytes long and will be processed through PBKDF2 before being used to encrypt or decrypt data. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
-`-O acltype=posixacl`                | By default, datasets in this pool should use Linux POSIX ACLs. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
-`-O xattr=sa`                        | By default, datasets in this pool should use System attribute based extended attributes. This is the most performant way to handle extended attributes on files in a ZFS filessytem. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
-`-O compression=lz4`                 | By default, datasets in this pool should use lz4 compression. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
-`-O relatime=on`                     | By default, datasets in this pool should only record access time if it is newer than the most recent modification time or more than 24 hours after the last access. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
-`-m none`                            | Assign no default mountpoint for the root filesystem. 
-`-R /mnt`                            | The new zpool should be created with a temporary altroot of /mnt, and without a zfs cachefile.
-`rpool`                              | The name of the new zpool should be `rpool`, and the parts that follow are the definition of the VDEVs in the pool.
-`mirror`                             | The first (and in this case only) VDEV in the pool is a mirror VDEV, and the parts that follow this keyword are the names of the block devices that should make up this mirror VDEV.
-`/dev/disk/by-partlabel/Root-0-SATA` | The first block device in this Mirror VDEV should be this partition that we created earlier.
-`/dev/disk/by-partlabel/Root-1-NVMe` | The second block device in this Mirror VDEV should be this other partition that we created earlier.
+part                                        | meaning
+--------------------------------------------|---------------------------------
+`create`                                    | Create a new pool
+`-o ashift=12`                              | Set the block size the pool will use to be 4KiB. This is the best value for almost all modern drives. Older SSDs may perform better with ashift=13, but that is not the case with newer ones that are better optimized for 4K operations. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
+`-o autotrim=on`                            | The pool should regularly issue automatic "Trim" commands to it's SSDs. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
+`-O encryption=aes-256-gcm`                 | By default, datasets on this pool should have ZFS native encryption enabled and use the aes-256-gcm cipher. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.               
+`-O keylocation=file:///etc/zfs/zroot.key`  | By default, datasets in this pool that have ZFS native encryption enabled should obtain their encryption/decryption key reading the file /etc/zfs/zroot.key in the current filesystem environment. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O keyformat=passphrase`                   | By default, datasets in this pool that have ZFS native encryption enabled will treat their encryption key as a passphrase. This means that it must be between 8 and 512 bytes long and will be processed through PBKDF2 before being used to encrypt or decrypt data. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O acltype=posixacl`                       | By default, datasets in this pool should use Linux POSIX ACLs. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O xattr=sa`                               | By default, datasets in this pool should use System attribute based extended attributes. This is the most performant way to handle extended attributes on files in a ZFS filessytem. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O compression=lz4`                        | By default, datasets in this pool should use lz4 compression. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-O relatime=on`                            | By default, datasets in this pool should only record access time if it is newer than the most recent modification time or more than 24 hours after the last access. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
+`-m none`                                   | Assign no default mountpoint for the root filesystem. 
+`-R /mnt`                                   | The new zpool should be created with a temporary altroot of /mnt, and without a zfs cachefile.
+`rpool`                                     | The name of the new zpool should be `rpool`, and the parts that follow are the definition of the VDEVs in the pool.
+`mirror`                                    | The first (and in this case only) VDEV in the pool is a mirror VDEV, and the parts that follow this keyword are the names of the block devices that should make up this mirror VDEV.
+`/dev/disk/by-partlabel/Root-0-SATA`        | The first block device in this Mirror VDEV should be this partition that we created earlier.
+`/dev/disk/by-partlabel/Root-1-NVMe`        | The second block device in this Mirror VDEV should be this other partition that we created earlier.
 </details>
+
+If you don't want to use ZFS native encryption, then just leave out the `-O encryption=on`, `-O keylocation=prompt`, and `-O keyformat=passphrase` options.
 
 If you run the `zpool create` command and suddenly find that none of your shell
 commands work any more, it's probably because you left out the `-R` option, and
@@ -903,7 +916,18 @@ part                                 | meaning
 `/mnt/run`                           | Mount the new tmpfs filesystem at /mnt/run
 </details>
 
-Now we can use the `debootstrap` command to copy the debian operating system files onto the filesystems we have mounted below `/mnt` :
+
+Another thing that we need to do is to copy the ZFS encryption key file that we created in step 2.1 above onto the new dataset, so that it will be included in the initramfs when it is generated in step 3.2.5 below:
+
+    mkdir -p /mnt/etc/zfs
+    cp /etc/zfs/zroot.key /mnt/etc/zfs/
+
+>Remember that you should never move or copy the key file off the dataset for which it contains the encryption key! 
+>It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
+>and it should never be accessible without you having already entered the passphrase that it contains.
+
+
+Now we are ready to use the `debootstrap` command to copy the debian operating system files onto the filesystems we have mounted below `/mnt` :
 
     debootstrap bullseye /mnt
 
@@ -926,12 +950,11 @@ This produces a long list of output:
 
 The last line of which should inform us that the system has been installed.
 
+
 After the base system has been copied in, we should create a zpool cache for new environment so that it knows it is supposed to mount rpool when it starts up. We do this by defining a zpool cache for the live USB environment in order to create the cachefile, and then copying it across to the new environment:
 
     zpool set cachefile=/etc/zfs/zpool.cache rpool
-    mkdir /mnt/etc/zfs
     cp /etc/zfs/zpool.cache /mnt/etc/zfs/
-
 
 ### 3.2 Configuring the new environment
 
@@ -1069,6 +1092,24 @@ We need the new system to support ZFS as well. On our test machine we want to us
     echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
 
 You can ignore any messages like `ERROR: Couldn't resolve device` or `WARNING: Couldn't determine root device. cryptsetup does not support ZFS.`
+
+Installing the `zfs-initramfs` package builds ZFS as a loadable kernel module, and also builds the inital RAM filesystem image as a file under `/boot`, which in the case of this test machine is 
+`/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/rpool.key', it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package:
+
+    apt install dracut-core
+    lsinitramfs /boot/initrd.img-5.19.0-0.deb11.2-amd64 | grep rpool.key
+
+This should show that our keyfile was found in the initramfs file:
+
+    etc/zfs/rpool.key
+
+Because the `initramfs` is mounted at `/` when the Linux kernel first boots, `rpool` will be able to find this key file at `file:///etc/zfs/rpool.key`, which is the `keylocation` for our encrypted dataset, and so ZFS will be able to load the key and mount the dataset without prompting us for a password.
+        
+>Remember that you should never move or copy the initramfs image off the dataset for which it contains the encryption key! 
+>It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
+>and it should never be accessible without you having already entered the passphrase that it contains.
+
+
 
 #### 3.2.6 (Optional) Set a root password
 
