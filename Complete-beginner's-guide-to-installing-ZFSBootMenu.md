@@ -205,7 +205,7 @@ Then we can install the SSH server
 
 We then need to start it:
 
-   systemctl start sshd
+    systemctl start sshd
 
 and we can check it's listening for connections with `lsof`:
 
