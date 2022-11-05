@@ -484,7 +484,7 @@ If you want, you can see the named partitions in `/dev/disk/by-partlabel`:
 
 ### 1.2 Install ZFSBootMenu onto the EFI partition(s)
 
-Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. Launch a web browser from the live environment desktop, and go to the [ZFSBootMenu release page](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use. In most cases, this will be the "release vmlinuz x86_64" one, which at the time of writing is `zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI`. Click on the link to save the file. 
+Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. Launch a web browser from the live environment desktop, and go to the [ZFSBootMenu release page](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section to choose the binary file you want to use. In most cases, this will be the "release vmlinuz x86_64" one that ends in .EFI, which at the time of writing is `zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI`. Click on the link to save the file. 
 
 Optionally, there are instructions on [how to verify the checksum of the downloaded file](https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables). 
 
