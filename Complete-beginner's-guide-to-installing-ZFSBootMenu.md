@@ -671,7 +671,7 @@ Linux environment onto it (which is described in section 3 below).
 The pool for your root dataset can be as simple or as complex as you like.
 Presumably anyone reading this guide is doing so because they are already
 familiar with ZFS and would now like to "ZFS all the things" by putting their
-root filesystem on ZFS and using ZFSBootMenu to take full advantage of it
+root filesystem on ZFS and using ZFSBootMenu to take full advantage of its
 capabilites for snapshots, rollbacks, and clones. This means that you may
 already have a clear vision for how you would like to partition your various
 storage devices and arrange them into VDEVs and allocate cache, log, and
