@@ -377,6 +377,8 @@ variables so we can refer to the SSDs with less typing:
     disk1=/dev/disk/by-id/ata-Samsung_SSD_870_EVO_1TB_S5Y2NF0****124A
     disk2=/dev/disk/by-id/nvme-KINGSTON_SNVS1000GB_50026B76****5366
 
+(you should of course change the drive IDs above to match your own drives)
+
 Here we are using the ID of the whole disk, rather than one of the partition
 IDs that have `-part*` at the end. We are also using the serial-number based
 IDs rather than the GUID based `wwn` or `nvme-eui` IDs, since these IDs are
