@@ -141,10 +141,10 @@ For example, here I can see that the links to my USB drive are labeled
 To install the image onto your USB drive, we will be using the dd command. 
 
 In this case, assuming that the image has been downloaded to
-`~/Downloads/debian-live-11.3.0-amd64-kde.iso`, the command to copy the image
+`~/Downloads/debian-live-11.5.0-amd64-kde.iso`, the command to copy the image
 onto the USB drive would be:
 
-    sudo dd bs=4M if=~/Downloads/debian-live-11.3.0-amd64-kde.iso of=/dev/sdc conv=fdatasync status=progress
+    sudo dd bs=4M if=~/Downloads/debian-live-11.5.0-amd64-kde.iso of=/dev/sdc conv=fdatasync status=progress
 
 > NOTE: BE EXTREMELY CAREFUL WITH THIS COMMAND!! If you enter the wrong
 > parameters, you can easily direct it to overwrite any of the other drives on
