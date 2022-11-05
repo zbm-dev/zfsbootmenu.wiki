@@ -286,13 +286,13 @@ repository.
 
     apt install -t bullseye-backports --yes debootstrap gdisk zfsutils-linux
 
+You can ignore any error messages about `invoke-rc.d: policy-rc.d denied execution of start` or `/usr/sbin/policy-rc.d returned 101, not running 'start zfs-zed.service'`, as these are not important for the live USB environment.
+
 > NOTE: live USB drives do not save any configuration changes. If at any time
 > you reboot or shut down your computer during this installation process, you
 > will need to re-do this section 0.2 every time once your machine has booted
 > into the live environment. Don't worry if you forget though - you will notice
 > immediately when the commands you need to run are missing!
-
-You can ignore any error messages about `invoke-rc.d: policy-rc.d denied execution of start.` or `/usr/sbin/policy-rc.d returned 101, not running 'start zfs-zed.service'`, as these are not important for the live USB environment.
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
