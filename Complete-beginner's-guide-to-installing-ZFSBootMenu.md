@@ -795,7 +795,7 @@ part                                        | meaning
 `/dev/disk/by-partlabel/Root-1-NVMe`        | The second block device in this Mirror VDEV should be this other partition that we created earlier.
 </details>
 
-If you don't want to use ZFS native encryption, then just leave out the `-O encryption=on`, `-O keylocation=prompt`, and `-O keyformat=passphrase` options.
+If you don't want to use ZFS native encryption, then just leave out the `-O encryption=on`, `-O keylocation=file:///etc/zfs/zroot.key`, and `-O keyformat=passphrase` options.
 
 If you run the `zpool create` command and suddenly find that none of your shell
 commands work any more, it's probably because you left out the `-R` option, and
