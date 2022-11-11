@@ -200,7 +200,7 @@ live USB environment:
 
 Then we can install the SSH server
 
-    apt install openssh-server
+    apt install -y openssh-server
 
 
 We then need to start it:
