@@ -740,8 +740,8 @@ If you forgot to unmount the EFI partitions first, then instead you will see an 
     The new table will be used at the next reboot or after you
     run partprobe(8) or kpartx(8)
 
-and the new partitions will not show up when you run `ls -l /dev/disk/by-partlabel/`. You can make the partitions visible by running `apt install partprobe` 
-and `partprobe` to load them. This produces an error which says that partition 1 of the live USB has been modified but could not be reloaded by the kernel, but this message is incorrect 
+and the new partitions will not show up when you run `ls -l /dev/disk/by-partlabel/`. You can make the partitions visible by running `partprobe` to load them. 
+This produces an error which says that partition 1 of the live USB has been modified but could not be reloaded by the kernel, but this message is incorrect 
 and you can ignore it. Run `ls -l /dev/disk/by-partlabel/` again to confirm that the new partitions are now visible to the kernel.
 
 
