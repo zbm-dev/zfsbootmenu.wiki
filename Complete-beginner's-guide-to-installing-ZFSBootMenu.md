@@ -731,6 +731,17 @@ Once again you can check the result in `/dev/disk/by-partlabel` if you want:
     lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
     lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
 
+If you forgot to unmount the EFI partitions first, then instead you will see an error like
+
+    Warning: The kernel is still using the old partition table.
+    The new table will be used at the next reboot or after you
+    run partprobe(8) or kpartx(8)
+
+and the new partitions will not show up when you run `ls -l /dev/disk/by-partlabel/`. You can make the partitions visible by running `apt install partprobe` 
+and `partprobe` to load them. This produces an error which says that partition 1 of the live USB has been modified but could not be reloaded by the kernel, but this message is incorrect 
+and you can ignore it. Run `ls -l /dev/disk/by-partlabel/` again to confirm that the new partitions are now visible to the kernel.
+
+
 Now we can create the pool on the new partitions. For this test machine, We are are going to use ZFS native encryption to protect the root dataset. When booting from an encrypted root dataset, ZFSBootMenu will prompt you to enter the decryption key so it can access the Linux kernel and Initial RAM Filesystem (initramfs). These both get loaded into memory and ZFSBootMenu then hands control over to the Linux kernel, but there is no way that ZFSBootMenu can securely provide the decryption key to the Linux Kernel. This means that the kernel will need to prompt you again so it can have the decryption key too. But having to enter your password twice is not a good user experience, and we are going to solve this issue by securely storing the decryption key in a file on the initramfs, where the kernel can access it, and setting the `keylocation` property of the ZFS top-level dataset top point to this file. ZFSBootMenu will of course not be able to access this file when it starts up, since the initramfs is stored on the encrypted dataset, but ZFSBootMenu is smart enough to resolve this paradox by simply prompting you for the passphrase anyway.
 
 To do this, we first create a key file with a passphrase:
