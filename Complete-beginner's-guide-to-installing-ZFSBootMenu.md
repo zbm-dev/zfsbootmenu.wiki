@@ -756,9 +756,14 @@ This creates the file in the live environment, so it will be discarded when we r
 
 As long as the key file and the initramfs remain on the encrypted ZFS filesystem and you do not copy them anywhere else, then this will be a secure setup. The only attacker that would be able to access the passphrase would be one that already had root access to the ZFS filesystem when it had already been decrypted and mounted - and that attacker would therefore _already_ have access to your data, and so the key file would be of no use to them. That is of course unless you also use the same passphrase on other machines, so don't do that!
 
-Now we have created the key file, we can create our ZPool:
+Another thing we should do before trying to create the pool is to make sure that our partitions do not have any left-over ZFS labels if they have previously been used in a ZFS pool:
 
-    zpool create -o ashift=12 -o autotrim=on -O encryption=aes-256-gcm \
+    zpool labelclear -f /dev/disk/by-partlabel/Root-0-SATA
+    zpool labelclear -f /dev/disk/by-partlabel/Root-1-NVMe
+
+Now we can create our ZPool:
+
+    zpool create -f -o ashift=12 -o autotrim=on -O encryption=aes-256-gcm \
         -O keylocation=file:///etc/zfs/zroot.key -O keyformat=passphrase \
         -O acltype=posixacl -O xattr=sa \
         -O compression=lz4 -m none -R /mnt \
