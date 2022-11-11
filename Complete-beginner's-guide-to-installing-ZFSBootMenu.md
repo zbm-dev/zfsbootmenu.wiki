@@ -690,7 +690,13 @@ obstentiably "same sized" one that turns out not to be quite exactly the same
 size after all. Apart from these 65544 MiB and the 512 MiB we used for the EFI
 partitions, we would like to use the entire rest of each disk for our pool.
 
-The `sgdisk` commands to create the partitions for the pool are:
+Before we create the partitions though, we need to un-mount the EFI filesystems that we mounted in step 1.2 above. For some reason, if these filesystems are still mounted, `sgdisk` 
+will complain that the kernel has not been able to load the new partition table, and the partitions will not be visible. The commands to unmount the EFI filesystems on our test machine are:
+
+    umount /tmp/efi0
+    umount /tmp/efi1
+
+Now we can create the root partitions. The `sgdisk` commands to create the partitions for the pool are:
 
     sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-0-SATA" $disk1
     sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
