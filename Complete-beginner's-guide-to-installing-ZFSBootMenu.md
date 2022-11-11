@@ -812,11 +812,6 @@ to your drives.
 > option will override any "in use" checks and import the pool even if it was
 > not cleanly exported.
 
-Pool creation will prompt for a password to encrypt the pool's root dataset:
-
-    Enter new passphrase:
-    Re-enter new passphrase:
-
 `zpool list` now shows our new pool:
 
     root@debian:/home/user# zpool list
