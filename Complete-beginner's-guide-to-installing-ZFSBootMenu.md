@@ -849,9 +849,10 @@ dataset           | mountpoint   | canmount |  purpose
 `rpool/var/spool` | `/var/spool` | `on`     | Dataset that holds directories with printer and other spool data, allowing them to be managed separately from other parts of `/var`
 `rpool/var/tmp`   | `/var/tmp`   | `on`     | Dataset that holds directories with temporary application data, allowing them to be managed separately from other parts of `/var`
 
-The commands to create these datasets are:
+The commands to create and mount these datasets are:
 
     zfs create -o mountpoint=/ -o canmount=noauto rpool/debian
+    zfs mount rpool/debian
     zfs create -o mountpoint=/home rpool/home
     zfs create -o mountpoint=/root rpool/home/root
     zfs create -o canmount=off -o mountpoint=/var rpool/var
@@ -860,6 +861,10 @@ The commands to create these datasets are:
     zfs create rpool/var/mail
     zfs create rpool/var/cache
     zfs create rpool/var/tmp
+
+Note that `rpool/debian` was mounted before the other datasets were created. This is because `canmount=noauto` causes it not to be mounted automatically, yet it should be mounted before 
+the other datasets because it's mountpoint is `/`, and mounting it after the other datasets would therefore "shadow" them, making them invisible. Since most of the other datasets do not 
+specify a canmount value, they will be mounted when created, therefore `rpool/debian` must be mounted before the other datasets are created.
 
 The children of `rpool/var` will inherit the `/var` mountpoint and add their
 own name at the end, so it is not necessary to specify a mountpoint for these
@@ -885,20 +890,11 @@ The mountpoints shown are all under `/mnt`, due to the `-R /mnt` flag that we
 used when creating the pool. This will go away when we reboot or re-import the
 pool, and the mountpoints will be directly under `/`.
 
-After creating filesystems, they must be mounted:
-
-    zfs mount rpool/debian
-    zfs mount -a
-
-The first command is necessary because `rpool/debian` has the property
-`canmount=noauto`. The second command mounts all filesystems configured for
-automatic mounting.
-
 > If you need to reboot after creating these datasets, then you will need to
 > mount them once the live USB environment has started and you have installed
-> the ZFS packages and imported the pool. If you have used ZFS native
+> the ZFS packages and imported the pool, by running `zfs mount rpool/debian` and then `zfs mount -a`. If you have used ZFS native
 > encryption as shown above, then you will need to run `zfs load-key rpool`
-> before mounting, and then repeat the two mount commands.
+> before mounting, and then run the two mount commands.
 
 We also need to secure the `/root` directory. It's currently mounted at
 `/mnt/root`, so run
