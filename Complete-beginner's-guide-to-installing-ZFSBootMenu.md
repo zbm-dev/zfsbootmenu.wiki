@@ -447,7 +447,7 @@ The first thing to do is to disable any swap partitions that might have been mou
     swapoff --all
  
 The next thing to do is to see if any disks have been used for `mdraid` arrays. On our test machine, we saw above that `ls -l /dev/disk/by-id` shownd an mdraid device `md127`.
-Another way to check for mdraid devices is by looking in the `/proc/mdstat` file. On this test machine, it's contents are:
+Another way to check for mdraid devices is by looking in the `/proc/mdstat` file. On this test machine, its contents are:
 
     root@debian:/home/user# cat /proc/mdstat
     Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10] 
@@ -483,6 +483,7 @@ The last thing we need to do is clear any ZFS labels that are associated with ei
     zpool labelclear -f $disk1
     zpool labelclear -f $disk2
     
+You will receive a `failed to clear label` message if the disks have not been used directly as VDEVs in a previous zpool.
 
 #### 0.3.3 Wipe the partition tables
 
@@ -643,7 +644,8 @@ The commands to clear any ZFS labels from our new partitions are:
     zpool labelclear -f /dev/disk/by-partlabel/Swap-0-SATA
     zpool labelclear -f /dev/disk/by-partlabel/Swap-1-NVMe
 
-These commands should complete without error.
+You will receive a `failed to clear label` message for the partitions that do not coincidentally have ZFS label information on them.
+
 
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
@@ -869,7 +871,7 @@ part                                        | meaning
 --------------------------------------------|---------------------------------
 `create`                                    | Create a new pool
 `-o ashift=12`                              | Set the block size the pool will use to be 4KiB. This is the best value for almost all modern drives. Older SSDs may perform better with ashift=13, but that is not the case with newer ones that are better optimized for 4K operations. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
-`-o autotrim=on`                            | The pool should regularly issue automatic "Trim" commands to it's SSDs. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
+`-o autotrim=on`                            | The pool should regularly issue automatic "Trim" commands to its SSDs. Note this uses the lowercase -o switch, meaning the property is applied to the pool itself.
 `-O encryption=aes-256-gcm`                 | By default, datasets on this pool should have ZFS native encryption enabled and use the aes-256-gcm cipher. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.               
 `-O keylocation=file:///etc/zfs/zroot.key`  | By default, datasets in this pool that have ZFS native encryption enabled should obtain their encryption/decryption key reading the file /etc/zfs/zroot.key in the current filesystem environment. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
 `-O keyformat=passphrase`                   | By default, datasets in this pool that have ZFS native encryption enabled will treat their encryption key as a passphrase. This means that it must be between 8 and 512 bytes long and will be processed through PBKDF2 before being used to encrypt or decrypt data. Omit this if you do not want zfs native encryption. Note that this uses the uppercase -O switch, meaning the property is not applied to the pool but rather is a default value for datasets created in this pool.
@@ -927,17 +929,18 @@ any data.
 
 For this test machine, the datasets we are going to create are:
 
-dataset           | mountpoint   | canmount |  purpose
-------------------|--------------|----------|-----------------------------------
-`rpool/debian`    | `/`          | `noauto` | This is our "Linux installation". It's set to canmount=noauto in case we want to have other linux installations on the same pool, and allow ZFSBootMenu to select between them. The distribution initramfs will directly mount the right root filesystem without relying on ZFS auto-mount mechanisms.
-`rpool/home`      | `/home`      | `on`     | User home directories. Having these in a separate dataset means that we can switch between different Linux environments or roll back to a previous version of an environment without losing any of our user data.
-`rpool/home/root` | `/root`      | `on`     | Home directory for root user. Mounted at `/root` but exists as a dataset under `rpool/home` so that it can be managed, backed up, or replicated along with other home directories.
-`rpool/var`       | `/var`       | `off`    | Dataset that holds directories with variable data, such as logs, mail, print jobs etc. It will not be mounted directly and we don't store anything directly in it, however it allows us to manage all of it's subdirectories together in terms of setting ZFS properties, replication, etc. 
-`rpool/var/cache` | `/var/cache` | `on`     | Dataset that holds directories with cache data, allowing them to be managed separately from other parts of `/var`
-`rpool/var/log`   | `/var/log`   | `on`     | Dataset that holds directories with log data, allowing them to be managed separately from other parts of `/var`
-`rpool/var/mail`  | `/var/mail`  | `on`     | Dataset that holds directories with mail data, allowing them to be managed separately from other parts of `/var`
-`rpool/var/spool` | `/var/spool` | `on`     | Dataset that holds directories with printer and other spool data, allowing them to be managed separately from other parts of `/var`
-`rpool/var/tmp`   | `/var/tmp`   | `on`     | Dataset that holds directories with temporary application data, allowing them to be managed separately from other parts of `/var`
+dataset               | mountpoint       | canmount |  purpose
+----------------------|------------------|----------|-----------------------------------
+`rpool/debian`        | `/`              | `noauto` | This is our "Linux installation". It's set to canmount=noauto in case we want to have other linux installations on the same pool, and allow ZFSBootMenu to select between them. The distribution initramfs will directly mount the right root filesystem without relying on ZFS auto-mount mechanisms.
+`rpool/home`          | `/home`          | `on`     | User home directories. Having these in a separate dataset means that we can switch between different Linux environments or roll back to a previous version of an environment without losing any of our user data.
+`rpool/home/root`     | `/root`          | `on`     | Home directory for root user. Mounted at `/root` but exists as a dataset under `rpool/home` so that it can be managed, backed up, or replicated along with other home directories.
+`rpool/home/testuser` | `/home/testuser` | `on`     | Home directory for a standard user account we will create in a later step. Exists as a separate dataset under `rpool/home` so that it can be managed, backed up, or replicated independently of other home directories.
+`rpool/var`           | `/var`           | `off`    | Dataset that holds directories with variable data, such as logs, mail, print jobs etc. It will not be mounted directly and we don't store anything directly in it, however it allows us to manage all of its subdirectories together in terms of setting ZFS properties, replication, etc. 
+`rpool/var/cache`     | `/var/cache`     | `on`     | Dataset that holds directories with cache data, allowing them to be managed separately from other parts of `/var`
+`rpool/var/log`       | `/var/log`       | `on`     | Dataset that holds directories with log data, allowing them to be managed separately from other parts of `/var`
+`rpool/var/mail`      | `/var/mail`      | `on`     | Dataset that holds directories with mail data, allowing them to be managed separately from other parts of `/var`
+`rpool/var/spool`     | `/var/spool`     | `on`     | Dataset that holds directories with printer and other spool data, allowing them to be managed separately from other parts of `/var`
+`rpool/var/tmp`       | `/var/tmp`       | `on`     | Dataset that holds directories with temporary application data, allowing them to be managed separately from other parts of `/var`
 
 The commands to create and mount these datasets are:
 
@@ -945,6 +948,7 @@ The commands to create and mount these datasets are:
     zfs mount rpool/debian
     zfs create -o mountpoint=/home rpool/home
     zfs create -o mountpoint=/root rpool/home/root
+    zfs create -o rpool/home/testuser
     zfs create -o canmount=off -o mountpoint=/var rpool/var
     zfs create rpool/var/log
     zfs create rpool/var/spool
@@ -952,8 +956,10 @@ The commands to create and mount these datasets are:
     zfs create rpool/var/cache
     zfs create rpool/var/tmp
 
+You will of course want to replace `testuser` with the ID of the user account you want to create for your installation.    
+
 Note that `rpool/debian` was mounted before the other datasets were created. This is because `canmount=noauto` causes it not to be mounted automatically, yet it should be mounted before 
-the other datasets because it's mountpoint is `/`, and mounting it after the other datasets would therefore "shadow" them, making them invisible. Since most of the other datasets do not 
+the other datasets because its mountpoint is `/`, and mounting it after the other datasets would therefore "shadow" them, making them invisible. Since most of the other datasets do not 
 specify a `canmount` value, they will be mounted when created, therefore `rpool/debian` must be mounted before the other datasets are created.
 
 The children of `rpool/var` will inherit the `/var` mountpoint and add their
@@ -1061,14 +1067,14 @@ This produces a long list of output:
 The last line of which should inform us that the system has been installed.
 
 
-After the base system has been copied in, we should create a zpool cache for new environment so that it knows it is supposed to mount rpool when it starts up. We do this by defining a zpool cache for the live USB environment in order to create the cachefile, and then copying it across to the new environment:
+After the base system has been copied in, we should create a zpool cache for new environment so that it knows it is supposed to import `rpool` when it starts up. We do this by defining a zpool cache for the live USB environment in order to create the cachefile, and then copying it across to the new environment:
 
     zpool set cachefile=/etc/zfs/zpool.cache rpool
     cp /etc/zfs/zpool.cache /mnt/etc/zfs/
 
 ### 3.2 Configuring the new environment
 
-Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or `chroot`, in our terminal session, so that it can only see the contents of `/mnt`, and thinks that `/mnt` is it's root directory. Any commands we then run that alter files will silently prepend `/mnt` to the front of the filename, allowing us to configure the new environment under `/mnt` just as if we were working on a filesystem mounted at `/` instead.
+Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or `chroot`, in our terminal session, so that it can only see the contents of `/mnt`, and thinks that `/mnt` is its root directory. Any commands we then run that alter files will silently prepend `/mnt` to the front of the filename, allowing us to configure the new environment under `/mnt` just as if we were working on a filesystem mounted at `/` instead.
 
 Before we do this though, we need to make sure that we will still have access to the live USB's virtual filesystems `/dev`, `/proc`, and `/sys` once we have performed the `chroot`, so that our terminal will continue to work and so we can run all the configuation commands that we need to. We can do this by doing a "remount bind" of these directories so that they become accessible from under `/mnt` as well as in their original location:
 
@@ -1144,7 +1150,7 @@ The first thing to do is to identify the network interface that we want to confi
         inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
            valid_lft forever preferred_lft forever
 
-Here we can see that our test machine has five physical interfaces, only one of which (number 6, or `eno1`), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for it's networking. This is the one we want to configure for our new environment also. Debian systems created using `debootstrap` use `networking.service`. This means to configure this interface we need to create a file for it in the `/etc/network/interfaces.d` directory, which in this case would be `/etc/network/interfaces.d/eno1`. We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
+Here we can see that our test machine has one virtual loopback interface and five physical interfaces, only one of which (`eno1`), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for its networking. This is the one we want to configure for our new environment also. Debian systems created using `debootstrap` use `networking.service`. This means to configure this interface we need to create a file for it in the `/etc/network/interfaces.d` directory, which in this case would be `/etc/network/interfaces.d/eno1`. We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
 
 The contents of `/etc/network/interfaces.d/eno1` on our test machine are:
 
@@ -1204,7 +1210,7 @@ We need the new system to support ZFS as well. On our test machine we want to us
 You can ignore any messages like `ERROR: Couldn't resolve device` or `WARNING: Couldn't determine root device. cryptsetup does not support ZFS.`
 
 Installing the `zfs-initramfs` package builds ZFS as a loadable kernel module, and also builds the inital RAM filesystem image as a file under `/boot`, which in the case of this test machine is 
-`/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/zroot.key', it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package:
+`/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/zroot.key`, it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package:
 
     apt install dracut-core
     lsinitramfs /boot/initrd.img-5.19.0-0.deb11.2-amd64 | grep zroot.key
@@ -1233,17 +1239,9 @@ This will prompt you for a password and password confirmation.
 
 We should create a user account for the system so that we aren't running everything as root. For the test machine, we are going to create a user called "testuser".
 
-First we need to create a separate dataset for the user's home directory, so that it can be managed separately from other users:
-
-    zfs create rpool/home/testuser
-
-Because `rpool/home` has a mountpoint of `/home`, the new dataset will be mounted at `/home/testuser` once we have created it.    
-
-Then we can add the user:
-
     adduser testuser
 
-Because the new dataset is already mounted at `/home/testuser`, this command gives an error message that the new user's home directory already exists, and does not set it up:
+Because we already created a seperate dataset for this user in step 2.2 above, and it is already mounted at `/home/testuser`, this command gives an error message that the new user's home directory already exists, and does not set it up:
 
     root@test-machine:~# adduser testuser
     Adding user `testuser' ...
@@ -1335,7 +1333,7 @@ You will be able to log in via ssh using the new user that we created in section
 
 #### 3.2.11 (Optional) Configure swap
 
-If you want to configure swap, you can do so in any of the ways one would normally set up swap on a new machine. On this test machine, we are going to set up encrypted mirrored swap, since that is a good match for it's encrypted mirrored root pool.
+If you want to configure swap, you can do so in any of the ways one would normally set up swap on a new machine. On this test machine, we are going to set up encrypted mirrored swap, since that is a good match for its encrypted mirrored root pool.
 
 We want to put our swap on an `mdraid1` device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS. [You can read more about that here if you want to](https://github.com/openzfs/zfs/issues/7734). We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
 
