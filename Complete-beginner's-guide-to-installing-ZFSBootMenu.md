@@ -294,21 +294,72 @@ You can ignore any error messages about `invoke-rc.d: policy-rc.d denied executi
 > into the live environment. Don't worry if you forget though - you will notice
 > immediately when the commands you need to run are missing!
 
-## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
 Now that we are in a live environment with ZFS and the other tools we need
 installed, we can start configuring the drives in your machine. If your drives
 are already correctly configured and you just want to install ZFSBootMenu into
-your existing EFI partition(s), then you should skip ahead to section 1.2
+your existing EFI partition(s), then you should skip ahead to section 1.1
 below. Otherwise, if you want to do a clean install of both ZFSBootMenu and a
 ZFS-on-Root Linux installation, then you need to wipe the disks to remove any
-existing partitions and then re-partition them, as outlined next in section
-1.1.
+existing configuraton and then re-partition them, as outlined next in section
+0.3.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 0.3 Wiping and re-partitioning drives
 
 > NOTE: THIS WILL OVERWRITE EVERYTHING ON THE DRIVES. MAKE SURE THERE IS NO
 > DATA ON THEM THAT YOU WANT TO KEEP!!
 
-### 1.1 Wiping and re-partitioning drives
+The pool for your root dataset can be as simple or as complex as you like.
+Presumably anyone reading this guide is doing so because they are already
+familiar with ZFS and would now like to "ZFS all the things" by putting their
+root filesystem on ZFS and using ZFSBootMenu to take full advantage of its
+capabilites for snapshots, rollbacks, and clones. This means that you may
+already have a clear vision for how you would like to partition your various
+storage devices and arrange them into VDEVs and allocate cache, log, and
+special devices. This section of the guide shows how to set up a single-mirror
+pool while leaving some space for swap, but don't be restricted by this - if
+you know what you would like your pool to look like on your particular
+hardware, then go for it - feel free to modify the commands below to suit your
+particular environment.
+
+For this test machine we would like to use a 512MiB EFI partition. Also this machine
+has 32 GiB of RAM, and we would therefore like to reserve 64
+GiB (i.e. 65536 MiB) of each disk for use as mirrored swap. We would also like
+to follow the ZFS convention of leaving another 8 MiB free at the end of each
+disk to allow for any size difference when replacing a failed drive with an
+obstentiably "same sized" one that turns out not to be quite exactly the same
+size after all. Apart from these 65544 MiB and the 512 MiB we used for the EFI
+partitions, we would like to use the entire rest of each disk for our zpool.
+
+We are going to clear both disks, then create all the partitions we will need 
+before installing anything onto them. Doing things in this order is important - if any partitions
+of the disks already had mounted filesystems on them when we created a new partition, then the kernel would be unable to 
+re-load the partition table into memory and things would get confusing very quickly!
+
+#### 0.3.1 Creating aliases for the disks
 
 The first thing to do is to identify your drives and set up some shorthand
 names for them that we can use to save on typing. Because we are going to be
@@ -322,7 +373,7 @@ List the IDs of the drives on your machine:
     ls -l /dev/disk/by-id
 
 This will show a list of ID aliases for your drives. Here is some example
-output from a test machine:
+output from our test machine:
 
     root@debian:~$ ls -l /dev/disk/by-id
     total 0
@@ -385,11 +436,18 @@ IDs rather than the GUID based `wwn` or `nvme-eui` IDs, since these IDs are
 easier to map to the physical drive labels when trying to find a particular
 physical drive inside your computer case.
 
-Now that we have identified the disks we want to use and created shorthand variables for them, we need to remove any existing configuration, ZFS labels, and partitions from them. First, we need to tell the live environment to release any swap partitions on the disk that it might have activated when we booted from our USB drive. On this test mache, the mdraid array was configured for swap, and so the live environment started using it for swap when it booted. We need to stop that:
+
+#### 0.3.2 Removing any previous configuration from disks 
+
+Now that we have identified the disks we want to use and created shorthand variables for them, we need to remove any existing configuration from them. Depending on what your disks
+have been used for, this might consist of swap partitions, mdraid arrays, or labels from previous ZFS configurations. 
+
+The first thing to do is to disable any swap partitions that might have been mounted by the live USB environment:
 
     swapoff --all
  
-Then we need to get rid of the mdraid array itself - and you will need to do this for any partitions on your disks (or any whole disks) that were previously part of any mdraid arrays. You can check if any mdraid arrays are present by looking in the `/proc/mdstat` file. On this test machine, it's contents are:
+The next thing to do is to see if any disks have been used for `mdraid` arrays. On our test machine, we saw above that `ls -l /dev/disk/by-id` shownd an mdraid device `md127`.
+Another way to check for mdraid devices is by looking in the `/proc/mdstat` file. On this test machine, it's contents are:
 
     root@debian:/home/user# cat /proc/mdstat
     Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10] 
@@ -400,7 +458,7 @@ Then we need to get rid of the mdraid array itself - and you will need to do thi
 
 Here we can see that `/dev/md127` is a RAID-1 device made out of the partitions `/dev/sda2` and `/dev/nvme0n1p2`. 
 
-Before trying to remove the mdraid array, we first need to make sure the `mdadm` tool is installed:
+We need to remove this array before continuing. We first need to make sure the `mdadm` tool is installed:
 
     apt install --yes mdadm
 
@@ -419,6 +477,15 @@ You can confirm this with `ls -l /dev/disk/by-id` again if you want to. Now that
 
 You can check the result of this in `/proc/mdstat` again if you want to.
 
+
+The last thing we need to do is clear any ZFS labels that are associated with either whole disk:
+
+    zpool labelclear $disk1
+    zpool labelclear $disk2
+    
+
+#### 0.3.3 Wipe the partition tables
+
 Now we have dealt with swap and mdraid, we can use the `sgdisk` command to wipe the partition tables on the disks:
 
     sgdisk --zap-all $disk1
@@ -430,6 +497,8 @@ This should report that the partitions have been destroyed:
     sgdisk --zap-all $disk2
     GPT data structures destroyed! You may now partition the disk using fdisk or other utilities.
     GPT data structures destroyed! You may now partition the disk using fdisk or other utilities.
+
+#### 0.3.4 Create EFI Partitions
 
 Now we can create a new EFI partition on each of the disks. We do this with the following commands:
 
@@ -445,7 +514,7 @@ part               | meaning
 -------------------|---------------------------------
 `-n1:1M:+512M`     | Create a new partition, with partition number 1, starting at an offset of 1 mebibyte from the start of the drive, and that ends 512 mebibytes after the start of the partition (i.e. size of the partition is 512 mebibytes)
 `-t1:EF00`         | Set the GPT partition type of partition 1 to "EFI System Partition" (EF00 is the sgdisk code for this type)
-`-c1:"<name>"`       | Change the Partition Name of partition 1
+`-c1:"<name>"`     | Change the Partition Name of partition 1
 `$diskX`           | The disk to perform the operations on. 
 
 </details>
@@ -482,7 +551,94 @@ If you want, you can see the named partitions in `/dev/disk/by-partlabel`:
     lrwxrwxrwx 1 root root 10 Jul 12 04:41 EFI-0-SATA -> ../../sda1
     lrwxrwxrwx 1 root root 15 Jul 12 04:37 EFI-1-NVMe -> ../../nvme0n1p1
 
-### 1.2 Install ZFSBootMenu onto the EFI partition(s)
+
+#### 0.3.5 Create ZPool Partitions
+
+Now we can create the ZPool partitions. The `sgdisk` commands to create the partitions for the pool are:
+
+    sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-0-SATA" $disk1
+    sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
+<details>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
+
+The various parts of the `sgdisk` commands are:
+part               | meaning
+-------------------|---------------------------------
+`-n2:0:-65544M`    | Create a new partition, with partition number 2, starting immediately after the end of the last partition that is already on the drive, and that ends 65544 mebibytes before the end of the drive (i.e. use all the remaining free space except for 65544 MiB)
+`-t2:BF00`         | Set the GPT partition type of partition 2 to "Solaris Root" (ZFS was originally for Solaris, and there is no linux specific code for ZFS partitions. BF00 is the sgdisk code for this type)
+`-c2:"<name>"`     | Change the Partition Name of partition 2
+`$diskX`           | The disk to perform the operations on. 
+</details>
+
+This time we are not operating on an empty partition table, so `sgdisk` should
+complete the operations without any warnings:
+
+    Setting name!
+    partNum is 1
+    The operation has completed successfully.
+    Setting name!
+    partNum is 1
+    The operation has completed successfully.
+
+Once again you can check the result in `/dev/disk/by-partlabel` if you want:
+
+    root@debian:/home/user# ls -l /dev/disk/by-partlabel/
+    total 0
+    lrwxrwxrwx 1 root root 10 Jul 12 04:50 EFI-0-SATA -> ../../sda1
+    lrwxrwxrwx 1 root root 15 Jul 12 04:52 EFI-1-NVMe -> ../../nvme0n1p1
+    lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
+    lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
+
+
+#### 0.3.6 Create Swap Partitions
+
+Now we can create the swap partitions:
+
+    sgdisk -n3:0:+64G -t3:8200 -c 3:"Swap-0-SATA" $disk1
+    sgdisk -n3:0:+64G -t3:8200 -c 3:"Swap-1-NVMe" $disk2
+<details>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
+
+The various parts of the sgdisk commands are:
+part               | meaning
+-------------------|---------------------------------
+`-n3:0:64G`        | Create a new partition, with partition number 3, starting immediately after the end of the last partition that is already on the drive, and that ends 64GiB after the start location.
+`-t3:8200`         | Set the GPT partition type of partition 3 to "Linux Swap" (8200 is the sgdisk code for this type)
+`-c3:"name"`       | Change the Partition Name of partition 3
+`$diskX`           | The disk to perform the operations on. 
+</details>
+
+We are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
+
+Setting name!
+partNum is 2
+The operation has completed successfully.
+Setting name!
+partNum is 2
+The operation has completed successfully.
+
+Then we can check the result in `/dev/disk/by-partlabel`:
+
+    root@test-machine:~# ls -l /dev/disk/by-partlabel/
+    total 0
+    lrwxrwxrwx 1 root root 10 Aug 26 13:29 EFI-0-SATA -> ../../sda1
+    lrwxrwxrwx 1 root root 15 Aug 26 13:29 EFI-1-NVMe -> ../../nvme0n1p1
+    lrwxrwxrwx 1 root root 10 Aug 26 13:29 Root-0-SATA -> ../../sda2
+    lrwxrwxrwx 1 root root 15 Aug 26 13:29 Root-1-NVMe -> ../../nvme0n1p2
+    lrwxrwxrwx 1 root root 10 Aug 26 13:29 Swap-0-SATA -> ../../sda3
+    lrwxrwxrwx 1 root root 15 Aug 26 13:29 Swap-1-NVMe -> ../../nvme0n1p3
+
+
+
+
+
+
+
+
+
+## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
+
+### 1.1 Download the pre-built ZFSBootMenu EFI executable
 
 Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. Launch a web browser from the live environment desktop, and go to 
 the [ZFSBootMenu release page](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section for the latest version of ZFSBootMenu, and choose 
@@ -490,6 +646,8 @@ the binary file you want to use. In most cases, this will be the "release vmlinu
 writing is `zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI`. Click on the link to save the file. 
 
 Optionally, there are instructions on [how to verify the checksum of the downloaded file](https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables). 
+
+### 1.2 Copy ZFSBootMenu onto the EFI partition(s)
 
 Now we need to create FAT32 filesystems on the EFI partitions that we created above. To do this we need the `mkdosfs` command which, in the case of Debian 11, is already on the live USB; if you are using a different live environment, you may need to install it. The package you will need is probably called something like `dosfstools`. The commands for our test machine are:
 
@@ -528,7 +686,7 @@ Then we can copy the EFI executable we downloaded onto the EFI filesystems:
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi0/
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi1/
 
-### 1.3 Registering the ZFSBootMenu EFI executable with the computers firmware
+### 1.2 Registering the ZFSBootMenu EFI executable with the computers firmware
 
 Now that we have our EFI partitions with ZFSBootMenu, we need to register them with the computer's firmware. To do this we need to install the `efibootmgr` utility. On Debian 11 the command to do this is:
 
@@ -651,7 +809,7 @@ This is not a good idea. If at some future point we want to boot from a live USB
     Boot0009  CD/DVD Device
     Boot0013* UEFI: SanDisk, Partition 1
 
-### 1.4 Next steps
+### 1.3 Next steps
 
 If you are installing ZFSBootMenu to replace another bootloader such as GRUB on
 a machine that has an existing Root-on-ZFS environment, then the process is now
@@ -670,79 +828,6 @@ create a ZFS dataset (which is described in this section 2) and then install a
 Linux environment onto it (which is described in section 3 below).
 
 ### 2.1 Creating a Pool
-
-The pool for your root dataset can be as simple or as complex as you like.
-Presumably anyone reading this guide is doing so because they are already
-familiar with ZFS and would now like to "ZFS all the things" by putting their
-root filesystem on ZFS and using ZFSBootMenu to take full advantage of its
-capabilites for snapshots, rollbacks, and clones. This means that you may
-already have a clear vision for how you would like to partition your various
-storage devices and arrange them into VDEVs and allocate cache, log, and
-special devices. This section of the guide shows how to set up a single-mirror
-pool while leaving some space for swap, but don't be restricted by this - if
-you know what you would like your pool to look like on your particular
-hardware, then go for it - and you can probably just skip this section
-alltogether and go to section 2.2 below for a discussion of filesystem and
-dataset layout for Root-on-ZFS with ZFSBootMenu.
-
-This test machine has 32 GiB of RAM, and we would therefore like to reserve 64
-GiB (i.e. 65536 MiB) of each disk for use as mirrored swap. We would also like
-to follow the ZFS convention of leaving another 8 MiB free at the end of each
-disk to allow for any size difference when replacing a failed drive with an
-obstentiably "same sized" one that turns out not to be quite exactly the same
-size after all. Apart from these 65544 MiB and the 512 MiB we used for the EFI
-partitions, we would like to use the entire rest of each disk for our pool.
-
-Before we create the partitions though, we need to un-mount the EFI filesystems that we mounted in step 1.2 above. For some reason, if these filesystems are still mounted, `sgdisk` 
-will complain that the kernel has not been able to load the new partition table, and the partitions will not be visible. The commands to unmount the EFI filesystems on our test machine are:
-
-    umount /tmp/efi0
-    umount /tmp/efi1
-
-Now we can create the root partitions. The `sgdisk` commands to create the partitions for the pool are:
-
-    sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-0-SATA" $disk1
-    sgdisk -n2:0:-65544M -t2:BF00 -c 2:"Root-1-NVMe" $disk2
-<details>
-<summary><i>(click here for an explanation of the commands above)</i></summary>
-
-The various parts of the `sgdisk` commands are:
-part               | meaning
--------------------|---------------------------------
-`-n2:0:-65544M`    | Create a new partition, with partition number 2, starting immediately after the end of the last partition that is already on the drive, and that ends 65544 mebibytes before the end of the drive (i.e. use all the remaining free space except for 65544 MiB)
-`-t2:BF00`         | Set the GPT partition type of partition 2 to "Solaris Root" (ZFS was originally for Solaris, and there is no linux specific code for ZFS partitions. BF00 is the sgdisk code for this type)
-`-c2:"<name>"`     | Change the Partition Name of partition 2
-`$diskX`           | The disk to perform the operations on. 
-</details>
-
-This time we are not operating on an empty partition table, so `sgdisk` should
-complete the operations without any warnings:
-
-    Setting name!
-    partNum is 1
-    The operation has completed successfully.
-    Setting name!
-    partNum is 1
-    The operation has completed successfully.
-
-Once again you can check the result in `/dev/disk/by-partlabel` if you want:
-
-    root@debian:/home/user# ls -l /dev/disk/by-partlabel/
-    total 0
-    lrwxrwxrwx 1 root root 10 Jul 12 04:50 EFI-0-SATA -> ../../sda1
-    lrwxrwxrwx 1 root root 15 Jul 12 04:52 EFI-1-NVMe -> ../../nvme0n1p1
-    lrwxrwxrwx 1 root root 10 Jul 12 04:50 Root-0-SATA -> ../../sda2
-    lrwxrwxrwx 1 root root 15 Jul 12 04:52 Root-1-NVMe -> ../../nvme0n1p2
-
-If you forgot to unmount the EFI partitions first, then instead you will see an error like
-
-    Warning: The kernel is still using the old partition table.
-    The new table will be used at the next reboot or after you
-    run partprobe(8) or kpartx(8)
-
-and the new partitions will not show up when you run `ls -l /dev/disk/by-partlabel/`. You can make the partitions visible by running `partprobe` to load them. 
-This produces an error which says that partition 1 of the live USB has been modified but could not be reloaded by the kernel, but this message is incorrect 
-and you can ignore it. Run `ls -l /dev/disk/by-partlabel/` again to confirm that the new partitions are now visible to the kernel.
 
 
 Now we can create the pool on the new partitions. For this test machine, We are are going to use ZFS native encryption to protect the root dataset. When booting from an encrypted root dataset, ZFSBootMenu will prompt you to enter the decryption key so it can access the Linux kernel and Initial RAM Filesystem (initramfs). These both get loaded into memory and ZFSBootMenu then hands control over to the Linux kernel, but there is no way that ZFSBootMenu can securely provide the decryption key to the Linux Kernel. This means that the kernel will need to prompt you again so it can have the decryption key too. But having to enter your password twice is not a good user experience, and we are going to solve this issue by securely storing the decryption key in a file on the initramfs, where the kernel can access it, and setting the `keylocation` property of the ZFS top-level dataset top point to this file. ZFSBootMenu will of course not be able to access this file when it starts up, since the initramfs is stored on the encrypted dataset, but ZFSBootMenu is smart enough to resolve this paradox by simply prompting you for the passphrase anyway.
@@ -864,7 +949,7 @@ The commands to create and mount these datasets are:
 
 Note that `rpool/debian` was mounted before the other datasets were created. This is because `canmount=noauto` causes it not to be mounted automatically, yet it should be mounted before 
 the other datasets because it's mountpoint is `/`, and mounting it after the other datasets would therefore "shadow" them, making them invisible. Since most of the other datasets do not 
-specify a canmount value, they will be mounted when created, therefore `rpool/debian` must be mounted before the other datasets are created.
+specify a `canmount` value, they will be mounted when created, therefore `rpool/debian` must be mounted before the other datasets are created.
 
 The children of `rpool/var` will inherit the `/var` mountpoint and add their
 own name at the end, so it is not necessary to specify a mountpoint for these
@@ -1246,61 +1331,6 @@ You will be able to log in via ssh using the new user that we created in section
 #### 3.2.11 (Optional) Configure swap
 
 If you want to configure swap, you can do so in any of the ways one would normally set up swap on a new machine. On this test machine, we are going to set up encrypted mirrored swap, since that is a good match for it's encrypted mirrored root pool.
-
-When creating the partitions for `rpool` we left 64GiB free on each disk to use as mirrored swap. Before we can use that space though, we need to create partitions in it. First we need to install `sgdisk` in the new environment:
-
-    apt install -y gdisk 
-
-Now we can create the swap partitions:
-
-    sgdisk -n3:0:+64G -t3:8200 -c 3:"Swap-0-SATA" $disk1
-    sgdisk -n3:0:+64G -t3:8200 -c 3:"Swap-1-NVMe" $disk2
-<details>
-<summary><i>(click here for an explanation of the commands above)</i></summary>
-
-The various parts of the sgdisk commands are:
-part               | meaning
--------------------|---------------------------------
-`-n3:0:64G`        | Create a new partition, with partition number 3, starting immediately after the end of the last partition that is already on the drive, and that ends 64GiB after the start location.
-`-t3:8200`         | Set the GPT partition type of partition 3 to "Linux Swap" (8200 is the sgdisk code for this type)
-`-c3:"name"`       | Change the Partition Name of partition 3
-`$diskX`           | The disk to perform the operations on. 
-</details>
-
-We are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
-
-    Setting name!
-    partNum is 2
-    Warning: The kernel is still using the old partition table.
-    The new table will be used at the next reboot or after you
-    run partprobe(8) or kpartx(8)
-    The operation has completed successfully.
-    Setting name!
-    partNum is 2
-    Warning: The kernel is still using the old partition table.
-    The new table will be used at the next reboot or after you
-    run partprobe(8) or kpartx(8)
-    The operation has completed successfully.
-
-As per the warnings, we need to run `partprobe` to see the new partitions. To use the `partprobe` command, we first have to install the `parted` package:
-
-    apt install -y parted
-
-Then we can run `partprobe`
-
-    partprobe
-
-
-Then we can check the result in `/dev/disk/by-partlabel`:
-
-    root@test-machine:~# ls -l /dev/disk/by-partlabel/
-    total 0
-    lrwxrwxrwx 1 root root 10 Aug 26 13:29 EFI-0-SATA -> ../../sda1
-    lrwxrwxrwx 1 root root 15 Aug 26 13:29 EFI-1-NVMe -> ../../nvme0n1p1
-    lrwxrwxrwx 1 root root 10 Aug 26 13:29 Root-0-SATA -> ../../sda2
-    lrwxrwxrwx 1 root root 15 Aug 26 13:29 Root-1-NVMe -> ../../nvme0n1p2
-    lrwxrwxrwx 1 root root 10 Aug 26 13:29 Swap-0-SATA -> ../../sda3
-    lrwxrwxrwx 1 root root 15 Aug 26 13:29 Swap-1-NVMe -> ../../nvme0n1p3
 
 We want to put our swap on an `mdraid1` device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS. [You can read more about that here if you want to](https://github.com/openzfs/zfs/issues/7734). We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
 
