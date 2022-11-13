@@ -480,8 +480,8 @@ You can check the result of this in `/proc/mdstat` again if you want to.
 
 The last thing we need to do is clear any ZFS labels that are associated with either whole disk:
 
-    zpool labelclear $disk1
-    zpool labelclear $disk2
+    zpool labelclear -f $disk1
+    zpool labelclear -f $disk2
     
 
 #### 0.3.3 Wipe the partition tables
@@ -628,12 +628,22 @@ Then we can check the result in `/dev/disk/by-partlabel`:
     lrwxrwxrwx 1 root root 10 Aug 26 13:29 Swap-0-SATA -> ../../sda3
     lrwxrwxrwx 1 root root 15 Aug 26 13:29 Swap-1-NVMe -> ../../nvme0n1p3
 
+#### 0.3.7 Clear any ZFS labels from re-used disks
 
+If your disks have previously been used for another installation that had the same partition sizes and used ZFS, then there is a chance that the ZFS labels from 
+that old system will still be on disk and will be coincidentally located at the correct positions to mark your new partitions as being part of an old and now non-existent ZPool. 
+This is definitely the case on our test machine, as it has been used to test this guide multiple times, and the partitions have been created at the same locations on disk each time.
 
+The commands to clear any ZFS labels from our new partitions are:
 
+    zpool labelclear -f /dev/disk/by-partlabel/EFI-0-SATA
+    zpool labelclear -f /dev/disk/by-partlabel/EFI-1-NVMe
+    zpool labelclear -f /dev/disk/by-partlabel/Root-0-SATA
+    zpool labelclear -f /dev/disk/by-partlabel/Root-1-NVMe
+    zpool labelclear -f /dev/disk/by-partlabel/Swap-0-SATA
+    zpool labelclear -f /dev/disk/by-partlabel/Swap-1-NVMe
 
-
-
+These commands should complete without error.
 
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
@@ -686,7 +696,7 @@ Then we can copy the EFI executable we downloaded onto the EFI filesystems:
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi0/
     cp /home/user/Downloads/zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI /tmp/efi1/
 
-### 1.2 Registering the ZFSBootMenu EFI executable with the computers firmware
+### 1.2 Registering the ZFSBootMenu EFI executable with the computer's firmware
 
 Now that we have our EFI partitions with ZFSBootMenu, we need to register them with the computer's firmware. To do this we need to install the `efibootmgr` utility. On Debian 11 the command to do this is:
 
@@ -830,7 +840,7 @@ Linux environment onto it (which is described in section 3 below).
 ### 2.1 Creating a Pool
 
 
-Now we can create the pool on the new partitions. For this test machine, We are are going to use ZFS native encryption to protect the root dataset. When booting from an encrypted root dataset, ZFSBootMenu will prompt you to enter the decryption key so it can access the Linux kernel and Initial RAM Filesystem (initramfs). These both get loaded into memory and ZFSBootMenu then hands control over to the Linux kernel, but there is no way that ZFSBootMenu can securely provide the decryption key to the Linux Kernel. This means that the kernel will need to prompt you again so it can have the decryption key too. But having to enter your password twice is not a good user experience, and we are going to solve this issue by securely storing the decryption key in a file on the initramfs, where the kernel can access it, and setting the `keylocation` property of the ZFS top-level dataset top point to this file. ZFSBootMenu will of course not be able to access this file when it starts up, since the initramfs is stored on the encrypted dataset, but ZFSBootMenu is smart enough to resolve this paradox by simply prompting you for the passphrase anyway.
+For this test machine, We are are going to use ZFS native encryption to protect the root dataset. When booting from an encrypted root dataset, ZFSBootMenu will prompt you to enter the decryption key so it can access the Linux kernel and Initial RAM Filesystem (initramfs). These both get loaded into memory and ZFSBootMenu then hands control over to the Linux kernel, but there is no way that ZFSBootMenu can securely provide the decryption key to the Linux Kernel. This means that the kernel will need to prompt you again so it can have the decryption key too. But having to enter your password twice is not a good user experience, and we are going to solve this issue by securely storing the decryption key in a file on the initramfs, where the kernel can access it, and setting the `keylocation` property of the ZFS top-level dataset top point to this file. ZFSBootMenu will of course not be able to access this file when it starts up, since the initramfs is stored on the encrypted dataset, but ZFSBootMenu is smart enough to resolve this paradox by simply prompting you for the passphrase anyway.
 
 To do this, we first create a key file with a passphrase:
 
@@ -840,11 +850,6 @@ To do this, we first create a key file with a passphrase:
 This creates the file in the live environment, so it will be discarded when we reboot. Further below we will copy this file into the new encrypted ZFS filesystem that we are going to create. It will then be included in the initramfs when we build it, and we will set file permissions within the initramfs so that the keyfile is only readable by root. 
 
 As long as the key file and the initramfs remain on the encrypted ZFS filesystem and you do not copy them anywhere else, then this will be a secure setup. The only attacker that would be able to access the passphrase would be one that already had root access to the ZFS filesystem when it had already been decrypted and mounted - and that attacker would therefore _already_ have access to your data, and so the key file would be of no use to them. That is of course unless you also use the same passphrase on other machines, so don't do that!
-
-Another thing we should do before trying to create the pool is to make sure that our partitions do not have any left-over ZFS labels if they have previously been used in a ZFS pool:
-
-    zpool labelclear -f /dev/disk/by-partlabel/Root-0-SATA
-    zpool labelclear -f /dev/disk/by-partlabel/Root-1-NVMe
 
 Now we can create our ZPool:
 
