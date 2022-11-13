@@ -88,7 +88,7 @@ are unsure about the BIOS setting menus or whether EFI boot is supported.
 ## 0. Installation environment
 
 In order to set up ZFSBootMenu you need a Linux command line with ZFS
-installed. If you already have a Root-on-ZFS environment and just want to
+installed. If you already have a Root-on-ZFS environment with an EFI partition and you just want to
 replace GRUB with ZFSBootMenu, then you can just use a root shell on your
 existing system, and you can skip ahead to section 1.2 below. If however you
 want to do a clean install of a Root-on-ZFS Linux system with ZFSBootMenu, then
@@ -366,7 +366,7 @@ names for them that we can use to save on typing. Because we are going to be
 using ZFS, we want to work with drive IDs and GPT partition labels rather than
 drive letters like `/dev/sda`, because IDs and partition labels are consistent
 across reboots, and when used correctly can make it much easier to identify
-which physical drive you need to change if there is a problem. 
+which physical drive you need to replace if one fails. 
 
 List the IDs of the drives on your machine:
 
@@ -610,12 +610,12 @@ part               | meaning
 
 We are not operating on an empty partition table, so sgdisk should complete the operations without any warnings:
 
-Setting name!
-partNum is 2
-The operation has completed successfully.
-Setting name!
-partNum is 2
-The operation has completed successfully.
+    Setting name!
+    partNum is 2
+    The operation has completed successfully.
+    Setting name!
+    partNum is 2
+    The operation has completed successfully.
 
 Then we can check the result in `/dev/disk/by-partlabel`:
 
