@@ -1212,7 +1212,7 @@ You can ignore any messages like `ERROR: Couldn't resolve device` or `WARNING: C
 Installing the `zfs-initramfs` package builds ZFS as a loadable kernel module, and also builds the inital RAM filesystem image as a file under `/boot`, which in the case of this test machine is 
 `/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/zroot.key`, it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package:
 
-    apt install dracut-core
+    apt install -y dracut-core
     lsinitramfs /boot/initrd.img-5.19.0-0.deb11.2-amd64 | grep zroot.key
 
 This should show that our keyfile was found in the initramfs file:
@@ -1506,6 +1506,8 @@ Here we can see that we are running the nouveau driver on our test machine, whic
 
 Before we do anything else, we should make sure we have an up-to-date snapshot of our root system. If you have only just created the snapshot in section 3.3.1 above before rebooting the machine, then that one will be fine. If you have made other configuration changes since then however, then you should make another snapshot of `rpool/debian`. For this test machine, we are going to make another snapshot:
 
+    sudo -s
+
     zfs snapshot rpool/debian@before_nvidia_driver
 
 In order to install proprietary software, we need to have the non-free repository for all of our apt sources. When we inspect the file `/etc/apt/sources.list`, we can see that on our test machine "non-free" had already been correctly added end of each line in section 3.2.3 above:
@@ -1574,7 +1576,15 @@ This will produce a lot of output. Some of that will include error messages from
 
 But otherwise the command should complete without any error.
 
-You can then reboot the machine, log in, `sudo su` into root, and check the kernel modules with `lsmod | grep nouveau` again to confirm that Nouveau has been removed:
+You can then reboot the machine:
+
+    reboot
+
+and once you have log in, open a terminal and acquire a root shell:
+
+    sudo -s
+    
+then check the kernel modules with `lsmod | grep nouveau` again to confirm that Nouveau has been removed:
 
     root@test-machine:/home/testuser# lsmod | grep nouveau
     root@test-machine:/home/testuser#
