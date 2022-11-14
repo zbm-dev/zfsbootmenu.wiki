@@ -1452,7 +1452,13 @@ part                                 | meaning
 `xargs -i{} umount -lf {}`           | pass each of these mount points in turn as the argument to the command `umount -lf`, which will lazily (`-l`) force (`-f`) un-mount the filesystem
 </details>
 
-Then we can export rpool so that the new system will be able to import it at boot time:
+We should also set a property on our `rpool/debian` dataset to modify the Linux kernel command line that will be used on boot. By default, ZFSBootMenu will boot with the "quiet" option, which suppresses screen output during boot. Because this is a new installation that we have made by hand, we actually want to see all messages on our first boot in case of error. We can do this by setting the following:
+
+    zfs set org.zfsbootmenu:commandline="" rpool/debian
+
+You can change this baCK to `org.zfsbootmenu:commandline="quiet"` later if you want.
+
+Then we need to export rpool so that the new system will be able to import it at boot time:
 
     zpool export -a
 
