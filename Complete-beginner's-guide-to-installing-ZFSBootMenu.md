@@ -948,7 +948,7 @@ The commands to create and mount these datasets are:
     zfs mount rpool/debian
     zfs create -o mountpoint=/home rpool/home
     zfs create -o mountpoint=/root rpool/home/root
-    zfs create -o rpool/home/testuser
+    zfs create rpool/home/testuser
     zfs create -o canmount=off -o mountpoint=/var rpool/var
     zfs create rpool/var/log
     zfs create rpool/var/spool
