@@ -1417,7 +1417,7 @@ field                                           | meaning
 
 Then we can run `update-initramfs` so that the updated `fstab` file will be included in our initial RAM filesystem, and will be available to the kernel at boot time.
 
-    update-initramfs
+    update-initramfs -c -k all
 
 This should ensure that our mirrored swap is mounted when the system is rebooted.
 
@@ -1425,12 +1425,15 @@ If a drive in an mdraid array fails, then at next boot Systemd will keep waiting
 
     systemctl edit --force dev-md0.device
 
-This will open a blank file in the default system editor (which on Debian is Vi). Add the following to the file:
+This will open a blank file in the default system editor (which on Debian is Nano). Add the following to the file:
 
     [Unit]
     JobRunningTimeoutSec=5
 
-then save the file and exit. This will ensure that we don't have to wait to long at boot in case of a failed drive.
+then save the file by pressing `[CTRL]+[o]`, and pressing `[Enter]` to confirm that you want to overwrite the file that the command created.
+Then press `[CTRL]+[x]` to exit. 
+
+This ensures that we don't have to wait to long at boot in case of a failed drive.
 
 
 ### 3.3 Reboot into the new environment 
