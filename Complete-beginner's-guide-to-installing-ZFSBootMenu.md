@@ -179,7 +179,7 @@ install ZFSBootMenu on, we need to install ZFS in the live environment so that
 we can create our pool and datasets. We need to do this from the command line,
 so open a terminal emulator. You should be able to locate the terminal program
 under the applications menu, or by using the distribution's desktop search
-function.
+function. On Debian, you can also open a terminal by pressing the keys `[CTRL]+[ALT]+[t]`.
 
 Once the termial is open, acquire a root shell by typing
 
@@ -1415,7 +1415,22 @@ field                                           | meaning
 `0 0`                                           | The dump command should not dump this filesystem, and fsck should not be run on this filesystem at boot time.
 </details>
 
+Then we can run `update-initramfs` so that the updated `fstab` file will be included in our initial RAM filesystem, and will be available to the kernel at boot time.
+
+    update-initramfs
+
 This should ensure that our mirrored swap is mounted when the system is rebooted.
+
+If a drive in an mdraid array fails, then at next boot Systemd will keep waiting for the failed drive to appear, delaying the boot. The default timeout for this is 90 seconds, but we can reduce this to a more reasonable 5 seconds by creating a Systemd unit file for our mdraid device. We can create the new file and open it in an editor with the following command:
+
+    systemctl edit --force dev-md0.device
+
+This will open a blank file in the default system editor (which on Debian is Vi). Add the following to the file:
+
+    [Unit]
+    JobRunningTimeoutSec=5
+
+then save the file and exit. This will ensure that we don't have to wait to long at boot in case of a failed drive.
 
 
 ### 3.3 Reboot into the new environment 
@@ -1454,9 +1469,9 @@ part                                 | meaning
 
 We should also set a property on our `rpool/debian` dataset to modify the Linux kernel command line that will be used on boot. By default, ZFSBootMenu will boot with the "quiet" option, which suppresses screen output during boot. Because this is a new installation that we have made by hand, we actually want to see all messages on our first boot in case of error. We can do this by setting the following:
 
-    zfs set org.zfsbootmenu:commandline="" rpool/debian
+    zfs set org.zfsbootmenu:commandline="loglevel=4" rpool/debian
 
-You can change this baCK to `org.zfsbootmenu:commandline="quiet"` later if you want.
+You can change this back to `org.zfsbootmenu:commandline="quiet loglevel=4"` later if you want.
 
 Then we need to export rpool so that the new system will be able to import it at boot time:
 
