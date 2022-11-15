@@ -1421,17 +1421,10 @@ Then we can run `update-initramfs` so that the updated `fstab` file will be incl
 
 This should ensure that our mirrored swap is mounted when the system is rebooted.
 
-If a drive in an mdraid array fails, then at next boot Systemd will keep waiting for the failed drive to appear, delaying the boot. The default timeout for this is 90 seconds, but we can reduce this to a more reasonable 5 seconds by creating a Systemd unit file for our mdraid device. We can create the new file and open it in an editor with the following command:
-
-    systemctl edit --force dev-md0.device
-
-This will open a blank file in the default system editor (which on Debian is Nano). Add the following to the file:
+If a drive in an mdraid array fails, then at next boot Systemd will keep waiting for the failed drive to appear, delaying the boot. The default timeout for this is 90 seconds, but we can reduce this to a more reasonable 5 seconds by creating a Systemd unit file for our mdraid device. Create the file `/etc/systemd/system/dev-md0.device`, and give it the following content:
 
     [Unit]
     JobRunningTimeoutSec=5
-
-then save the file by pressing `[CTRL]+[o]`, and pressing `[Enter]` to confirm that you want to overwrite the file that the command created.
-Then press `[CTRL]+[x]` to exit. 
 
 This ensures that we don't have to wait to long at boot in case of a failed drive.
 
