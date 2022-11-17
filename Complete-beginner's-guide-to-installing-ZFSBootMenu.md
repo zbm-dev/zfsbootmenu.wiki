@@ -1489,11 +1489,17 @@ ZFS Boot menu should find and present you with a single bootable option, `rpool/
 
 Once the machine has finished booting, it will display a login prompt. Log in as the user that you created in 3.2.7 above, or if you set a root password then you can log on as the root user instead. If you forgot to create a user and forgot to set a root password, then you are going to need to reboot back into the live USB environment, re-install ZFS in the live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can create the user and set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
-If you had any problems during installation or you are using an NVIDIA graphics card, then you should read section 4 (Troubleshooting) below, otherwise you should now have a working root-on-ZFS Linux environment with ZFSBootMenu, congratulations!
+#### 3.3.4 Next steps
+
+If you had any problems during installation, see the next section for troubleshooting suggestions. If you are using an NVIDIA graphics card, then you should read section 4.1 below. If you configured swap on mdraid by following the instructions in section 3.2.11 above, then you should read section 4.2 below.
+
+Otherwise, you should now have a working root-on-ZFS Linux environment with ZFSBootMenu, congratulations!
 
 ## 4. Troubleshooting
 
-The default NVIDIA graphics card driver can be unstable, leading to lockups and crashes when using a graphical desktop. If this occurs, see the instructions below for replacing it with a proprietary driver. 
+The default NVIDIA graphics card driver can be unstable, leading to lockups and crashes when using a graphical desktop. If this occurs, see the instructions in section 4.1 below for replacing it with a proprietary driver. 
+
+If you are using an mdraid array for swap, it can fail to start automatically if a drive has failed. See section 4.2 below for a workaround.
 
 If you are encounter problems with the system not reaching ZFSBootMenu, go back over sections 1 and 2 of this guide and also consult the guide [ZFSBootMenu Wiki: Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
 
@@ -1621,4 +1627,103 @@ then check the kernel modules with `lsmod | grep nouveau` again to confirm that 
 At this point it's probably a good idea to make another snapshot:
 
     zfs snapshot rpool/debian@after_nvidia
+
+### 4.2 Automount degraded mdraid array for swap
+
+If you have your swap device on an mdraid array and one of the drives that the array partitions are on fails, then the array will not be automatically assembled at startup - and this means that swap won't be automatically started either. 
+
+You can fix this by creating a Systemd service that will check the array and swap are present, and if not, imports the degraded mdraid array and starts swap. First, create the file `/usr/local/bin/checkswap.sh`, and paste the following content in to it:
+
+    #!/usr/bin/bash
+    
+    mdraid="/dev/md0"
+    cryptdrive="/dev/dm-0"
+    
+    log(){
+        logger -p $1 "$2  (from /usr/local/bin/checkswap.sh)"
+    }
+    info(){
+        log "user.info" "$1"
+    }
+    err(){
+        log "user.err" "$1"
+    }
+    
+    
+    if [ "$(swapon --show=NAME | tail -1)" = $cryptdrive ]
+    then
+        info "Swap is already active, nothing to do"
+        exit 0
+    fi
+    
+    
+    if [ ! -e $mdraid ]
+    then 
+        err "MDRaid device $mdraid is not present - can not configure swap"
+        exit 1
+    fi 
+    
+    
+    err "Swap was not activated at boot - attempting to activate it:"    
+    
+    if [ ! $(mdadm --detail $mdraid | grep "active sync" | wc -l) -eq 1 ]
+    then
+        result=$(mdadm --incremental --run --scan 2>&1)
+        if [ $(mdadm --detail $mdraid | grep "active sync" | wc -l) -eq 1 ]
+        then
+            info "mdraid device $mdraid has been activated"
+        else
+            err "Failed to activate mdraid device $mdraid - could not activate swap! Message was: $result"
+            exit 2
+        fi
+    fi
+    
+    
+    if [ ! -e $cryptdrive ]
+    then
+        result=$(cryptdisks_start swap 2>&1)
+        if [ -e $cryptdrive ]
+        then
+            info "Encrypted device $cryptdrive has been set up"
+        else
+            err "Could not set up encrypted device $cryptdrive - could not activate swap! Message was: $result"
+            exit 3
+        fi
+    fi
+    
+    
+    result=$(swapon $cryptdrive) 2>&1
+    
+    if [ "$(swapon --show=NAME | tail -1)" = $cryptdrive ]
+    then
+        info "Swap was successfully activated"
+        exit 0
+    else
+        err "Could not activate swap!  Message was: $result"
+        exit 4
+    fi
+    
+The output of this script will go to the system log, which on Debian can be viewed using the `journalctl` command:
+
+    journalctl -b
+
+(the `-b` flag shows messages since the current boot)    
+
+For this script to run, we need to create a Systemd service for it. Create the file `/etc/systemd/system/checkswap.service' and paste the following content in to it:
+
+    [Unit]
+    Description=Check swap and enable it if not active 
+    Requires=local-fs.target
+    After=local-fs.target
+    
+    [Service]
+    Type=oneshot
+    ExecStart=sh -c '/usr/local/bin/checkswap.sh'
+    
+    [Install]
+    WantedBy=multi-user.target
+
+Then enable the new service, so that it will run at startup:
+
+    systemctl enable checkswap.service
 
