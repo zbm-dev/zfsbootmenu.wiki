@@ -1011,39 +1011,7 @@ For the rest of this section, it's assumed the temporary mountpoint is `/mnt`. I
 
 ### 3.1 Installing the operating system files onto the datasets
 
-There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the `debootstrap` command, which we have already installed on the live USB envronment using apt in section 0.2.2 above.
-
-Before we do this however, we need to create an in-memory temporary file system for the new environment under `/mnt/run` . The commands to do this are:
-
-    mkdir /mnt/run
-    mount -t tmpfs tmpfs /mnt/run
-    mkdir /mnt/run/lock
-
-These commands should return silently without error.
-
-<details>
-<summary><i>(click here for an explanation of the commands above)</i></summary>
-The mkdir commands should be self explanatory. The parts of the mount command are:
-
-part                                 | meaning
--------------------------------------|---------------------------------
-`-t tmpfs`                           | The type of filesystem being mounted is an in-memory temp filesystem
-`tmpfs`                              | Make a new in-memory tmpfs filesystem for this mount
-`/mnt/run`                           | Mount the new tmpfs filesystem at /mnt/run
-</details>
-
-
-Another thing that we need to do is to copy the ZFS encryption key file that we created in step 2.1 above onto the new dataset, so that it will be included in the initramfs when it is generated in step 3.2.5 below:
-
-    mkdir -p /mnt/etc/zfs
-    cp /etc/zfs/zroot.key /mnt/etc/zfs/
-
->Remember that you should never move or copy the key file off the dataset for which it contains the encryption key! 
->It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
->and it should never be accessible without you having already entered the passphrase that it contains.
-
-
-Now we are ready to use the `debootstrap` command to copy the debian operating system files onto the filesystems we have mounted below `/mnt` :
+There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the `debootstrap` command, which we have already installed on the live USB envronment using apt in section 0.2.2 above:
 
     debootstrap bullseye /mnt
 
@@ -1072,6 +1040,20 @@ After the base system has been copied in, we should create a zpool cache for new
     zpool set cachefile=/etc/zfs/zpool.cache rpool
     cp /etc/zfs/zpool.cache /mnt/etc/zfs/
 
+Another thing that we need to do is to copy the ZFS encryption key file that we created in step 2.1 above onto the new dataset, so that it will be included in the initramfs when it is generated in step 3.2.5 below:
+
+    mkdir -p /mnt/etc/zfs
+    cp /etc/zfs/zroot.key /mnt/etc/zfs/
+
+>Remember that you should never move or copy the key file off the dataset for which it contains the encryption key! 
+>It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
+>and it should never be accessible without you having already entered the passphrase that it contains.
+
+We also need to make sure that the `initramfs` image that is generated in step 3.2.5 below will only be readable by root, so that unprivileged users will not be able to read the encryption key from it. Run the following command to create a config file for `initramfs-tools` that will tell it to create the `initramfs` file with root-only permissions:
+
+    echo "UMASK=0077" > /etc/initramfs-tools/conf.d/umask.conf
+
+
 ### 3.2 Configuring the new environment
 
 Now that we have copied in the files for our new Linux environment, we need to configure it. In order to do this, we need to "change root", or `chroot`, in our terminal session, so that it can only see the contents of `/mnt`, and thinks that `/mnt` is its root directory. Any commands we then run that alter files will silently prepend `/mnt` to the front of the filename, allowing us to configure the new environment under `/mnt` just as if we were working on a filesystem mounted at `/` instead.
@@ -1083,6 +1065,26 @@ Before we do this though, we need to make sure that we will still have access to
     mount --rbind /sys  /mnt/sys
 
 The `--rbind` flag tells `mount` that it should mirror the first directory given (`/dev`, `/proc`, or `/sys`) to also be accessible under the second path (`/mnt/dev`, `/mnt/proc`, or `/mnt/sys` respectively).
+
+We also need to create an in-memory temporary file system for the new environment under `/mnt/run` . The commands to do this are:
+
+    mkdir /mnt/run
+    mount -t tmpfs tmpfs /mnt/run
+    mkdir /mnt/run/lock
+
+These commands should return silently without error.
+
+<details>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
+The mkdir commands should be self explanatory. The parts of the mount command are:
+
+part                                 | meaning
+-------------------------------------|---------------------------------
+`-t tmpfs`                           | The type of filesystem being mounted is an in-memory temp filesystem
+`tmpfs`                              | Make a new in-memory tmpfs filesystem for this mount
+`/mnt/run`                           | Mount the new tmpfs filesystem at /mnt/run
+</details>
+
 
 Now we can `chroot` into `/mnt` and continue with our configuration:
 
@@ -1426,7 +1428,7 @@ If a drive in an mdraid array fails, then at next boot Systemd will keep waiting
     [Unit]
     JobRunningTimeoutSec=5
 
-This ensures that we don't have to wait to long at boot in case of a failed drive.
+This ensures that we won't have to wait to long at boot in case of a failed drive.
 
 
 ### 3.3 Reboot into the new environment 
@@ -1501,7 +1503,7 @@ If you encounter problems with the Linux environment booting after ZFSBootMenu, 
 
 ### 4.1 Replacing the Nouveau driver with the proprietary NVIDIA driver
 
-If you have an NVIDIA graphics card and are using a graphical desktop environment such as GNOME or KDE, you may encounter the desktop freezing or the machine crashing. If this occurs, you may be able to solve the problem by replacing the default Nouveau driver with the proprietary driver from NVIDIA. 
+If you have an NVIDIA graphics card and are using a graphical desktop environment such as GNOME or KDE, you may encounter the desktop freezing or the machine crashing. If this occurs, you may be able to solve the problem by replacing the Nouveau driver (which is the default in Debian) with the proprietary driver from NVIDIA. 
 
 To check if you are indeed running the potentially-problematic Nouveau driver, you can use the `lsmod` command to list all your kernel modules, and then grep for the word `nouveau`:
 
