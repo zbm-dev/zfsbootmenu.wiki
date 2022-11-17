@@ -1074,7 +1074,7 @@ Another thing that we need to do is to copy the ZFS encryption key file that we 
 
 We also need to make sure that the `initramfs` image that is generated in step 3.2.5 below will only be readable by root, so that unprivileged users will not be able to read the encryption key from it. Run the following command to create a config file for `initramfs-tools` that will tell it to create the `initramfs` file with root-only permissions:
 
-    echo "UMASK=0077" > /etc/initramfs-tools/conf.d/umask.conf
+    echo "UMASK=0077" > /mnt/etc/initramfs-tools/conf.d/umask.conf
 
 
 ### 3.2 Configuring the new environment
