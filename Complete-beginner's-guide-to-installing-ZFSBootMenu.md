@@ -1072,10 +1072,6 @@ Another thing that we need to do is to copy the ZFS encryption key file that we 
 >It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
 >and it should never be accessible without you having already entered the passphrase that it contains.
 
-We also need to make sure that the `initramfs` image that is generated in step 3.2.5 below will only be readable by root, so that unprivileged users will not be able to read the encryption key from it. Run the following command to create a config file for `initramfs-tools` that will tell it to create the `initramfs` file with root-only permissions:
-
-    echo "UMASK=0077" > /mnt/etc/initramfs-tools/conf.d/umask.conf
-
 
 ### 3.2 Configuring the new environment
 
@@ -1206,18 +1202,28 @@ This will prompt you to select various options for locale, timzone, and console.
 
 #### 3.2.5 Install ZFS in the new system
 
-We need the new system to support ZFS as well. On our test machine we want to use the backports repository so that we can have the latest version of ZFS, so we include the `-t bullseye-backports` flag in the apt install command. Don't bother with that flag if you choose not to use backports.
+We need the new system to support ZFS as well. First, we install dependencies that the Debian package requires:
 
     apt install -t bullseye-backports --yes dpkg-dev linux-headers-generic linux-image-generic
+
+Then we need to make sure that the initramfs image that will be generated when we install ZFS will only be readable by root, so that unprivileged users will not be able to read the encryption key from it:
+
+    echo "UMASK=0077" > /etc/initramfs-tools/conf.d/umask.conf
+
+Now we can install the `zfs-initramfs` package. On our test machine we want to use the backports repository so that we can have the latest version of ZFS, so we include the `-t bullseye-backports` flag in the apt install command. Don't bother with that flag if you choose not to use backports.
+
     apt install -t bullseye-backports --yes zfs-initramfs
     echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
 
 You can ignore any messages like `ERROR: Couldn't resolve device` or `WARNING: Couldn't determine root device. cryptsetup does not support ZFS.`
 
-Installing the `zfs-initramfs` package builds ZFS as a loadable kernel module, and also builds the inital RAM filesystem image as a file under `/boot`, which in the case of this test machine is 
-`/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/zroot.key`, it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package:
+Installing the `zfs-initramfs` package rebuilds the inital RAM filesystem image as a file under `/boot`, which in the case of this test machine is 
+`/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/zroot.key`, it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package. First we install `dracut-core`:
 
     apt install -y dracut-core
+
+Then we can use `lsinitramfs` to list the files in the initial RAM filesystem, and check that it contains our key file:
+
     lsinitramfs /boot/initrd.img-5.19.0-0.deb11.2-amd64 | grep zroot.key
 
 This should show that our keyfile was found in the initramfs file:
@@ -1225,7 +1231,13 @@ This should show that our keyfile was found in the initramfs file:
     etc/zfs/zroot.key
 
 Because the `initramfs` is mounted at `/` when the Linux kernel first boots, `rpool` will be able to find this key file at `file:///etc/zfs/zroot.key`, which is the `keylocation` for our encrypted dataset, and so ZFS will be able to load the key and mount the dataset without prompting us for a password.
-        
+
+We should also check the file's read permissions:
+
+    ls -l /boot/initrd.img-5.19.0-0.deb11.2-amd64
+
+Here you can see that it is only readable by root, which is what we want.
+
 >Remember that you should never move or copy the initramfs image off the dataset for which it contains the encryption key! 
 >It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
 >and it should never be accessible without you having already entered the passphrase that it contains.
