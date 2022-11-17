@@ -970,17 +970,18 @@ These commands should return silently without error. We can then list our new
 datasets:
 
     root@debian:/home/user# zfs list
-    NAME              USED  AVAIL     REFER  MOUNTPOINT
-    rpool            3.32M   837G      192K  none
-    rpool/debian      192K   837G      192K  /mnt
-    rpool/home        384K   837G      192K  /mnt/home
-    rpool/home/root   192K   837G      192K  /mnt/root
-    rpool/var        1.31M   837G      192K  /mnt/var
-    rpool/var/cache   192K   837G      192K  /mnt/var/cache
-    rpool/var/log     192K   837G      192K  /mnt/var/log
-    rpool/var/mail    192K   837G      192K  /mnt/var/mail
-    rpool/var/spool   192K   837G      192K  /mnt/var/spool
-    rpool/var/tmp     192K   837G      192K  /mnt/var/tmp
+    NAME                  USED  AVAIL     REFER  MOUNTPOINT
+    rpool                 228M   837G      192K  none
+    rpool/debian          169M   837G      169M  /mnt
+    rpool/home            592K   837G      200K  /mnt/home
+    rpool/home/root       200K   837G      200K  /mnt/root
+    rpool/home/testuser   192K   837G      192K  /mnt/home/testuser
+    rpool/var            54.8M   837G      192K  /mnt/var
+    rpool/var/cache      53.6M   837G     53.6M  /mnt/var/cache
+    rpool/var/log         416K   837G      416K  /mnt/var/log
+    rpool/var/mail        192K   837G      192K  /mnt/var/mail
+    rpool/var/spool       280K   837G      280K  /mnt/var/spool
+    rpool/var/tmp         192K   837G      192K  /mnt/var/tmp
 
 The mountpoints shown are all under `/mnt`, due to the `-R /mnt` flag that we
 used when creating the pool. This will go away when we reboot or re-import the
@@ -1011,7 +1012,29 @@ For the rest of this section, it's assumed the temporary mountpoint is `/mnt`. I
 
 ### 3.1 Installing the operating system files onto the datasets
 
-There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the `debootstrap` command, which we have already installed on the live USB envronment using apt in section 0.2.2 above:
+There are a number of ways to copy operating system files onto the datasets we have created. You could just copy them across from an existing Linux environment, or even from the live USB environment itself. Alternatively, you can use a tool provided by your distribution to copy a minimal linux installation from their servers over the network. This produces a clean minimalist system, and we are going to do this on the test machine using the `debootstrap` command, which we have already installed on the live USB envronment using apt in section 0.2.2 above.
+
+Before running `debootstrap` however, we need to create an in-memory temporary file system for the new environment under `/mnt/run`. The commands to do this are:
+
+    mkdir /mnt/run
+    mount -t tmpfs tmpfs /mnt/run
+    mkdir /mnt/run/lock
+
+These commands should return silently without error.
+
+<details>
+<summary><i>(click here for an explanation of the commands above)</i></summary>
+The mkdir commands should be self explanatory. The parts of the mount command are:
+
+part                                 | meaning
+-------------------------------------|---------------------------------
+`-t tmpfs`                           | The type of filesystem being mounted is an in-memory temp filesystem
+`tmpfs`                              | Make a new in-memory tmpfs filesystem for this mount
+`/mnt/run`                           | Mount the new tmpfs filesystem at /mnt/run
+</details>
+
+
+We can now run `debootstrap` to download a basic Debian installation to `/mnt`. At the time of writing, the stable Debian version is called `bullseye`:
 
     debootstrap bullseye /mnt
 
@@ -1038,11 +1061,11 @@ The last line of which should inform us that the system has been installed.
 After the base system has been copied in, we should create a zpool cache for new environment so that it knows it is supposed to import `rpool` when it starts up. We do this by defining a zpool cache for the live USB environment in order to create the cachefile, and then copying it across to the new environment:
 
     zpool set cachefile=/etc/zfs/zpool.cache rpool
+    mkdir -p /mnt/etc/zfs
     cp /etc/zfs/zpool.cache /mnt/etc/zfs/
 
 Another thing that we need to do is to copy the ZFS encryption key file that we created in step 2.1 above onto the new dataset, so that it will be included in the initramfs when it is generated in step 3.2.5 below:
 
-    mkdir -p /mnt/etc/zfs
     cp /etc/zfs/zroot.key /mnt/etc/zfs/
 
 >Remember that you should never move or copy the key file off the dataset for which it contains the encryption key! 
@@ -1065,26 +1088,6 @@ Before we do this though, we need to make sure that we will still have access to
     mount --rbind /sys  /mnt/sys
 
 The `--rbind` flag tells `mount` that it should mirror the first directory given (`/dev`, `/proc`, or `/sys`) to also be accessible under the second path (`/mnt/dev`, `/mnt/proc`, or `/mnt/sys` respectively).
-
-We also need to create an in-memory temporary file system for the new environment under `/mnt/run` . The commands to do this are:
-
-    mkdir /mnt/run
-    mount -t tmpfs tmpfs /mnt/run
-    mkdir /mnt/run/lock
-
-These commands should return silently without error.
-
-<details>
-<summary><i>(click here for an explanation of the commands above)</i></summary>
-The mkdir commands should be self explanatory. The parts of the mount command are:
-
-part                                 | meaning
--------------------------------------|---------------------------------
-`-t tmpfs`                           | The type of filesystem being mounted is an in-memory temp filesystem
-`tmpfs`                              | Make a new in-memory tmpfs filesystem for this mount
-`/mnt/run`                           | Mount the new tmpfs filesystem at /mnt/run
-</details>
-
 
 Now we can `chroot` into `/mnt` and continue with our configuration:
 
