@@ -1645,7 +1645,11 @@ At this point it's probably a good idea to make another snapshot:
 
 If you have your swap device on an mdraid array and one of the drives that the array partitions are on fails, then the array will not be automatically assembled at startup - and this means that swap won't be automatically started either. 
 
-You can fix this by creating a Systemd service that will check the array and swap are present, and if not, imports the degraded mdraid array and starts swap. First, create the file `/usr/local/bin/checkswap.sh`, and paste the following content in to it:
+You can fix this by creating a Systemd service that will check the array and swap are present, and if not, imports the degraded mdraid array and starts swap. First, acquire a root shell:
+
+    sudo -s
+
+Then create the file `/usr/local/bin/checkswap.sh`, and paste the following content in to it:
 
     #!/usr/bin/bash
     
@@ -1716,11 +1720,9 @@ You can fix this by creating a Systemd service that will check the array and swa
         exit 4
     fi
     
-The output of this script will go to the system log, which on Debian can be viewed using the `journalctl` command:
+...then `chmod` the script file to make it executable:
 
-    journalctl -b
-
-(the `-b` flag shows messages since the current boot)    
+    chmod 700 /usr/local/bin/checkswap.sh
 
 For this script to run, we need to create a Systemd service for it. Create the file `/etc/systemd/system/checkswap.service' and paste the following content in to it:
 
@@ -1740,3 +1742,9 @@ Then enable the new service, so that it will run at startup:
 
     systemctl enable checkswap.service
 
+The output of this script will go to the system log, which on Debian can be viewed using the `journalctl` command from a root shell:
+
+    sudo -s
+    journalctl -b
+
+(the `-b` flag on the `journalctl` will show messages since the start of the current boot)    
