@@ -1354,11 +1354,11 @@ If you want to configure swap, you can do so in any of the ways one would normal
 
 We want to put our swap on an `mdraid1` device so that the machine won't crash if one the drives fails while swap is in use. We use mdraid for instead of ZFS for this because under conditions of high memory pressure, swap can deadlock if it's on ZFS. [You can read more about that here if you want to](https://github.com/openzfs/zfs/issues/7734). We also want to be able to encrypt our swap, so that no secrets can be recovered from it by an attacker.
 
-First we install `mdadm` and `cryptsetup`:
+First make sure that `mdadm` and `cryptsetup` are installed:
 
     apt install --yes cryptsetup mdadm
 
-`cryptsetup` gets a bit confused by having ZFS as our root device, and generates a couple of error messages we can ignore:
+If these had not already been installed, you will see that `cryptsetup` gets a bit confused during installation by having ZFS as our root device, and generates a couple of error messages we can ignore:
 
     cryptsetup: ERROR: Couldn't resolve device rpool/debian
     cryptsetup: WARNING: Couldn't determine root device
