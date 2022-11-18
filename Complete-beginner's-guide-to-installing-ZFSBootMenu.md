@@ -1435,6 +1435,7 @@ field                                           | meaning
 Then we can run `update-initramfs` so that the updated `fstab` file will be included in our initial RAM filesystem, and will be available to the kernel at boot time.
 
     update-initramfs -c -k all
+(you can ignore any warning messages about `possible missing firmware for module nouveau`)
 
 This should ensure that our mirrored swap is mounted when the system is rebooted.
 
@@ -1528,7 +1529,7 @@ If you have an NVIDIA graphics card and are using a graphical desktop environmen
 
 To check if you are indeed running the potentially-problematic Nouveau driver, you can use the `lsmod` command to list all your kernel modules, and then grep for the word `nouveau`:
 
-    root@test-machine:~# lsmod | grep nouveau
+    testuser@test-machine:~# lsmod | grep nouveau
 
     nouveau              2437120  12
     mxm_wmi                16384  1 nouveau
@@ -1620,11 +1621,7 @@ You can then reboot the machine:
 
     reboot
 
-and once you have log in, open a terminal and acquire a root shell:
-
-    sudo -s
-    
-then check the kernel modules with `lsmod | grep nouveau` again to confirm that Nouveau has been removed:
+and once you have logged in, open a terminal and  check the kernel modules with `lsmod | grep nouveau` again to confirm that Nouveau has been removed:
 
     root@test-machine:/home/testuser# lsmod | grep nouveau
     root@test-machine:/home/testuser#
@@ -1641,6 +1638,7 @@ then check the kernel modules with `lsmod | grep nouveau` again to confirm that 
 
 At this point it's probably a good idea to make another snapshot:
 
+    sudo -s
     zfs snapshot rpool/debian@after_nvidia
 
 ### 4.2 Automount degraded mdraid array for swap
