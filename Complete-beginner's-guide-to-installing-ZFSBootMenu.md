@@ -1720,11 +1720,11 @@ Then create the file `/usr/local/bin/checkswap.sh`, and paste the following cont
         exit 4
     fi
     
-...then `chmod` the script file to make it executable:
+...then `chmod` the script file to make it executable for root:
 
     chmod 700 /usr/local/bin/checkswap.sh
 
-For this script to run, we need to create a Systemd service for it. Create the file `/etc/systemd/system/checkswap.service' and paste the following content in to it:
+For this script to run, we need to create a Systemd service for it. Create the file `/etc/systemd/system/checkswap.service` and paste the following content in to it:
 
     [Unit]
     Description=Check swap and enable it if not active 
