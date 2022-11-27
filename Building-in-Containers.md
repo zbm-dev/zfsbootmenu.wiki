@@ -226,3 +226,137 @@ accomplished by running
 ```sh
 echo "RUTNIME_ARGS+=( --net=host )" >> /etc/zfsbootmenu/zbm-builder.conf
 ```
+
+## Adding Remote Access Capabilities
+
+The process for including `dropbear` for remote access to container-built
+ZFSBootMenu images is largely the same as the [process for host-built
+images][remote-access], but care must be taken to ensure that all necessary
+components are available within the build directory.
+
+- The [core configuration changes][core] should be **ignored**. They are
+  unnecessary with the container configuration described above.
+
+- The [basic network access][basic-net] and [dropbear configuration][dropbear]
+  instructions are generally applicable, except **no changes should be made to
+  `/etc/zfsbootmenu/mkinitcpio.conf`** and **all references to paths in
+  `/etc/dropbear` should be replaced with corresponding references to paths in
+  `/etc/zfsbootmenu/dropbear`**.
+
+Specific alterations are noted below.
+
+[remote-access]: ./Remote-Access-to-ZBM-(mkinitcpio)
+[core]: ./Remote-Access-to-ZBM-(mkinitcpio)#core-configuration-changes
+[basic-net]: ./Remote-Access-to-ZBM-(mkinitcpio)#basic-network-access
+[dropbear]: ./Remote-Access-to-ZBM-(mkinitcpio)#dropbear
+
+### Configuring Basic Network Access
+
+Commands to fetch and unpack the `mkinitcpio-rclocal` module and create an
+`/etc/zfsbootmenu/initcpio/rc.local` script still apply as described to
+containerized builds. Subsequent `sed` and `echo` commands that write to
+`/etc/zfsbootmenu/mkinitcpio.conf` should be ignored because this file should
+not exist. Instead, create a configuration snippet that will add network
+configuration to the ZFSBootMenu image:
+
+```sh
+cat > /etc/zfsbootmenu/mkinitcpio.conf.d/network.conf <<EOF
+BINARIES+=(ip dhclient dhclient-script)
+HOOKS+=(rclocal)
+rclocal_hook="/build/initcpio/rc.local"
+EOF
+```
+
+> If a static IP address will be configured, it is acceptable to leave
+> `dhclient` and `dhclient-script` out of the `BINARIES` array.
+
+Next, edit `/etc/zfsbootmenu/config.yaml` to add a hook directory configuration
+telling `mkinitcpio` where to find custom modules:
+
+```yaml
+General:
+  InitCPIOHookDirs:
+    - /build/initcpio
+    - /usr/lib/initcpio
+```
+
+### Configuring Dropbear
+
+The commands to fetch and unpack the `mkinitcpio-dropbear` module still apply
+to containerized builds. Instead of adding `dropbear` to the non-existent
+configuration `/etc/zfsbootmenu/mkinitcpio.conf`, create a snippet:
+
+```sh
+cat > /etc/zfsbootmenu/mkinitcpio.conf.d/dropbear.conf <<EOF
+HOOKS+=(dropbear)
+EOF
+```
+
+Rather than creating keys (and optional configuration) in `/etc/dropbear`,
+create the keys and configuration in `/etc/zfsbootmenu/dropbear`:
+
+```sh
+mkdir -p /etc/zfsbootmenu/dropbear
+
+## Not strictly required; see note below
+for keytype in rsa ecdsa ed25519; do
+    dropbearkey -t "${keytype}" -f "/etc/dropbear/dropbear_${keytype}_host_key"
+done
+
+## If desired
+etcho 'dropbear_listen=2222' > /etc/zfsbootmenu/dropbear/dropbear.conf
+```
+
+> Generating keys is not strictly necessary and can be skipped if `dropbearkey`
+> is not available on the host. The build container will generally lack SSH
+> host keys, so the `mkinitcpio-dropbear` module will default to creating new,
+> random keys in the build directory. These keys will persist for subsequent
+> use.
+
+The file `/etc/zfsbootmenu/dropbear/root_key` is required to provide a list of
+authorized keys in the ZFSBootMenu image. Unlike with host builds, this may not
+be a symlink to a user's `authorized_keys` file because that path will be
+unavailble in the container. Instead, simply copy a desired `authorized_keys`
+file to `/etc/zfsbootmenu/dropbear/root_key`. Alternatively, dynamism can be
+preserved by relying on bind-mounting a specific `authorized_keys` file into
+the build container:
+
+```sh
+echo "RUNTIME_ARGS+=( -v /home/${dropbear_user}/.ssh/authorized_keys:/authorized_keys:ro ) >> /etc/zfsbootmenu/zbm-builder.conf
+ln -s /authorized_keys /etc/zfsbootmenu/dropbear/root_key
+```
+
+Replace `${dropbear_user}` to the desired user whose `authorized_keys` file
+should govern access to ZFSBootMenu.
+
+Make sure that the build container installs the packages necessary to provide
+dropbear:
+
+```sh
+echo "BUILD_ARGS+=( -p dropbear -p psmisc )" >> /etc/zfsbootmenu/zbm-builder.conf
+```
+
+Finally, add a "terraform" script to link the expected `/etc/dropbear`
+directory to that in the build directory:
+
+```sh
+cat > /etc/zfsbootmenu/rc.d/dropbear <<EOF
+#!/bin/sh
+
+[ -d /build/dropbear ] || exit 0
+
+if [ -d /etc/dropbear ] && [ ! -L /etc/dropbear ]; then
+    if ! rmdir /etc/dropbear; then
+        echo "ERROR: failed to remove existing /etc/dropbear directory"
+        exit 1
+    fi
+fi
+
+if ! ln -Tsf /build/dropbear /etc/dropbear; then
+    echo "ERROR: failed to make /etc/dropbear symlink"
+    exit 1
+fi
+EOF
+
+chmod 755 /etc/zfsbootmenu/rc.d/dropbear
+```
