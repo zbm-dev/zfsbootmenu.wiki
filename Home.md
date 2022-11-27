@@ -29,6 +29,6 @@ The links in this section are not hosted on the ZFSBootMenu wiki, but may provid
 
 ## Arch Linux
 * [Arch Wiki: Using ZFSBootMenu for UEFI](https://wiki.archlinux.org/title/Install_Arch_Linux_on_ZFS#Using_ZFSBootMenu_for_UEFI)
-* [Arch Linux ZFSBootMenu AUR package](https://aur.archlinux.org/packages/zfsbootmenu)
-* [Arch Linux ZFSBootMenu EFI binaries AUR package](https://aur.archlinux.org/packages/zfsbootmenu-efi-bin)
+* [Arch User Repository: ZFSBootMenu](https://aur.archlinux.org/packages/zfsbootmenu)
+* [Arch User Repository: ZFSBootMenu EFI binaries](https://aur.archlinux.org/packages/zfsbootmenu-efi-bin)
 * [Arch Linux ZFSBootMenu install scripts](https://github.com/eoli3n/arch-config/tree/master/scripts/zfs/install)
