@@ -8,6 +8,7 @@
 * [Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
 
 # General
+* [Building in Containers](https://github.com/zbm-dev/zfsbootmenu/wiki/Building-in-Containers)
 * [Fixes for specific hardware](https://github.com/zbm-dev/zfsbootmenu/wiki/Fixes-for-specific-hardware)
 * [Portable ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Portable-ZFSBootMenu)
 * [UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
