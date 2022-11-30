@@ -1220,16 +1220,16 @@ Now we can install the `zfs-initramfs` package. On our test machine we want to u
     apt install -t bullseye-backports --yes zfs-initramfs
     echo REMAKE_INITRD=yes > /etc/dkms/zfs.conf
 
-You can ignore any messages like `ERROR: Couldn't resolve device` or `WARNING: Couldn't determine root device. cryptsetup does not support ZFS.`
+You can ignore any messages like `modprobe: FATAL: Module zfs not found in directory /lib/modules/5.10.0-18-amd64` that relate to the kernel version of the live environment - if you see this sort of thing, just check that you have other messages like `Building for 5.10.0-19-amd64` that indicate your new chroot environment has a later kernel version and that ZFS modules were built for it.
 
 Installing the `zfs-initramfs` package rebuilds the inital RAM filesystem image as a file under `/boot`, which in the case of this test machine is 
-`/boot/initrd.img-5.19.0-0.deb11.2-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/zroot.key`, it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package. First we install `dracut-core`:
+`/boot/initrd.img-5.10.0-19-amd64`. Because we stored our ZFS encryption key file in `/etc/zfs/zroot.key`, it has been included in the initramfs image, and we can check this with the `lsinitramfs` utility that is included in the `dracut-core` package. First we install `dracut-core`:
 
     apt install -y dracut-core
 
 Then we can use `lsinitramfs` to list the files in the initial RAM filesystem, and check that it contains our key file:
 
-    lsinitramfs /boot/initrd.img-5.19.0-0.deb11.2-amd64 | grep zroot.key
+    lsinitramfs /boot/initrd.img-5.10.0-19-amd64 | grep zroot.key
 
 This should show that our keyfile was found in the initramfs file:
 
@@ -1239,9 +1239,11 @@ Because the `initramfs` is mounted at `/` when the Linux kernel first boots, `rp
 
 We should also check the file's read permissions:
 
-    ls -l /boot/initrd.img-5.19.0-0.deb11.2-amd64
+    ls -l /boot/initrd.img-5.10.0-19-amd64
 
-Here you can see that it is only readable by root, which is what we want.
+Here you can see that it is only readable by root, which is what we want:
+
+    -rw------- 1 root root 44872711 Nov 30 02:40 /boot/initrd.img-5.10.0-19-amd64
 
 >Remember that you should never move or copy the initramfs image off the dataset for which it contains the encryption key! 
 >It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
@@ -1508,6 +1510,9 @@ If everything is OK, the system should boot into ZFSBootMenu. If you have used Z
 
 ZFS Boot menu should find and present you with a single bootable option, `rpool/debian` . There are various other options shown at the bottom of the screen, but you can disregard them for now. Press enter to boot into the `rpool/debian` environment we have been configuring. If you are using ZFS encryption and you followed the steps above for storing a key file in the initramfs image, then you should not need to enter your decryption password again, since the kernel can access it from the keyfile in the initramfs image.
 
+>If you intend to connect to the newly configured machine via SSH, note that it might have a new DHCP lease and a different IP address once it has rebooted - use a console or
+>the desktop environment to check what the new value is.
+
 Once the machine has finished booting, it will display a login prompt. Log in as the user that you created in 3.2.7 above, or if you set a root password then you can log on as the root user instead. If you forgot to create a user and forgot to set a root password, then you are going to need to reboot back into the live USB environment, re-install ZFS in the live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can create the user and set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
 #### 3.3.4 Next steps
@@ -1753,3 +1758,50 @@ The output of this script will go to the system log, which on Debian can be view
     journalctl -b
 
 (the `-b` flag on the `journalctl` will show messages since the start of the current boot)    
+
+    -- Journal begins at Wed 2022-11-30 06:13:44 UTC, ends at Wed 2022-11-30 06:14:21 UTC. --
+    Nov 30 06:13:44 test-machine kernel: Linux version 5.10.0-19-amd64 (debian-kernel@lists.debian.org) (gcc-10 (Debian 10.2.1-6) 10.2.1 20210110, GNU ld (GNU Bi>
+    Nov 30 06:13:44 test-machine kernel: Command line: root=zfs:rpool/debian loglevel=4 spl.spl_hostid=0x00bab10c
+    Nov 30 06:13:44 test-machine kernel: x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    Nov 30 06:13:46 test-machine root[1229]: Swap is already active, nothing to do  (from /usr/local/bin/checkswap.sh)
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    Nov 30 06:13:46 test-machine systemd[1]: checkswap.service: Succeeded.
+
+If you want to be absolutely sure the sript is working, you can power off the machine, remove one of the drives, and then start it again and check the journal:
+
+    sudo -s
+    
+    journalctl -b
+
+    -- Journal begins at Wed 2022-11-30 06:21:56 UTC, ends at Wed 2022-11-30 06:22:48 UTC. --
+    Nov 30 06:21:56 test-machine kernel: Linux version 5.10.0-19-amd64 (debian-kernel@lists.debian.org) (gcc-10 (Debian 10.2.1-6) 10.2.1 20210110, GNU ld (GNU Bi>
+    Nov 30 06:21:56 test-machine kernel: Command line: root=zfs:rpool/debian loglevel=4 spl.spl_hostid=0x00bab10c
+    Nov 30 06:21:56 test-machine kernel: x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    Nov 30 06:22:02 test-machine root[1193]: Swap was not activated at boot - attempting to activate it:  (from /usr/local/bin/checkswap.sh)
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    Nov 30 06:22:02 test-machine root[1347]: mdraid device /dev/md0 has been activated  (from /usr/local/bin/checkswap.sh)
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    Nov 30 06:22:02 test-machine root[1510]: Encrypted device /dev/dm-0 has been set up  (from /usr/local/bin/checkswap.sh)
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    Nov 30 06:22:03 test-machine root[1524]: Swap was successfully activated  (from /usr/local/bin/checkswap.sh)
+    Nov 30 06:22:03 test-machine systemd[1]: checkswap.service: Succeeded.
+    Nov 30 06:22:03 test-machine systemd[1]: Finished Check swap and enable it if not active.
+
+You can check that the mdraid array is running on a single drive (in this case sda3) with `cat /proc/mdstat`:
+
+    root@test-machine:/home/testuser# cat /proc/mdstat
+    Personalities : [linear] [multipath] [raid0] [raid1] [raid6] [raid5] [raid4] [raid10] 
+    md0 : active raid1 sda3[0]
+          67042304 blocks super 1.2 [2/1] [U_]
+          
+    unused devices: <none>
+
+And you can check that swap is active with `swapon -s`:
+
+    root@test-machine:/home/testuser# swapon -s
+    Filename                                Type            Size    Used    Priority
+    /dev/dm-0                               partition       67042300        0       -2
+
+
