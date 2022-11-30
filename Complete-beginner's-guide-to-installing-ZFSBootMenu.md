@@ -1768,11 +1768,7 @@ The output of this script will go to the system log, which on Debian can be view
     . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
     Nov 30 06:13:46 test-machine systemd[1]: checkswap.service: Succeeded.
 
-----------------------------------------------------------------------------------------------------------------------
-
->NOTE: This next step is quite unnecessary and really very optional - only do this if you are comfortable assembling and disassembling computer hardware!
-
-If you want to be absolutely sure the sript is working, you can power off the machine, unplug it, remove any battery/UPS, remove one of the drives, and then plug it back in again and start it, then check the journal:
+If at some point in the future you encounter a drive failure, you will be able to see messages in the journal about the steps the script took to start swap regardless:
 
     sudo -s
     
@@ -1793,7 +1789,7 @@ If you want to be absolutely sure the sript is working, you can power off the ma
     Nov 30 06:22:03 test-machine systemd[1]: checkswap.service: Succeeded.
     Nov 30 06:22:03 test-machine systemd[1]: Finished Check swap and enable it if not active.
 
-You can check that the mdraid array is running on a single drive (in this case sda3) with `cat /proc/mdstat`:
+The mdraid array will then be running on a single drive (in this case sda3) with `cat /proc/mdstat`:
 
     root@test-machine:/home/testuser# cat /proc/mdstat
     Personalities : [linear] [multipath] [raid0] [raid1] [raid6] [raid5] [raid4] [raid10] 
@@ -1802,12 +1798,12 @@ You can check that the mdraid array is running on a single drive (in this case s
           
     unused devices: <none>
 
-And you can check that swap is active with `swapon -s`:
+And swap will still be active:
 
     root@test-machine:/home/testuser# swapon -s
     Filename                                Type            Size    Used    Priority
     /dev/dm-0                               partition       67042300        0       -2
 
-(And don't forget to power off the machine, unplug it, restore any battery/UPS, and put the drive back in now you are done!)
+
 
 
