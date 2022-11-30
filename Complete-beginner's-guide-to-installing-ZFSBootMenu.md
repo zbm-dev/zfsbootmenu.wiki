@@ -1806,6 +1806,6 @@ And you can check that swap is active with `swapon -s`:
     Filename                                Type            Size    Used    Priority
     /dev/dm-0                               partition       67042300        0       -2
 
-(And don't forget to power off the machine, unplug it, remove any battery/UPS, and put the drive back in now you are done!)
+(And don't forget to power off the machine, unplug it, restore any battery/UPS, and put the drive back in now you are done!)
 
 
