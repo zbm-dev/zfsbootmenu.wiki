@@ -1768,7 +1768,9 @@ The output of this script will go to the system log, which on Debian can be view
     . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
     Nov 30 06:13:46 test-machine systemd[1]: checkswap.service: Succeeded.
 
-If you want to be absolutely sure the sript is working, you can power off the machine, remove one of the drives, and then start it again and check the journal:
+If you want to be absolutely sure the sript is working, you can power off the machine, unplug it, remove any battery/UPS, remove one of the drives, and then plug it back in again and start it, then check the journal:
+
+>NOTE: This step is quite unnecessary and really very optional - only do this if you are comfortable assembling and disassembling computer hardware!
 
     sudo -s
     
@@ -1804,6 +1806,6 @@ And you can check that swap is active with `swapon -s`:
     Filename                                Type            Size    Used    Priority
     /dev/dm-0                               partition       67042300        0       -2
 
-(And don't forget to power off the machine and put the drive back in now you are done!)
+(And don't forget to power off the machine, unplug it, remove any battery/UPS, and put the drive back in now you are done!)
 
 
