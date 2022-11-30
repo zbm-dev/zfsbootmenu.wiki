@@ -200,7 +200,7 @@ live USB environment:
 
 Then we can install the SSH server
 
-    apt install openssh-server
+    apt install -y openssh-server
 
 
 We then need to start it:
@@ -251,8 +251,9 @@ has been assigned an inet address of `10.0.0.192` which we can use to connect
 from another machine via ssh.
 
 On the Debian Bullseye live USB we are using for these examples, the username
-for the ssh connection is `user` and the password is `live`. Once you have
-connected with this username, you then need to run `sudo -s` again to switch to
+for the ssh connection is `user` and the password is `live`. Use the ip address of the live environment,
+along with this username and password to ssh from another machine back into the machine that you are installing
+ZFSBootMenu on. Once you have connected, you then need to run `sudo -s` again to switch to
 the root user in the ssh session.
 
 #### 0.2.2 Install ZFS and Debootstrap in the live environment
@@ -652,10 +653,10 @@ You will receive a `failed to clear label` message for the partitions that do no
 
 ### 1.1 Download the pre-built ZFSBootMenu EFI executable
 
-Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. Launch a web browser from the live environment desktop, and go to 
+Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. First, launch a web browser from the live environment desktop and go to 
 the [ZFSBootMenu release page](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section for the latest version of ZFSBootMenu, and choose 
 the binary file you want to use. In most cases, this will be the "release vmlinuz x86_64" one that ends in .EFI, which at the time of 
-writing is `zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI`. Click on the link to save the file. 
+writing is `zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI`. Click on the link to save the file. If you have been using SSH to do the install, then instead you might want to visit the download site from your existing machine, and copy the location of this file and then go back to your SSH terminal and use wget or curl to download the file directly in to the live environment.
 
 Optionally, there are instructions on [how to verify the checksum of the downloaded file](https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables). 
 
@@ -1204,7 +1205,11 @@ This will prompt you to select various options for locale, timzone, and console.
 
 We need the new system to support ZFS as well. First, we install dependencies that the Debian package requires:
 
-    apt install -t bullseye-backports --yes dpkg-dev linux-headers-generic linux-image-generic
+    apt install --yes dpkg-dev linux-headers-generic linux-image-generic
+
+>Note that these packages were installed from the main Debian repository rather than the backports repository (because we did not specify `-t backports`). This is important because the 
+>backports version of these packages may from time to time include a newer kernel that ZFS is not yet compatible with. For example, at the time of writing OpenZFS supports Linux kernels up to and 
+>including 5.18, however the backports repository contains kernel 6.0, whereas the main repository still contains kernel 5.10.
 
 Then we need to make sure that the initramfs image that will be generated when we install ZFS will only be readable by root, so that unprivileged users will not be able to read the encryption key from it:
 
