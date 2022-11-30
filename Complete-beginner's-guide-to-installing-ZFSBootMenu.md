@@ -651,12 +651,19 @@ You will receive a `failed to clear label` message for the partitions that do no
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
-### 1.1 Download the pre-built ZFSBootMenu EFI executable
+### 1.1 Download the pre-built ZFSBootMenu EFI executable (or customise your own)
 
-Once you have your EFI System partitions set up, you can install a pre-built ZFSBootMenu EFI executable on to them. First, launch a web browser from the live environment desktop and go to 
+Once you have your EFI System partitions set up, you can install ZFSBootMenu EFI executables on them. The ZFSBootMenu project provides a pre-built image that you can download, or alternatively 
+you may want to [build your own image](https://github.com/zbm-dev/zfsbootmenu/wiki/Building-in-Containers). Building your own image allows you to configure things like remote access, so you can connect to ZFSBootMenu on a remote machine as it boots, and enter a decryption password or fix boot errors or perform rollbacks without having to worry about obtaining a remote console via IPMI or remote KVM.
+
+For this guide we are just going to download and install the pre-built image. 
+
+If you are performing the install via the graphical desktop of the Live USB, then launch a web browser and go to 
 the [ZFSBootMenu release page](https://github.com/zbm-dev/zfsbootmenu/releases) and scroll down to the "Assets" section for the latest version of ZFSBootMenu, and choose 
 the binary file you want to use. In most cases, this will be the "release vmlinuz x86_64" one that ends in .EFI, which at the time of 
-writing is `zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI`. Click on the link to save the file. If you have been using SSH to do the install, then instead you might want to visit the download site from your existing machine, and copy the location of this file and then go back to your SSH terminal and use wget or curl to download the file directly in to the live environment.
+writing is `zfsbootmenu-release-vmlinuz-x86_64-v2.0.0.EFI`. Click on the link to save the file. 
+
+Alternatively, if you have been using SSH to do the install, then instead you might want to visit the download site above from your desktop machine, identify the file you need and copy it's location, and then go back to your SSH terminal and use wget or curl to download the file directly in to the live environment.
 
 Optionally, there are instructions on [how to verify the checksum of the downloaded file](https://github.com/zbm-dev/zfsbootmenu#signature-verification-and-prebuilt-efi-executables). 
 
@@ -1803,5 +1810,7 @@ And swap will still be active:
     root@test-machine:/home/testuser# swapon -s
     Filename                                Type            Size    Used    Priority
     /dev/dm-0                               partition       67042300        0       -2
+
+
 
 
