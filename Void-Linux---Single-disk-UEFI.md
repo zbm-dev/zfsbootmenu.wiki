@@ -179,7 +179,7 @@ zroot/home on /mnt/home type zfs (rw,relatime,xattr,posixacl)
 ### Adjust the mirror / libc / package selection as you see fit
 
 ```
-XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system vim efibootmgr gptfdisk linux5.10 linux5.10-headers
+XBPS_ARCH=x86_64 xbps-install -S -R https://mirrors.servercentral.com/voidlinux/current -r /mnt base-system vim efibootmgr gptfdisk linux5.10 linux5.10-headers curl
 ```
 ### Copy our files into the new install
 
