@@ -1811,6 +1811,7 @@ And swap will still be active:
     Filename                                Type            Size    Used    Priority
     /dev/dm-0                               partition       67042300        0       -2
 
+Once you have replaced the damaged disk, you will need to re-create the partitions that were on the failed disk by following section 0.3 above, copy your EFI boot image from the surviving EFI partiton to the replacement disk EFI partition, `zpool attach` the replacement ZFS partition to the surviving ZFS partition, and then use `mdadm` to add the replacement swap partition to the mdraid array. In the case of the example failure shown above, the command to add the new swap partition to the mdraid array would be:
 
-
+    mdadm --manage /dev/md0 --add /dev/disk/by-partlabel/Swap-1-NVMe
 
