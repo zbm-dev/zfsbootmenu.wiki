@@ -1789,7 +1789,7 @@ If at some point in the future you encounter a drive failure, you will be able t
     Nov 30 06:22:03 test-machine systemd[1]: checkswap.service: Succeeded.
     Nov 30 06:22:03 test-machine systemd[1]: Finished Check swap and enable it if not active.
 
-The mdraid array will then be running on a single drive (in this case sda3) with `cat /proc/mdstat`:
+The mdraid array will then be running on a single drive (in this case sda3):
 
     root@test-machine:/home/testuser# cat /proc/mdstat
     Personalities : [linear] [multipath] [raid0] [raid1] [raid6] [raid5] [raid4] [raid10] 
@@ -1803,7 +1803,5 @@ And swap will still be active:
     root@test-machine:/home/testuser# swapon -s
     Filename                                Type            Size    Used    Priority
     /dev/dm-0                               partition       67042300        0       -2
-
-
 
 
