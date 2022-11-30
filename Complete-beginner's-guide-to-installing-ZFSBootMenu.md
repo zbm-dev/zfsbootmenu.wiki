@@ -651,7 +651,7 @@ You will receive a `failed to clear label` message for the partitions that do no
 
 ## 1. Installing ZFSBootMenu on an EFI System Partition and registering it with your computer's firmware
 
-### 1.1 Download the pre-built ZFSBootMenu EFI executable (or customise your own)
+### 1.1 Download the pre-built ZFSBootMenu EFI executable (or customize your own)
 
 Once you have your EFI System partitions set up, you can install ZFSBootMenu EFI executables on them. The ZFSBootMenu project provides a pre-built image that you can download, or alternatively 
 you may want to [build your own image](https://github.com/zbm-dev/zfsbootmenu/wiki/Building-in-Containers). Building your own image allows you to configure things like remote access, so you can connect to ZFSBootMenu on a remote machine as it boots, and enter a decryption password or fix boot errors or perform rollbacks without having to worry about obtaining a remote console via IPMI or remote KVM.
