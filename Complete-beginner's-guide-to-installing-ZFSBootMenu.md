@@ -1764,7 +1764,7 @@ Then enable the new service, so that it will run at startup:
 
     systemctl enable checkswap.service
 
-The output of this script will go to the system log, which on Debian can be viewed using the `journalctl` command from a root shell:
+Following the next and all subsequent boots, the output of this script will go to the system log, which on Debian can be viewed using the `journalctl` command from a root shell:
 
     sudo -s
     journalctl -b
