@@ -476,8 +476,11 @@ You can confirm this with `ls -l /dev/disk/by-id` again if you want to. Now that
     mdadm --zero-superblock --force /dev/sda2
     mdadm --zero-superblock --force /dev/nvme0n1p2
 
-You can check the result of this in `/proc/mdstat` again if you want to.
+These commands always completes silently, so you should check the results with `cat /proc/mdstat` to make sure you removed the superblocks from the right partitions:
 
+    root@debian:/home/user# cat /proc/mdstat
+    Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10] 
+    unused devices: <none>
 
 The last thing we need to do is clear any ZFS labels that are associated with either whole disk:
 
