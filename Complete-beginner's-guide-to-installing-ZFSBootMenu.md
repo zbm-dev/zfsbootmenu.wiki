@@ -1159,7 +1159,7 @@ The first thing to do is to identify the network interface that we want to confi
         inet6 fe80::fc9d:432b:ed59:f633/64 scope link noprefixroute 
            valid_lft forever preferred_lft forever
 
-Here we can see that our test machine has one virtual loopback interface and five physical interfaces, only one of which (`eno1`), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for its networking. This is the one we want to configure for our new environment also. Debian systems created using `debootstrap` use `networking.service`. This means to configure this interface we need to create a file for it in the `/etc/network/interfaces.d` directory, which in this case would be `/etc/network/interfaces.d/eno1`. We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
+Here we can see that our test machine has one virtual loopback interface and five physical interfaces, only one of which (`eno1`), is connected to a cable, and this is the one that the live USB envionment has assigned an IP address to and is using for its networking. This is the one we want to configure for our new environment also. Debian systems created using `debootstrap` use `networking.service`. This means to configure this interface we need to create a file for it in the `/etc/network/interfaces.d` directory, which in this case would be `/etc/network/interfaces.d/eno1` - if your interface has a different name, then you should use that for the filename instead. We are going to edit this file to configure the interface for DHCP - you should change this if you want a static IP or some other configuration:
 
 The contents of `/etc/network/interfaces.d/eno1` on our test machine are:
 
@@ -1251,6 +1251,8 @@ We should also check the file's read permissions:
 Here you can see that it is only readable by root, which is what we want:
 
     -rw------- 1 root root 44872711 Nov 30 02:40 /boot/initrd.img-5.10.0-19-amd64
+
+If instead you see that the file is readable by all users, it will be because you forgot to run `echo "UMASK=0077" > /etc/initramfs-tools/conf.d/umask.conf` above. You can fix this by running that command now, and then running `update-initramfs -u -k all`. It's important to do this rather than just running `chmod` on the file, so that permissions will be preserved whenever the file is replaced due to an upgrade. Make sure to re-check the permissions with `ls -l` once you have run `update-initramfs`.
 
 >Remember that you should never move or copy the initramfs image off the dataset for which it contains the encryption key! 
 >It is only a convenience for the Linux kernel to be able to mount the encrypted dataset without having to prompt you again for the passphrase,
