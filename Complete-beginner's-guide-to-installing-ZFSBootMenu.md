@@ -1466,7 +1466,7 @@ If a drive in an mdraid array fails, then at next boot Systemd will keep waiting
 This ensures that we won't have to wait to long at boot in case of a failed drive.
 
 
-### 3.3 Reboot into the new environment 
+### 3.3 Exit and clean up chroot, export ZFS pool, poweroff, remove Live USB, and poweron into new environment.
 
 The new system should now be in a state that it can be booted. If you have been performing the installation via SSH, make sure that you have completed step 3.2.10 above (install SSH server) before continuing!
 
@@ -1510,13 +1510,19 @@ Then we need to export rpool so that the new system will be able to import it at
 
     zpool export -a
 
-#### 3.3.3 Reboot the system
+#### 3.3.3 Poweroff the system and remove the Live USB
 
-We can now issue the reboot command:
+We can now issue the poweroff command:
 
-    reboot
+    poweroff
 
-Make sure to remove the live USB stick once the machine shuts down and before it starts to boot again, so that it reboots into the new system, rather than back into the live USB environment. If you do encounter any problems with booting the system, then you can re-insert the live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the live USB environment, as well as import rpool, load the encryption key, mount the datasets, create bind mounts, and chroot as shown above.
+Once the machine has shut down, make sure to remove the live USB stick before you start it again, so that it boots into the new system, rather than back into the live USB environment. 
+
+#### 3.3.4 Start the new environment, enter any encryption password, and select your boot envrionment in ZFSBootMenu
+
+Once you have removed the Live USB stick from the machine, start the machine again with the power button.
+
+If you encounter any problems with booting the system, then you can re-insert the live USB and powercycle the machine, then go back over this guide to see if you can identify any missed steps or other problems. Keep in mind that if you do this you will need to re-install ZFS in the live USB environment, as well as import rpool, load the encryption key, mount the datasets, create bind mounts, and chroot as shown above.
 
 If everything is OK, the system should boot into ZFSBootMenu. If you have used ZFS native encryption as suggested above, you will first be prompted for the decryption password you used so that the ZFSBootMenu bootloader on the EFI partition can inspect the datasets under rpool to identify any bootable Linux environments. 
 
@@ -1527,7 +1533,7 @@ ZFS Boot menu should find and present you with a single bootable option, `rpool/
 
 Once the machine has finished booting, it will display a login prompt. Log in as the user that you created in 3.2.7 above, or if you set a root password then you can log on as the root user instead. If you forgot to create a user and forgot to set a root password, then you are going to need to reboot back into the live USB environment, re-install ZFS in the live USB environment, force-import rpool, load the encryption key, mount the datasets as shown above, create the bind mounts shown above, and chroot into the new environment as shown above. Then you can create the user and set the root password. Don't forget to correctly exit the chroot environment, release the bind mounts, and export rpool before rebooting, otherwise you won't be able to boot back into it.
 
-#### 3.3.4 Next steps
+#### 3.3.5 Next steps
 
 If you had any problems during installation, see the next section for troubleshooting suggestions. If you are using an NVIDIA graphics card, then you should read section 4.1 below. If you configured swap on mdraid by following the instructions in section 3.2.11 above, then you should read section 4.2 below.
 
