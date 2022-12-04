@@ -1,6 +1,6 @@
 ## Notice
 
-**This guide is still a work in progress and has not received thorough
+**This guide has not received thorough
 review from the official ZFSBootMenu team.**
 
 This is a beginner's guide to installing ZFSBootMenu onto an EFI-boot capable
