@@ -5,7 +5,9 @@
 * [Kernel management in Void Linux](https://github.com/zbm-dev/zfsbootmenu/wiki/Kernel-management-on-Void-Linux)
 
 # Debian
+* [Debian Buster installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Buster-installation-with-ESP-on-the-zpool-disk)
 * [Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
+* [Debian Bullseye on LUKS Encryption with Hibernation](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-on-LUKS-Encryption-with-Hibernation)
 
 # General
 * [Building in Containers](https://github.com/zbm-dev/zfsbootmenu/wiki/Building-in-Containers)
