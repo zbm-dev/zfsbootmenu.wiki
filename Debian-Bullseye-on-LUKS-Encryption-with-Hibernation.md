@@ -1,7 +1,3 @@
-# WIP
-
-This guide is still Work In Progress.
-
 # Introduction
 
 This guide explains how to setup a Debian Bullseye installation with a separate ESP and Swap partition, using LUKS Encryption on top of ZFS, systemd-boot as the EFI boot manager, and able to use system hibernation.
