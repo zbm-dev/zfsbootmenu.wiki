@@ -1,37 +1,42 @@
-# Void Linux
-* [Void Linux installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Void-Linux---Single-disk-UEFI)
-* [Void Linux installation with ESP on a USB drive](https://github.com/zbm-dev/zfsbootmenu/wiki/Void-Linux----Single-disk-detached-UEFI)
-* [Void Linux installation with syslinux on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Void-Linux----Single-disk-syslinux-MBR)
+# Notes on Official Documentation
+
+Official ZFSBootMenu documentation is now hosted at [Read the Docs](https://docs.zfsbootmenu.org/).
+
+## Persistent Wiki Pages
+
+The content in this section is user contributed and not intended as official documentation.
+
+### General
+* [Fixes for specific hardware](https://github.com/zbm-dev/zfsbootmenu/wiki/Fixes-for-specific-hardware)
+
+### Void Linux
 * [Kernel management in Void Linux](https://github.com/zbm-dev/zfsbootmenu/wiki/Kernel-management-on-Void-Linux)
 
-# Debian
+### Debian
 * [Debian Buster installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Buster-installation-with-ESP-on-the-zpool-disk)
-* [Debian Bullseye installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-installation-with-ESP-on-the-zpool-disk)
 * [Debian Bullseye on LUKS Encryption with Hibernation](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-on-LUKS-Encryption-with-Hibernation)
 
-# General
-* [Building in Containers](https://github.com/zbm-dev/zfsbootmenu/wiki/Building-in-Containers)
-* [Fixes for specific hardware](https://github.com/zbm-dev/zfsbootmenu/wiki/Fixes-for-specific-hardware)
-* [Portable ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Portable-ZFSBootMenu)
-* [UEFI Booting without an Intermediate Boot Manager](https://github.com/zbm-dev/zfsbootmenu/wiki/UEFI-Booting-without-an-Intermediate-Boot-Manager)
+## Migrated Guides
 
-# Remote Access to ZFSBootMenu
-* [Remote Access to ZFSBootMenu (dracut)](https://github.com/zbm-dev/zfsbootmenu/wiki/Remote-Access-to-ZBM-(dracut))
-* [Remote Access to ZFSBootMenu (mkinitcpio)](https://github.com/zbm-dev/zfsbootmenu/wiki/Remote-Access-to-ZBM-(mkinitcpio))
+The content in this section has been migrated to the official documentation site.
 
-# 3rd-party guides and resources
+### Void Linux
+* [Void Linux installation with ESP on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/single-disk-uefi.html)
+* [Void Linux installation with ESP on a USB drive](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/single-disk-detached-uefi.html)
+* [Void Linux installation with syslinux on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/single-disk-syslinux-mbr.html)
 
-The links in this section are not hosted on the ZFSBootMenu wiki, but may provide useful information.
+### Debian
+* [Debian Bullseye installation with ESP on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/debian/uefi-install.html)
 
-## Void Linux
-* [Void Linux ZFSBootMenu install scripts](https://github.com/eoli3n/void-config/tree/master/scripts/install)
+### General
+* [Building in Containers](https://docs.zfsbootmenu.org/en/latest/guides/general/container-building.html)
+* [Portable ZFSBootMenu](https://docs.zfsbootmenu.org/en/latest/guides/general/portable.html)
+* [UEFI Booting without an Intermediate Boot Manager](https://docs.zfsbootmenu.org/en/latest/guides/general/direct-uefi-booting.html)
 
-## Ubuntu
-* [Ubuntu server ZFSBootMenu install script](https://github.com/edifus/ubuntu-server-zfsbootmenu)
-* [Ubuntu ZFSBootMenu install script - desktop and server](https://github.com/Sithuk/ubuntu-server-zfsbootmenu)
+### Remote Access to ZFSBootMenu
+* [Remote Access to ZFSBootMenu (dracut)](https://docs.zfsbootmenu.org/en/latest/guides/general/remote-access.html#dracut)
+* [Remote Access to ZFSBootMenu (mkinitcpio)](https://docs.zfsbootmenu.org/en/latest/guides/general/remote-access.html#mkinitcpio)
 
-## Arch Linux
-* [Arch Wiki: Using ZFSBootMenu for UEFI](https://wiki.archlinux.org/title/Install_Arch_Linux_on_ZFS#Using_ZFSBootMenu_for_UEFI)
-* [Arch User Repository: ZFSBootMenu](https://aur.archlinux.org/packages/zfsbootmenu)
-* [Arch User Repository: ZFSBootMenu EFI binaries](https://aur.archlinux.org/packages/zfsbootmenu-efi-bin)
-* [Arch Linux ZFSBootMenu install scripts](https://github.com/eoli3n/arch-config/tree/master/scripts/zfs/install)
+### 3rd-Party Guides and Resources
+
+Third-party guides have been relocated to the [official documentation](https://docs.zfsbootmenu.org/en/latest/guides/third-party.html).
