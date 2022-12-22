@@ -4,10 +4,9 @@ Official ZFSBootMenu documentation is now hosted at [Read the Docs](https://docs
 
 ## Persistent Wiki Pages
 
-The content in this section is either user contributed and not intended as official documentation, or is yet to be migrated.
+The content in this section is user contributed and not intended as official documentation.
 
 ### General
-* [Building in Containers](https://github.com/zbm-dev/zfsbootmenu/wiki/Building-in-Containers)
 * [Fixes for specific hardware](https://github.com/zbm-dev/zfsbootmenu/wiki/Fixes-for-specific-hardware)
 
 ### Void Linux
@@ -30,6 +29,7 @@ The content in this section has been migrated to the official documentation site
 * [Debian Bullseye installation with ESP on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/debian/uefi-install.html)
 
 ### General
+* [Building in Containers](https://docs.zfsbootmenu.org/en/latest/guides/general/container-building.html)
 * [Portable ZFSBootMenu](https://docs.zfsbootmenu.org/en/latest/guides/general/portable.html)
 * [UEFI Booting without an Intermediate Boot Manager](https://docs.zfsbootmenu.org/en/latest/guides/general/direct-uefi-booting.html)
 
