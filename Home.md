@@ -15,6 +15,7 @@ The content in this section is user contributed and not intended as official doc
 ### Debian
 * [Debian Buster installation with ESP on the zpool disk](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Buster-installation-with-ESP-on-the-zpool-disk)
 * [Debian Bullseye on LUKS Encryption with Hibernation](https://github.com/zbm-dev/zfsbootmenu/wiki/Debian-Bullseye-on-LUKS-Encryption-with-Hibernation)
+* [Complete beginner's guide to installing ZFSBootMenu](https://github.com/zbm-dev/zfsbootmenu/wiki/Complete-beginner's-guide-to-installing-ZFSBootMenu)
 
 ## Migrated Guides
 
