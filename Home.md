@@ -27,7 +27,7 @@ The content in this section has been migrated to the official documentation site
 * [Void Linux installation with syslinux on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/single-disk-syslinux-mbr.html)
 
 ### Debian
-* [Debian Bullseye installation with ESP on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/debian/uefi-install.html)
+* [Debian Bullseye installation with ESP on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/debian/single-disk-uefi.html)
 
 ### General
 * [Building in Containers](https://docs.zfsbootmenu.org/en/latest/guides/general/container-building.html)
