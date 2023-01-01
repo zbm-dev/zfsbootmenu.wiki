@@ -178,7 +178,7 @@ root@debian:/# mount /boot/efi
 
 ## Install ZFSBootMenu
 
-**NOTE:** When using git repositories as sources it is recommended to not use the master branch, but instead to checkout a stable release tag. As of writing this guide the most stable release is `v2.0.0`. Change the `git checkout` command below accordingly.
+**NOTE:** When using git repositories as sources it is recommended to not use the master branch, but instead to checkout a stable release tag. As of writing this guide the most stable release is `v2.1.0`. Change the `git checkout` command below accordingly.
 
 **NOTE:** Choose 'No' when asked if `kexec-tools` should handle reboots.
 
@@ -187,7 +187,7 @@ root@debian:/# mkdir -p /usr/local/src
 root@debian:/# cd /usr/local/src
 root@debian:/# git clone 'https://github.com/zbm-dev/zfsbootmenu.git'
 root@debian:/# cd zfsbootmenu
-root@debian:/# git checkout v2.0.0
+root@debian:/# git checkout v2.1.0
 root@debian:/# make core dracut
 root@debian:/# apt install --yes libconfig-inifiles-perl libsort-versions-perl libboolean-perl libyaml-pp-perl
 root@debian:/# apt install --yes fzf mbuffer kexec-tools dracut-core
@@ -256,7 +256,7 @@ root@debian:/# nano /boot/efi/loader/entries/zbm.conf
 title       ZFSBOOTMENU
 linux       EFI/zbm/vmlinuz-bootmenu
 initrd      EFI/zbm/initramfs-bootmenu.img
-options     ro quiet loglevel=4 rd.luks rd.luks.uuid=<LUKS-UUID> zdm.prefer=rpool!! zbm.timeout=3 quiet
+options     ro quiet loglevel=4 rd.luks rd.luks.uuid=<LUKS-UUID> zbm.prefer=rpool!! zbm.timeout=3 quiet
 sort-key    0
 ```
 
@@ -266,7 +266,7 @@ root@debian:/# nano /boot/efi/loader/entries/zbm-fallback.conf
 title       ZFSBOOTMENU
 linux       EFI/zbm/vmlinuz-bootmenu-backup
 initrd      EFI/zbm/initramfs-bootmenu-backup.img
-options     ro quiet loglevel=4 rd.luks rd.luks.uuid=<LUKS-UUID> zdm.prefer=rpool!! zbm.timeout=3 quiet
+options     ro quiet loglevel=4 rd.luks rd.luks.uuid=<LUKS-UUID> zbm.prefer=rpool!! zbm.timeout=3 quiet
 sort-key    1
 ```
 
