@@ -22,12 +22,11 @@ The content in this section is user contributed and not intended as official doc
 The content in this section has been migrated to the official documentation site.
 
 ### Void Linux
-* [Void Linux installation with ESP on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/single-disk-uefi.html)
-* [Void Linux installation with ESP on a USB drive](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/single-disk-detached-uefi.html)
-* [Void Linux installation with syslinux on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/single-disk-syslinux-mbr.html)
+* [UEFI Void Linux installation](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/uefi.html)
+* [SYSLINUX Void Linux installation](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/syslinux-mbr.html)
 
 ### Debian
-* [Debian Bullseye installation with ESP on the zpool disk](https://docs.zfsbootmenu.org/en/latest/guides/debian/single-disk-uefi.html)
+* [UEFI Debian Bullseye installation](https://docs.zfsbootmenu.org/en/latest/guides/debian/uefi.html)
 
 ### General
 * [Building in Containers](https://docs.zfsbootmenu.org/en/latest/guides/general/container-building.html)
