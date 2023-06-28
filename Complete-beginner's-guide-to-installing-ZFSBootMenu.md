@@ -956,6 +956,7 @@ dataset               | mountpoint       | canmount |  purpose
 The commands to create and mount these datasets are:
 
     zfs create -o mountpoint=/ -o canmount=noauto rpool/debian
+    zpool set bootfs=rpool/debian rpool
     zfs mount rpool/debian
     zfs create -o mountpoint=/home rpool/home
     zfs create -o mountpoint=/root rpool/home/root
