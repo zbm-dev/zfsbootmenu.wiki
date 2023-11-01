@@ -29,7 +29,7 @@ root@debian:~# echo "deb http://ftp.debian.org/debian bullseye main contrib" > /
 Install required packages
 ```
 root@debian:~# apt update
-root@debian:~# apt install --yes debootstrap gdisk dpkg-dev linux-headers-$(uname -r) crypttools
+root@debian:~# apt install --yes debootstrap gdisk dpkg-dev linux-headers-$(uname -r) cryptsetup
 root@debian:~# apt install --yes zfs-dkms
 root@debian:~# modprobe zfs
 ```
