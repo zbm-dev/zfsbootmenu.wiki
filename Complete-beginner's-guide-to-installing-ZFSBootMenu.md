@@ -868,7 +868,7 @@ Now we can create our ZPool:
 
     zpool create -f -o ashift=12 -o autotrim=on -O encryption=aes-256-gcm \
         -O keylocation=file:///etc/zfs/zroot.key -O keyformat=passphrase \
-        -O acltype=posixacl -O xattr=sa \
+        -O acltype=posixacl -O xattr=sa -O relatime=on\
         -O compression=lz4 -m none -R /mnt \
         rpool \
             mirror \
