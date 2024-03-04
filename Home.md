@@ -29,13 +29,13 @@ The content in this section has been migrated to the official documentation site
 * [UEFI Debian Bullseye installation](https://docs.zfsbootmenu.org/en/latest/guides/debian/uefi.html)
 
 ### General
-* [Building in Containers](https://docs.zfsbootmenu.org/en/latest/guides/general/container-building.html)
-* [Portable ZFSBootMenu](https://docs.zfsbootmenu.org/en/latest/guides/general/portable.html)
-* [UEFI Booting without an Intermediate Boot Manager](https://docs.zfsbootmenu.org/en/latest/guides/general/uefi-booting.html)
+* [Building in Containers](https://docs.zfsbootmenu.org/en/latest/general/container-building.html)
+* [Portable ZFSBootMenu](https://docs.zfsbootmenu.org/en/latest/general/portable.html)
+* [UEFI Booting without an Intermediate Boot Manager](https://docs.zfsbootmenu.org/en/latest/general/uefi-booting.html)
 
 ### Remote Access to ZFSBootMenu
-* [Remote Access to ZFSBootMenu (dracut)](https://docs.zfsbootmenu.org/en/latest/guides/general/remote-access.html#dracut)
-* [Remote Access to ZFSBootMenu (mkinitcpio)](https://docs.zfsbootmenu.org/en/latest/guides/general/remote-access.html#mkinitcpio)
+* [Remote Access to ZFSBootMenu (dracut)](https://docs.zfsbootmenu.org/en/latest/general/remote-access.html#dracut)
+* [Remote Access to ZFSBootMenu (mkinitcpio)](https://docs.zfsbootmenu.org/en/latest/general/remote-access.html#mkinitcpio)
 
 ### 3rd-Party Guides and Resources
 
