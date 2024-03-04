@@ -1,1 +1,1 @@
-Refer to the [official documentation](https://docs.zfsbootmenu.org/en/latest/guides/general/container-building.html).
+Refer to the [official documentation](https://docs.zfsbootmenu.org/en/latest/general/container-building.html).
