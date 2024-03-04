@@ -26,7 +26,7 @@ The content in this section has been migrated to the official documentation site
 * [SYSLINUX Void Linux installation](https://docs.zfsbootmenu.org/en/latest/guides/void-linux/syslinux-mbr.html)
 
 ### Debian
-* [UEFI Debian Bullseye installation](https://docs.zfsbootmenu.org/en/latest/guides/debian/uefi.html)
+* [UEFI Debian Bullseye installation](https://docs.zfsbootmenu.org/en/latest/guides/debian.html)
 
 ### General
 * [Building in Containers](https://docs.zfsbootmenu.org/en/latest/general/container-building.html)
